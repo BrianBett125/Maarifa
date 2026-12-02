@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-434%20passing-brightgreen" alt="434 tests passing">
+  <img src="https://img.shields.io/badge/tests-436%20passing-brightgreen" alt="436 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -119,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 9a &nbsp;·&nbsp; **Next:** Phase 9b (workflow engine) &nbsp;·&nbsp; **Tests:** 434 passing
+**Completed:** Phase 9a &nbsp;·&nbsp; **Next:** Phase 9b (workflow engine) &nbsp;·&nbsp; **Tests:** 436 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
