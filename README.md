@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-369%20passing-brightgreen" alt="369 tests passing">
+  <img src="https://img.shields.io/badge/tests-434%20passing-brightgreen" alt="434 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -83,6 +83,9 @@ against them on every phase that touches the UI.
 * 📝 Entry management per topic: create, view, edit, and delete
 * ⚙️ Database-driven configuration: typed settings resolved with precedence
   `user > space > global`, cached in Redis, editable in the admin with no deploy
+* 🔀 Database-driven workflows: each entity's lifecycle (states and transitions)
+  stored as rows a customer redefines in the admin, with guards naming roles and
+  permissions rather than code
 * 🎨 Bootstrap 5 interface shared across every page
 * 🩺 Health probes for the runtime dependencies (Postgres, Redis, cache)
 * ⚡ Background processing on Celery (worker + beat), ready for scheduled work
@@ -116,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 8 &nbsp;·&nbsp; **Next:** Phase 9a–9b (workflow models and engine) &nbsp;·&nbsp; **Tests:** 369 passing
+**Completed:** Phase 9a &nbsp;·&nbsp; **Next:** Phase 9b (workflow engine) &nbsp;·&nbsp; **Tests:** 434 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -129,7 +132,8 @@ that lands.
 | 7a | `Setting` model, migration, admin, seeds | ✅ Done |
 | 7b | Typed, scoped, cached accessor + secret encryption | ✅ Done |
 | 8 | `FeatureFlag` and `feature_enabled()` | ✅ Done |
-| 9a–9b | Workflow models, engine, guards, entity FKs | ⬜ Next |
+| 9a | Workflow models, admin, and seeds | ✅ Done |
+| 9b | Workflow engine (`workflow_for`), guards, entity FKs | ⬜ Next |
 | 10 | RBAC models and `has()` | ⬜ Planned |
 | 11 | `NotificationTemplate` and `ScheduleConfig` | ⬜ Planned |
 | 12 | `AuditRecord`, append-only + wiring | ⬜ Planned |
@@ -148,8 +152,8 @@ is the spine: every one of these apps reads the same configuration engine
 instead of local literals.
 
 * [`core/`](core/README.md) — the database-driven configuration engine
-  (`Setting`, typed/scoped/cached accessor, secret encryption; flags, workflows,
-  and RBAC land here in later phases).
+  (`Setting`, typed/scoped/cached accessor, secret encryption; feature flags and
+  the workflow models and admin are live; RBAC lands here later).
 * [`learning_logs/`](learning_logs) — topics and entries, owner-scoped.
 * [`accounts/`](accounts) — registration and authentication.
 * [`ll_project/`](ll_project) — project settings, root URLconf, Celery app,
@@ -219,14 +223,16 @@ Maarifa/ (repository checkout directory)
 ├── core/                      # database-driven configuration engine
 │   ├── README.md              # the engine's own guide
 │   ├── apps.py
-│   ├── models.py              # Setting (flags/workflows/RBAC land here later)
+│   ├── models.py              # Setting, FeatureFlag, workflow models (RBAC lands later)
 │   ├── values.py              # value typing, coercion, key and cache-key rules
+│   ├── flags.py               # feature-flag validation, bucketing, evaluation
+│   ├── workflows.py           # workflow entity choices and guard validation
 │   ├── crypto.py              # Fernet encryption for `is_secret` rows
 │   ├── config.py              # typed, scoped, cached accessor
 │   ├── audit.py               # config audit sink (wired in Phase 12)
-│   ├── admin.py               # the Setting admin with write-time validation
+│   ├── admin.py               # the Setting, FeatureFlag, and workflow admins
 │   ├── urls.py
-│   ├── migrations/            # 0001 anchor, 0002 Setting, 0003 seed rows
+│   ├── migrations/            # 0001 anchor through 0007 (models and seeds)
 │   └── tests/
 ├── reference/
 │   └── screenshots/           # visual baseline + capture-manifest.json
@@ -695,8 +701,8 @@ Use `python3` instead of `python`.
 
 ## 🔮 Roadmap
 
-Near-term work is the rest of the V1.1 "Knowledge core" release: feature flags
-and the workflow engine, RBAC, then Markdown editing, attachments, version
+Near-term work is the rest of the V1.1 "Knowledge core" release: the workflow
+engine, RBAC, then Markdown editing, attachments, version
 history, full-text search, internal links, and collections. Later releases add
 analytics and goals (V1.2), an AI layer (V1.3), and learning paths, retention,
 community, and platform features (V1.4 / V2.0).

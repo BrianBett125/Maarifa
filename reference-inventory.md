@@ -688,6 +688,88 @@ and unknown rollout keys are ignored.
 
 ---
 
+## 16. Phase 9a — Workflow models and admin (2026-12-02)
+
+Goal (plan Phase 9a, §1.4): make an entity's lifecycle a state machine stored as
+rows -- states and the transitions between them -- so an operator redefines it in
+the admin without a deploy. Guards name a role, a permission, or a structured
+condition; the runtime engine that reads them (`workflow_for`) is Phase 9b, and
+attaching a workflow to an entity (`Topic.workflow_state`) is 9b too, so this
+phase ships storage, admin, and seed only.
+
+**Added.** `core/workflows.py`, the pure, ORM-free workflow logic -- the
+`WorkflowEntity` choices and `validate_guard`, the counterpart of `core/flags.py`
+for workflows, so the write path here and Phase 9b's read path share one
+definition of a valid guard without an import cycle. The `WorkflowDefinition`,
+`WorkflowState`, and `WorkflowTransition` models in `core/models.py`;
+`WorkflowDefinitionAdmin`, `WorkflowStateAdmin`, and `WorkflowTransitionForm` /
+`WorkflowTransitionAdmin` in `core/admin.py`; the schema migration
+`core/migrations/0006_workflows.py`; the seed `core/migrations/0007_seed_workflows.py`;
+and `core/tests/test_workflows.py`.
+
+**Schema (§1.4).** `WorkflowDefinition` (key, entity in
+{topic, entry, lesson, roadmap, task}, version). `WorkflowState` (workflow FK,
+name, is_initial, is_terminal, order). `WorkflowTransition` (workflow FK,
+from_state, to_state, guard -- a JSON object, `{role | permission | condition}` --
+label). Extra `description` / `updated_by` / `updated_at` mirror the existing
+`Setting` / `FeatureFlag` convention. Guard validation is data-only: unknown keys,
+a non-string role/permission, and a non-dict `condition` are rejected at write
+time; an explicit `None` value reads as "no such guard", matching how a null
+rollout percentage reads as absent in `flags.validate_rollout`.
+
+**Write-path invariants.** At most one initial state per workflow is held twice --
+in `clean` for a clear error, and by a partial `UniqueConstraint`
+(`condition=models.Q(is_initial=True)`) so two racing writers cannot both land
+one. State names are unique per workflow (constraint); a transition's edge is
+unique per workflow (constraint); a transition's endpoints are checked in `clean`
+to belong to the transition's own workflow. The endpoint rule is a write-path
+check only -- Django 5.2 has no composite foreign key to model it -- so a writer
+that calls `full_clean` (the admin does) cannot create a cross-workflow edge,
+while a raw `save` can; the model docstring says so, a test pins that boundary,
+and Phase 9b's engine validates the rows it resolves. "At least one initial state"
+is likewise not expressible as a constraint and is deliberately not enforced here
+(the seed and the admin always produce one).
+
+**Seed.** `0007_seed_workflows` defines the `topic` and `entry` lifecycles --
+Draft (initial) -> In progress -> Reviewing -> Mastered (terminal) -- and their
+four transitions (Start, Submit for review, Send back, Master), each with an empty
+guard, since the RBAC roles Phase 10 provides do not exist yet. It is idempotent
+(`update_or_create` keyed on the definition, `workflow` + `name`, and the edge)
+and reversible (the reverse deletes the two definitions, cascading to their states
+and transitions).
+
+**Admin.** All three models are registered. `WorkflowDefinitionAdmin` annotates
+state and transition counts; `WorkflowTransitionForm` coerces an empty guard
+textarea to `{}` rather than SQL `NULL`, so "always allowed" has one encoding; the
+changelist preview renders `open` for `{}`, sorted `name=value` items for a real
+guard, and `(invalid)` for a non-dict stored row instead of a 500.
+
+**Tests.** `core/tests/test_workflows.py` (67): a `validate_guard` accept/reject
+table; the definition's key/entity/uniqueness/str/audit contract; the state's name,
+per-workflow-name uniqueness, second-initial rejection by `clean` **and** by the
+DB constraint, per-workflow initial, ordering, and audit; the transition's
+within-workflow acceptance, foreign-endpoint rejection, bad-guard rejection,
+duplicate-edge constraint, str, and write/delete audit; the write-path-only
+endpoint boundary; the two-workflow seed's states, transitions, one-initial /
+one-terminal, and internal consistency (nothing arrives at the initial, nothing
+leaves the terminal); and the admin (registration, page render, create each model,
+reject a second initial, reject a bad guard, empty guard -> open, changelist
+survives a non-dict guard, child counts render).
+
+**Verification.** `ruff check core/` clean; `makemigrations --check` clean;
+`pytest core/tests/test_workflows.py` -> **67 passed**; full suite `pytest` ->
+**434 passed**. Migration applied locally against Postgres (both `0006` and
+`0007`); a shell dump confirmed the two seeded workflows each carry four states
+and four transitions. One cold-critic pass returned **PASS (8/10)** with no
+blockers; its findings were folded back in -- the "exactly one initial state"
+docstrings corrected to "at most one" (the DB holds at-most, not at-least), the
+overstated endpoint-invariant claim narrowed to a `clean`-time write-path check
+with a regression test, the vacuous `b'4' in response.content` assertion replaced
+with a cell-specific one, the missing transition-delete audit test added, and the
+null-guard-key contract for Phase 9b written into `validate_guard`'s docstring.
+
+---
+
 ## How to run the reference
 
 ```bash

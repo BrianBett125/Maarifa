@@ -14,9 +14,16 @@ import json
 
 from django import forms
 from django.contrib import admin
+from django.db.models import Count
 
 from .crypto import encrypt
-from .models import FeatureFlag, Setting
+from .models import (
+    FeatureFlag,
+    Setting,
+    WorkflowDefinition,
+    WorkflowState,
+    WorkflowTransition,
+)
 from .values import ValueType, parse_text
 
 
@@ -177,6 +184,124 @@ class FeatureFlagAdmin(admin.ModelAdmin):
             return '(invalid)'
         return ', '.join(
             f'{name}={value!r}' for name, value in sorted(obj.rollout.items())
+        )
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(WorkflowDefinition)
+class WorkflowDefinitionAdmin(admin.ModelAdmin):
+    list_display = (
+        'key',
+        'entity',
+        'version',
+        'state_count',
+        'transition_count',
+        'updated_at',
+        'updated_by',
+    )
+    list_filter = ('entity',)
+    search_fields = ('key', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    def get_queryset(self, request):
+        # Count the children in the list query rather than one query per row.
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                state_count=Count('states', distinct=True),
+                transition_count=Count('transitions', distinct=True),
+            )
+        )
+
+    @admin.display(description='states', ordering='state_count')
+    def state_count(self, obj):
+        return obj.state_count
+
+    @admin.display(description='transitions', ordering='transition_count')
+    def transition_count(self, obj):
+        return obj.transition_count
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(WorkflowState)
+class WorkflowStateAdmin(admin.ModelAdmin):
+    list_display = (
+        'workflow',
+        'name',
+        'is_initial',
+        'is_terminal',
+        'order',
+        'updated_at',
+    )
+    list_filter = ('is_initial', 'is_terminal', 'workflow')
+    search_fields = ('name', 'workflow__key')
+    list_select_related = ('workflow', 'updated_by')
+    readonly_fields = ('updated_at', 'updated_by')
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+class WorkflowTransitionForm(forms.ModelForm):
+    """Model form for ``WorkflowTransition``.
+
+    Guard mistakes are caught by ``WorkflowTransition.clean`` (shared with any
+    programmatic writer). The one interaction the model cannot fix is the empty
+    textarea: Django's JSON form field yields ``None`` for it, which would write
+    SQL NULL into a non-null column. Coerce it to ``{}`` -- "always allowed" --
+    so clearing the box is a valid edit rather than an IntegrityError.
+    """
+
+    class Meta:
+        model = WorkflowTransition
+        fields = ['workflow', 'from_state', 'to_state', 'label', 'guard']
+        widgets = {
+            'guard': forms.Textarea(attrs={'rows': 4, 'class': 'vLargeTextField'}),
+        }
+
+    def clean_guard(self):
+        guard = self.cleaned_data.get('guard')
+        return {} if guard is None else guard
+
+
+@admin.register(WorkflowTransition)
+class WorkflowTransitionAdmin(admin.ModelAdmin):
+    form = WorkflowTransitionForm
+    list_display = (
+        'workflow',
+        'from_state',
+        'to_state',
+        'label',
+        'guard_preview',
+        'updated_at',
+    )
+    list_filter = ('workflow',)
+    search_fields = ('label',)
+    list_select_related = ('workflow', 'from_state', 'to_state', 'updated_by')
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='guard')
+    def guard_preview(self, obj):
+        if not obj.guard:
+            return 'open'
+        if not isinstance(obj.guard, dict):
+            # A row written outside the validator (hand edit, raw SQL) must not
+            # crash the changelist; mirror the other previews.
+            return '(invalid)'
+        return ', '.join(
+            f'{name}={value!r}' for name, value in sorted(obj.guard.items())
         )
 
     def save_model(self, request, obj, form, change):
