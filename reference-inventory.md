@@ -771,6 +771,133 @@ null-guard-key contract for Phase 9b written into `validate_guard`'s docstring.
 
 ---
 
+## 17. Phase 9b — Workflow engine, guards, and entity FKs (2026-12-02)
+
+Goal (plan Phase 9b, §1.4): let an entity move along its lifecycle, with guards
+that are data rather than `if status ==` chains. Phase 9a shipped the storage,
+admin, and seed; this phase ships the one engine that reads them -- `workflow_for`
+-- the guard evaluator, the sanctioned write (`transition`), and the
+`workflow_state` FKs on `Topic` and `Entry`.
+
+**Added.** `core/workflows.py` gains the read-time half of the workflow contract:
+`evaluate_guard` / `evaluate_condition` (the guard evaluator), the pure
+`Machine` / `State` / `Edge` value objects with `decide` / `allowed` / `is_terminal`,
+the `Policy` protocol (the authorization port Phase 10 wires), `GuardDecision`, and
+`workflow_cache_key`. `core/config.py` gains the workflow read path:
+`WorkflowError` / `WorkflowNotConfigured` / `TransitionNotAllowed`,
+`workflow_for(entity, *, space=None)`, and `transition(instance, to_state, *,
+policy=None, context=None)` plus its private resolution helpers
+(`_normalize_entity`, `_select_definition`, `_assemble_workflow_row`,
+`_load_workflow_row`, `_machine_from_row`, `_require_workflow`). `core/models.py`
+gains cache invalidation on every workflow write (`WorkflowDefinition`,
+`WorkflowState`, `WorkflowTransition` `save`/`delete`), a terminal-source check in
+`WorkflowTransition.clean`, and the `WorkflowState` FK columns are added to
+`learning_logs` (`learning_logs/models.py`,
+`learning_logs/migrations/0004_entry_workflow_state_topic_workflow_state.py`).
+Tests: `core/tests/test_workflow_engine.py`.
+
+**Entity FKs.** `Topic.workflow_state` and `Entry.workflow_state` are nullable
+`ForeignKey('core.WorkflowState', on_delete=SET_NULL)` (`related_name` `topics` /
+`entries`). `None` means the entity sits at its workflow's initial state; a state
+row that is deleted nulls the FK rather than cascading the entity away. Each model
+also carries a `workflow_entity` class attribute (`WorkflowEntity.TOPIC.value` /
+`.ENTRY.value`) so `core.config.transition` can read the entity off any
+workflow-governed instance without a per-model branch.
+
+**Resolution.** `workflow_for(entity, space=None)` normalizes the entity through
+`WorkflowEntity` (an unknown name raises `ValueError` -- a programming error, not a
+missing row), prefers the definition whose `key` equals the entity (the seed names
+the topic lifecycle `topic`), and assembles a plain dict snapshot of the
+definition with its states and edges. `space` is accepted and ignored: lifecycles
+are global in V1.1, and the argument keeps the signature stable when per-space
+workflows land. A missing definition, or one with no initial state, raises
+`WorkflowNotConfigured` (a `LookupError`, so an existing `except LookupError`
+still catches it).
+
+**The machine.** `Machine.decide(from_name, to_name)` denies a move with no
+defined edge before any guard runs, so an entity only moves along its transitions;
+`from_name=None` resolves to the initial state, where an entity with no state yet
+starts. A terminal state has no way out: whether or not a stray out-edge exists,
+`decide` and `allowed` refuse to leave a state flagged `is_terminal`, so the flag
+is an enforced invariant rather than a label, and `WorkflowTransition.clean` also
+rejects such an edge at definition time. `allowed(from_name)` lists the open edges
+leaving a state.
+
+**Guards are data.** A guard is a JSON object naming a `role`, a `permission`
+codename, and/or a `condition`, and `evaluate_guard` reads it -- there is no branch
+of Python behind it, which is the plan's guardrail against reimplementing the
+application in data. `condition` is a small closed grammar (`equals`,
+`not_equals`, `in`, `not_in` over one context field), not a rules engine. The
+evaluator fails closed everywhere it cannot decide: `None` and `{}` are the only
+open values; a non-object (`[]`, `0`, `''`, `False`) denies; an object with a key
+outside `GUARD_KEYS` (a typo such as `premission` written past `validate_guard`)
+denies rather than falling open; a `condition` with a missing field, an unknown
+operator, more than one operator, or a non-list `in` value denies; and a
+role/permission guard with no `policy` denies -- the same stance `core.flags` takes
+for a roles rollout before RBAC exists. A null-valued key reads as absent, matching
+`validate_guard`.
+
+**The sanctioned write.** `transition(instance, to_state, *, policy=None,
+context=None)` reads the entity off `instance.workflow_entity` (a non-governed
+object raises `TypeError`), refuses a current or target state that belongs to
+another workflow, decides with the machine, and -- on allow -- sets
+`instance.workflow_state` to the named `WorkflowState` row and saves. It audits
+both outcomes: `workflow.transition` on an allowed move, `workflow.transition.denied`
+on a refused one, each carrying the entity, the state the entity actually leaves
+(the initial state when the FK is unset), the target, and the reason. Because it is
+the one function that moves an entity, a caller cannot bypass the transition graph
+or its guards.
+
+**Caching.** The assembled row -- not the resolved machine -- is cached under
+`workflows.workflow_cache_key(entity)` (`core.config.workflow:<entity>`), 300s TTL,
+with a `__core_config_missing__` negative entry so a missing workflow is not
+re-queried. Every workflow write clears precisely the affected entity's key, so
+redefining a row changes the allowed transitions with no flush and no deploy --
+the phase's measurable outcome. Each model's `save`/`delete` clears the new
+entity's key and, when a row is re-pointed to a different entity, the old one's
+too, so a definition/state/transition that moves cannot leave the old entity
+answering from a stale machine for the whole TTL. `_assemble_workflow_row` drops
+any transition whose endpoints are not both states of *this* definition (matched by
+`workflow_id`, not by name -- the two seeds share state names) so a cross-workflow
+edge a raw `save` created cannot resolve.
+
+**Tests.** `core/tests/test_workflow_engine.py` (65): `workflow_for` resolution
+(enum-or-value, `ValueError` on an unknown entity, `WorkflowNotConfigured` on no
+definition and on no initial state, `LookupError` subclass, canonical-key
+preference); `Machine.decide`/`allowed` (defined / undefined edge, `None` = initial,
+terminal has no way out, the engine refuses to leave a terminal even with a raw
+out-edge, `clean` rejects a terminal-source edge, `allowed` lists open edges); the
+guard evaluator pure (empty open, non-object denial matrix, unknown-key denial,
+permission/role fail-closed and against a stub policy, null key as absent, the
+condition grammar, non-mapping denial); the write path (moves a new topic, records
+the first move from the initial state and audits it, refuses an undefined move and
+keeps the state, refuses to leave a terminal, accepts a state row, rejects a
+foreign target, rejects a foreign current state, requires a governed entity,
+permission guard fails closed then allows with a policy, a guard written past
+`clean` denies); caching (machine served from cache via a `.update()` bypass,
+negative cache cleared on a later creation, added/edited/deleted transition and
+edited state reflected with no flush, cross-workflow edge dropped, and the old
+entity's cache cleared when a definition/state/transition is re-pointed); and the
+entity FKs (`workflow_entity` values, a new entity starts null, deleting a state
+nulls the FK).
+
+**Verification.** `ruff check .` clean; `makemigrations --check --dry-run` clean;
+`pytest core/tests learning_logs/tests` -> **402 passed**; full suite `pytest` ->
+**501 passed** (436 at Phase 9a + 65 this phase). Two cold-critic passes: the
+first returned **FAIL** with two blockers and a major -- the evaluator ignored
+unknown keys (a typo'd guard read as open), `if not guard` short-circuited every
+falsy non-dict to open, and `is_terminal` was descriptive only (a raw out-edge
+allowed escape) -- all three fixed (a denial on unknown keys, an open condition
+narrowed to `None`/`{}`, and terminal enforced in `decide`/`allowed` plus rejected
+in `clean`) with tests; a fresh cold critic then returned **PASS**, and its two
+remaining coverage gaps (a shipped test that a re-point clears the OLD entity's
+cache, for each of the three models; a role guard with `policy=None`) were closed
+here. A latent name-collision hole in cross-workflow edge filtering (a foreign edge
+named like a local one would survive) was found and fixed by matching the endpoint
+by `workflow_id`.
+
+---
+
 ## How to run the reference
 
 ```bash

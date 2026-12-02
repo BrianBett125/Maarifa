@@ -15,6 +15,7 @@ migration history. Models arrive in the phases that own them:
 | 7b | `core/config.py` typed, scoped, cached accessor |
 | 8 | `FeatureFlag` model and `feature_enabled()` |
 | 9a | `WorkflowDefinition` / `WorkflowState` / `WorkflowTransition` |
+| 9b | Workflow engine (`workflow_for`), guard evaluator, entity FKs |
 
 Runtime access to configuration goes through one read path so every caller sees
 the same precedence, caching, and validation:
@@ -32,8 +33,18 @@ window), so a feature turns on without a deploy. A flag with no row, or one whos
 master switch is off, is off. The workflow models are live (Phase 9a):
 `WorkflowDefinition`, `WorkflowState`, and `WorkflowTransition` store each
 entity's lifecycle as rows, seeded with the `topic` and `entry` lifecycles, and
-the admin edits them with write-time validation. The runtime accessor,
-`workflow_for` (Phase 9b), lands in a later phase.
+the admin edits them with write-time validation. The engine is live too (Phase
+9b): `workflow_for(entity, space=...)` resolves an entity's lifecycle to a pure
+`Machine` (cached per entity, cleared by every workflow write, so redefining a
+row takes effect with no deploy), `Machine.decide`/`allowed` refuse any move
+that is not a defined transition or that leaves a terminal state, and
+`core.config.transition(instance, to_state, policy=...)` is the one sanctioned
+move -- it evaluates the transition's guard as data (never an `if status ==`
+chain) and audits both the allowed and the denied move. `Topic.workflow_state`
+and `Entry.workflow_state` are the FKs it moves. A guard names a role, a
+permission codename, or a closed-grammar `condition`; a guard the engine cannot
+read fails closed, so a role/permission guard denies until Phase 10 wires the
+RBAC policy.
 
 ## Layout
 
@@ -44,11 +55,14 @@ the admin edits them with write-time validation. The runtime accessor,
   write path (`models`) and the read path (`config`) share one definition.
 - `flags.py` — feature-flag rollout validation, deterministic per-user
   bucketing, and evaluation; no ORM, the counterpart of `values.py`.
-- `workflows.py` — the workflow entity choices and the transition guard
-  validator; no ORM, the counterpart of `flags.py` for workflows.
+- `workflows.py` — the workflow entity choices, the transition guard validator
+  (`validate_guard`), the guard evaluator (`evaluate_guard` /
+  `evaluate_condition`), and the pure `Machine` / `State` / `Edge` value objects;
+  no ORM, the counterpart of `flags.py` for workflows.
 - `crypto.py` — Fernet encryption for `is_secret` rows.
-- `config.py` — the typed, scoped, cached accessor (`settings.get`) and the
-  flag read path (`feature_enabled`).
+- `config.py` — the typed, scoped, cached accessor (`settings.get`), the flag
+  read path (`feature_enabled`), and the workflow read path (`workflow_for`,
+  `transition`).
 - `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
 - `admin.py` — the `Setting`, `FeatureFlag`, and workflow admins with write-time
   validation.
