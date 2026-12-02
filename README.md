@@ -1,27 +1,77 @@
 <p align="center">
-  <img src="learning_logs/static/learning_logs/maarifa-mark.svg" width="72"
+  <img src="learning_logs/static/learning_logs/maarifa-mark.svg" width="96"
        alt="Maarifa open-book and checkmark logo">
 </p>
 <h1 align="center">Maarifa</h1>
 <p align="center"><strong>Learn. Reflect. Understand. Grow.</strong></p>
 
-Maarifa is a Django learning application for organizing topics and recording
-what you learn under each one. It is designed to grow into a personal knowledge
-platform for measuring understanding, finding gaps, and building expertise.
+<p align="center">
+  <a href="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml">
+    <img src="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml/badge.svg"
+         alt="CI status">
+  </a>
+  <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
+  <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
+  <img src="https://img.shields.io/badge/tests-251%20passing-brightgreen" alt="251 tests passing">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+</p>
+
+<p align="center">
+  <a href="#-getting-started">Getting started</a> &middot;
+  <a href="#-project-status">Status</a> &middot;
+  <a href="#-architecture">Architecture</a> &middot;
+  <a href="new_plan.md">Roadmap plan</a> &middot;
+  <a href="reference-inventory.md">Design record</a>
+</p>
 
 ---
 
-## 🚀 Overview
+## 💡 Why Maarifa
 
-This application allows users to:
+Maarifa (Swahili for *knowledge*) is a Django learning platform for organizing
+topics and recording what you learn under each one, with the goal of measuring
+understanding, finding gaps, and building real expertise.
 
-* Create learning topics
-* Log entries under each topic
-* Review past entries
-* Manage and edit their own records
+The project is being built as a **configuration-first** platform: system
+settings, feature flags, roles, and entity workflows are stored as database
+rows, not hardcoded. An operator changes behavior in the admin, not in a
+release. That foundation (the `Setting` store and its typed, scoped accessor)
+is live. Everything after it is config, not a rewrite.
 
-Data is private: every topic belongs to one user, and ownership is enforced
-server-side on every view, so one user can never read or modify another's data.
+Data is private by construction: every topic belongs to one user, and ownership
+is enforced server-side on every view, so one user can never read or modify
+another's data.
+
+---
+
+## 📸 Interface
+
+These captures are the visual baseline committed under
+[`reference/screenshots/`](reference/screenshots/). The interface is verified
+against them on every phase that touches the UI.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="reference/screenshots/topics.png" alt="Topic list">
+      <br><sub>Your topics</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="reference/screenshots/topic_detail.png" alt="Topic detail with entries">
+      <br><sub>Entries under a topic</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="reference/screenshots/new_entry.png" alt="Creating a new entry">
+      <br><sub>Logging a new entry</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="reference/screenshots/edit_entry.png" alt="Editing an entry">
+      <br><sub>Editing an entry</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -31,24 +81,94 @@ server-side on every view, so one user can never read or modify another's data.
 * 📂 Topic management (create and list)
 * 📝 Entry logging per topic
 * ✏️ Editing of existing entries
+* ⚙️ Database-driven configuration: typed settings resolved with precedence
+  `user > space > global`, cached in Redis, editable in the admin with no deploy
 * 🎨 Bootstrap 5 interface shared across every page
+* 🩺 Health probes for the runtime dependencies (Postgres, Redis, cache)
+* ⚡ Background processing on Celery (worker + beat), ready for scheduled work
 
 ---
 
 ## 🏗️ Tech Stack
 
-| Layer      | Technology                                       |
-| ---------- | ------------------------------------------------ |
-| Language   | Python 3.14                                      |
-| Backend    | Django 5.2 (LTS)                                 |
-| Frontend   | Bootstrap 5 via `django-bootstrap5`              |
-| Database   | PostgreSQL 17 with `pgvector` (Docker locally, Scalingo in production) |
-| Cache / queue | Redis 7 (Docker locally, Scalingo addon in production) |
-| Background work | Celery worker + Celery beat |
-| Testing    | `pytest` + `pytest-django` on PostgreSQL         |
-| Deployment | Scalingo (gunicorn, WhiteNoise, `dj-database-url`) |
+| Layer           | Technology                                                            |
+| --------------- | --------------------------------------------------------------------- |
+| Language        | Python 3.14                                                           |
+| Backend         | Django 5.2 (LTS)                                                      |
+| Frontend        | Bootstrap 5 via `django-bootstrap5`                                   |
+| Database        | PostgreSQL 17 with `pgvector` (Docker locally, Scalingo in production)|
+| Cache / queue   | Redis 7 (Docker locally, Scalingo addon in production)                |
+| Background work | Celery worker + Celery beat                                           |
+| Uploads         | Local filesystem, or any S3-compatible bucket (`django-storages`)     |
+| Testing         | `pytest` + `pytest-django` on PostgreSQL                              |
+| Linting         | `ruff`                                                                |
+| CI              | GitHub Actions (lint, migration check, tests)                         |
+| Deployment      | Scalingo (gunicorn, WhiteNoise, `dj-database-url`)                    |
 
 Exact versions are pinned in [requirements.txt](requirements.txt).
+
+---
+
+## 📊 Project Status
+
+Maarifa is built phase by phase from [new_plan.md](new_plan.md). This table is
+the living record of where the build stands; it is updated with every phase
+that lands.
+
+**Current release:** V1.1 — Knowledge core (Phases 1–24)
+**Completed:** Phase 7b &nbsp;·&nbsp; **Next:** Phase 8 (`FeatureFlag` and `feature_enabled()`) &nbsp;·&nbsp; **Tests:** 251 passing
+
+| Phase | Deliverable | Status |
+| ----- | ----------- | ------ |
+| 1 | PostgreSQL foundation and env split | ✅ Done |
+| 2 | Redis wiring and cache health | ✅ Done |
+| 3 | Celery app, worker, and beat | ✅ Done |
+| 4 | Object storage and media settings | ✅ Done |
+| 5 | CI/CD pipeline | ✅ Done |
+| 6 | `core` app scaffold | ✅ Done |
+| 7a | `Setting` model, migration, admin, seeds | ✅ Done |
+| 7b | Typed, scoped, cached accessor + secret encryption | ✅ Done |
+| 8 | `FeatureFlag` and `feature_enabled()` | ⬜ Next |
+| 9a–9b | Workflow models, engine, guards, entity FKs | ⬜ Planned |
+| 10 | RBAC models and `has()` | ⬜ Planned |
+| 11 | `NotificationTemplate` and `ScheduleConfig` | ⬜ Planned |
+| 12 | `AuditRecord`, append-only + wiring | ⬜ Planned |
+| 13–24 | Markdown, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
+
+The full, dated audit of every phase (what changed, what was tested, what was
+deferred) lives in [reference-inventory.md](reference-inventory.md).
+
+---
+
+## 🧩 Architecture
+
+Maarifa follows a **services-first** layout: one concern per directory, typed
+contracts at the boundaries, and an independent test suite per unit. Configuration
+is the spine: every one of these apps reads the same configuration engine
+instead of local literals.
+
+* [`core/`](core/README.md) — the database-driven configuration engine
+  (`Setting`, typed/scoped/cached accessor, secret encryption; flags, workflows,
+  and RBAC land here in later phases).
+* [`learning_logs/`](learning_logs) — topics and entries, owner-scoped.
+* [`accounts/`](accounts) — registration and authentication.
+* [`ll_project/`](ll_project) — project settings, root URLconf, Celery app,
+  and health probes.
+
+The runtime read path is one function, so every caller sees the same
+precedence, caching, and validation:
+
+```python
+from core.config import settings
+
+page_size = settings.get('search.page_size', default=20)
+theme = settings.get('ui.theme', scope=request.user)   # user > space > global
+```
+
+Decision records live with the code: the phased plan is
+[new_plan.md](new_plan.md), the phase-by-phase audit is
+[reference-inventory.md](reference-inventory.md), and the engine's own guide is
+[core/README.md](core/README.md).
 
 ---
 
@@ -64,16 +184,19 @@ Maarifa/ (repository checkout directory)
 ├── Procfile                   # Scalingo process definitions (web, worker, beat, postdeploy)
 ├── .python-version            # Python version Scalingo builds with
 ├── .env.example               # template for local configuration
-├── reference-inventory.md     # Phase 0 audit of the reference implementation
+├── new_plan.md                # the phased evolution plan (the roadmap of record)
+├── reference-inventory.md     # dated audit of every phase executed
 ├── bin/
 │   └── post_deploy.sh         # runs `migrate` after each deploy
 ├── docker/
 │   └── postgres/
 │       └── init.sql           # enables the pgvector extension on first start
-├── ll_project/                # project settings and root URL configuration
-│   ├── celery.py               # Celery app; schedules are DB-driven in Phase 11
+├── .github/workflows/ci.yml   # lint, migration check, and tests on every push
+├── ll_project/                # project settings, URLconf, Celery, health probes
+│   ├── celery.py              # Celery app; schedules become DB-driven in Phase 11
 │   ├── settings.py
 │   ├── health.py              # liveness probes for runtime dependencies
+│   ├── tasks.py
 │   ├── urls.py
 │   ├── wsgi.py
 │   └── asgi.py
@@ -92,20 +215,28 @@ Maarifa/ (repository checkout directory)
 │   ├── tests/
 │   ├── urls.py
 │   └── views.py
-├── core/                      # database-driven configuration engine (settings, flags, workflows)
-│   ├── migrations/
-│   ├── tests/
-│   ├── admin.py
+├── core/                      # database-driven configuration engine
+│   ├── README.md              # the engine's own guide
 │   ├── apps.py
+│   ├── models.py              # Setting (flags/workflows/RBAC land here later)
+│   ├── values.py              # value typing, coercion, key and cache-key rules
+│   ├── crypto.py              # Fernet encryption for `is_secret` rows
+│   ├── config.py              # typed, scoped, cached accessor
+│   ├── audit.py               # config audit sink (wired in Phase 12)
+│   ├── admin.py               # the Setting admin with write-time validation
 │   ├── urls.py
-│   └── README.md
+│   ├── migrations/            # 0001 anchor, 0002 Setting, 0003 seed rows
+│   └── tests/
 ├── reference/
-│   └── screenshots/           # visual baseline captured from the reference app
+│   └── screenshots/           # visual baseline + capture-manifest.json
 └── tests/                     # project-level configuration tests
     ├── test_production_settings.py
     ├── test_database_config.py
     ├── test_cache_config.py
-    └── test_cache_health.py
+    ├── test_cache_health.py
+    ├── test_celery.py
+    ├── test_storage_config.py
+    └── test_ci_pipeline.py
 ```
 
 Templates live inside the app that owns them, not in a top-level `templates/`
@@ -113,7 +244,7 @@ directory.
 
 ---
 
-## ⚙️ Setup & Installation
+## ⚙️ Getting Started
 
 ### 1. Clone the repository
 
@@ -145,8 +276,8 @@ pip install -r requirements.txt
 ### 4. Start PostgreSQL and Redis
 
 The app runs on PostgreSQL and Redis in every environment (there is no SQLite
-path, and the cache is Redis). Start both local services — a PostgreSQL 17 image
-with `pgvector`, and Redis 7 — with Docker:
+path, and the cache is Redis). Start both local services, a PostgreSQL 17 image
+with `pgvector` and Redis 7, with Docker:
 
 ```
 docker compose up -d
@@ -163,17 +294,22 @@ docker compose ps
 
 ### 5. Create your `.env` file
 
-The settings module reads `DJANGO_SECRET_KEY` from the environment and refuses to
-start without it. Copy the template and fill in a freshly generated key:
+The settings module reads `DJANGO_SECRET_KEY` from the environment and refuses
+to start without it. Copy the template and generate fresh keys:
 
 ```
 cp .env.example .env
 python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Paste the printed value into `.env` as `DJANGO_SECRET_KEY`. The template already
-sets `DATABASE_URL` and `REDIS_URL` to the Docker services above. The real
-`.env` is git-ignored and must never be committed.
+Paste the first value into `.env` as `DJANGO_SECRET_KEY` and the second as
+`SETTINGS_ENCRYPTION_KEY`. The Fernet key encrypts tenant-level operational
+secrets stored as `is_secret` settings; it may be left blank until such a row
+exists, and the first read or write of one then fails loudly instead of falling
+back to plaintext. The template already sets `DATABASE_URL` and `REDIS_URL` to
+the Docker services above. The real `.env` is git-ignored and must never be
+committed.
 
 ### 6. Apply migrations
 
@@ -182,6 +318,8 @@ python manage.py migrate
 ```
 
 ### 7. Create a superuser (optional, for the admin site)
+
+Configuration is edited in the admin, so this is worth doing:
 
 ```
 python manage.py createsuperuser
@@ -208,6 +346,7 @@ deployment. See [.env.example](.env.example).
 | Variable               | Required        | Default | Purpose                                                                                                   |
 | ---------------------- | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `DJANGO_SECRET_KEY`    | Yes             | —       | Django secret key. The app raises `ImproperlyConfigured` if it is missing.                                 |
+| `SETTINGS_ENCRYPTION_KEY` | For secret settings | —   | Fernet key that encrypts `is_secret` setting rows. Infrastructure, so it is an env var, never a setting. Required only once a secret row exists; a read or write of one without it fails loudly. |
 | `DJANGO_DEBUG`         | No              | `True`  | Set to `False` in production. Turns on HTTPS redirect, HSTS and secure cookies.                           |
 | `DJANGO_ALLOWED_HOSTS` | When `DEBUG=False` | empty   | Comma-separated hostnames the app will serve.                                                              |
 | `DATABASE_URL`         | No              | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Scalingo injects it automatically. |
@@ -221,7 +360,7 @@ deployment. See [.env.example](.env.example).
 
 ---
 
-## 🗄️ Database Migrations
+## 🗄️ Database, Background Jobs & Storage
 
 The database is PostgreSQL everywhere (Docker locally, the Scalingo addon in
 production); the connection string comes from `DATABASE_URL`. Start the local
@@ -230,6 +369,22 @@ services before running any management command:
 ```
 docker compose up -d
 ```
+
+Migrations are committed to the repository. Apply them with:
+
+```
+python manage.py migrate
+```
+
+Only generate new migrations when you change a model:
+
+```
+python manage.py makemigrations
+python manage.py migrate
+```
+
+Never run `makemigrations` on a server; commit the generated files instead. On
+Scalingo, `bin/post_deploy.sh` runs `migrate` automatically after each deploy.
 
 ### Background worker and scheduler
 
@@ -251,22 +406,6 @@ and served from `/media/`. Set `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, and
 `S3_SECRET_ACCESS_KEY` together to use an S3-compatible bucket; optionally set
 its endpoint, region, and custom domain. Partial S3 configuration stops startup
 instead of silently falling back to local storage.
-
-Migrations are committed to the repository. Apply them with:
-
-```
-python manage.py migrate
-```
-
-Only generate new migrations when you change a model:
-
-```
-python manage.py makemigrations
-python manage.py migrate
-```
-
-Never run `makemigrations` on a server; commit the generated files instead. On
-Scalingo, `bin/post_deploy.sh` runs `migrate` automatically after each deploy.
 
 ---
 
@@ -292,10 +431,19 @@ Or without activating it:
 .venv/bin/python -m pytest
 ```
 
+Run only one area while you work:
+
+```
+pytest core/tests           # the configuration engine
+pytest tests                # project-level settings, cache, storage, CI
+```
+
 The suite covers models, views, ownership isolation, CSRF and XSS handling,
-accessibility attributes, the production/deployment configuration, the
-PostgreSQL database configuration, and the Redis cache configuration and health
-probe.
+accessibility attributes, the typed/scoped/cached settings accessor and secret
+encryption, the production/deployment configuration, the PostgreSQL database
+configuration, and the Redis cache configuration and health probe. CI runs the
+same lint, migration check, and test steps on every push and pull request (see
+[.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Django's own checks:
 
@@ -340,6 +488,7 @@ Steps:
    ```
    scalingo --app maarifa env-set \
      DJANGO_SECRET_KEY=<a freshly generated key> \
+     SETTINGS_ENCRYPTION_KEY=<a freshly generated Fernet key> \
      DJANGO_DEBUG=False \
      DJANGO_ALLOWED_HOSTS=maarifa.osc-fr1.scalingo.io
    ```
@@ -384,6 +533,17 @@ Create `.env` from the template and set the key (see step 5 above).
 ```
 cp .env.example .env
 ```
+
+### `SETTINGS_ENCRYPTION_KEY is not set` (on a secret setting)
+
+A `Setting` row marked `is_secret` was read or written without a Fernet key.
+Generate one and add it to `.env` (or the host's environment):
+
+```
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+`SETTINGS_ENCRYPTION_KEY=<the printed value>`
 
 ### `connection to server at "127.0.0.1", port 5433 failed`
 
@@ -431,10 +591,18 @@ Use `python3` instead of `python`.
 
 ## 🔮 Roadmap
 
-* 🔍 Full-text search for topics and entries
+Near-term work is the rest of the V1.1 "Knowledge core" release: feature flags
+and the workflow engine, RBAC, then Markdown editing, attachments, version
+history, full-text search, internal links, and collections. Later releases add
+analytics and goals (V1.2), an AI layer (V1.3), and learning paths, retention,
+community, and platform features (V1.4 / V2.0).
+
+Ideas beyond what the plan already schedules (for example):
+
 * 🏷️ Tagging system
-* 📝 Markdown / rich text editor
 * 🔌 REST API (Django REST Framework)
+
+The authoritative, dependency-ordered list is [new_plan.md](new_plan.md).
 
 ---
 
@@ -443,20 +611,25 @@ Use `python3` instead of `python`.
 Contributions are welcome.
 
 1. Fork the repository
-2. Create a feature branch
-3. Commit changes
-4. Submit a pull request
+2. Create a feature branch (`git switch -c feature/your-change`)
+3. Make your change and add tests
+4. Run `ruff check .`, `python manage.py makemigrations --check --dry-run`, and `pytest`
+5. Commit and open a pull request
+
+Keep a pull request green: CI must pass lint, the migration check, and the test
+suite before it can merge.
 
 ---
 
 ## 📄 License
 
-This project is open-source and available under the MIT License.
+This project is open-source and available under the MIT License. See
+[LICENSE](LICENSE).
 
 ---
 
 ## 👨‍💻 Author
 
-Brian Bett
+**Brian Bett**
 
 Software Engineer | Python | Django | AI Enthusiast
