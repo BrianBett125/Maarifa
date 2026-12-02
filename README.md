@@ -599,17 +599,23 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    `VERCEL_PROJECT_PRODUCTION_URL`. Set `DJANGO_CSRF_TRUSTED_ORIGINS` only if you
    attach a custom domain.
 
-5. Vercel does not run migrations for you. Pull the environment locally and
-   apply them against Neon (Neon recommends its direct, non-pooled URL for
-   schema changes, exposed as `DATABASE_URL_UNPOOLED`):
+5. Vercel does not run migrations for you. Treat this as a release gate:
+   apply and verify migrations against Neon **before** deploying code that
+   depends on them. Pull the environment locally and use Neon's direct,
+   non-pooled URL (`DATABASE_URL_UNPOOLED`) for schema changes:
 
    ```
    vercel env pull .env.local
    set -a && . ./.env.local && set +a
    python manage.py makemigrations --check --dry-run   # nothing should be pending
-   python manage.py migrate
+   : "${DATABASE_URL_UNPOOLED:?DATABASE_URL_UNPOOLED is required for schema changes}"
+   export DATABASE_URL="$DATABASE_URL_UNPOOLED"
+   python manage.py migrate --noinput
+   python manage.py migrate --check                   # fail if any migration remains unapplied
+   python manage.py showmigrations learning_logs core  # confirm expected migrations are [X]
    ```
 
+   Stop if any command fails; do not deploy until all migrations are applied.
    `.env.local` is git-ignored; never commit it.
 
 6. Deploy to production:

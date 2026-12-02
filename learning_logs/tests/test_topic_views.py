@@ -25,6 +25,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
 
+from core.models import Role, RoleAssignment
 from learning_logs.models import Entry, Topic
 
 
@@ -86,6 +87,21 @@ def test_topic_routes_require_login(client, name, args):
 def test_topics_list_shows_only_the_current_users_topics(client, user, topic, other_topic):
     client.force_login(user)
     html = client.get(reverse('learning_logs:topics')).content.decode()
+    assert topic.text in html
+    assert other_topic.text not in html
+
+
+@pytest.mark.parametrize('role_name', ['owner', 'editor', 'viewer', 'moderator'])
+def test_topics_list_renders_for_each_seeded_domain_role(
+    client, user, topic, other_topic, role_name
+):
+    RoleAssignment.objects.create(role=Role.objects.get(name=role_name), user=user)
+    client.force_login(user)
+
+    response = client.get(reverse('learning_logs:topics'))
+    html = response.content.decode()
+
+    assert response.status_code == 200
     assert topic.text in html
     assert other_topic.text not in html
 
