@@ -1,0 +1,18 @@
+# Files Vercel should not upload. This repo deploys to Vercel as one Django
+# function (see vercel.json), so the upload only needs the app and its deps.
+#
+# Procfile: it is the Scalingo process definition. Vercel reads its `web:` and
+# `postdeploy:` process types as Vercel Services, which conflicts with the
+# single-function Django setup ("functions cannot be used with services").
+# Excluding it here keeps git's copy for Scalingo while Vercel ignores it.
+Procfile
+
+# Local-only artifacts: a Python venv, collected static files (Vercel runs
+# collectstatic itself), local media, and tool caches.
+.venv/
+staticfiles/
+media/
+db.sqlite3
+*.log
+.pytest_cache/
+.ruff_cache/
