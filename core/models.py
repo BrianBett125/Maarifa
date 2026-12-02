@@ -1,10 +1,14 @@
 """Database models for the configuration engine.
 
 Phase 7a introduces ``Setting``: a typed, scoped key/value row. Phase 8 adds
-``FeatureFlag``: runtime feature availability. This module owns the *storage*
-contract -- what a valid row is -- so the admin and programmatic writers share one
-validation gate. ``core.config`` owns the *read* contract: precedence, caching,
-and secret handling for settings, and flag evaluation for feature flags.
+``FeatureFlag``: runtime feature availability. Phase 9a adds the declarative
+workflow models -- ``WorkflowDefinition``/``WorkflowState``/
+``WorkflowTransition`` -- so an entity's lifecycle is rows, not an
+``if status == ...`` chain. This module owns the *storage* contract -- what a
+valid row is -- so the admin and programmatic writers share one validation gate.
+``core.config`` owns the *read* contract: precedence, caching, and secret
+handling for settings, flag evaluation for feature flags, and (Phase 9b)
+``workflow_for`` for workflows.
 """
 
 from django.contrib.auth.models import User
@@ -12,7 +16,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from . import audit, flags
+from . import audit, flags, workflows
 from .crypto import SecretDecryptionError, decrypt, encrypt
 from .values import (
     ScopeType,
@@ -276,4 +280,285 @@ class FeatureFlag(models.Model):
         result = super().delete(*args, **kwargs)
         cache.delete(flags.flag_cache_key(key))
         audit.emit('featureflag.delete', key=key)
+        return result
+
+
+class WorkflowDefinition(models.Model):
+    """A declarative state machine for one entity type (plan §1.4, Phase 9a).
+
+    The lifecycle of a topic or an entry is rows here, not an ``if status``
+    chain in a view, so an operator redefines it without a deploy. A definition
+    owns its states and its transitions; ``core.config.workflow_for`` (Phase 9b)
+    is the one read path that resolves the definition for an entity, and
+    ``Topic``/``Entry`` carry a ``WorkflowState`` FK. This model owns the storage
+    contract and the write path.
+    """
+
+    key = models.CharField(
+        max_length=200,
+        unique=True,
+        validators=[validate_key],
+        help_text="Namespaced slug naming the lifecycle, for example 'topic'.",
+    )
+    entity = models.CharField(
+        max_length=16,
+        choices=workflows.WorkflowEntity.choices,
+        db_index=True,
+        help_text='The entity type this workflow governs.',
+    )
+    version = models.PositiveIntegerField(
+        default=1,
+        help_text=(
+            'The revision of the lifecycle. Bump it when the states or '
+            'transitions are redefined so dependent code can notice.'
+        ),
+    )
+    description = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_workflow_definitions',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['entity', 'key']
+        verbose_name = 'workflow definition'
+        verbose_name_plural = 'workflow definitions'
+
+    def __str__(self):
+        return f'{self.key} ({self.entity}) v{self.version}'
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit(
+            'workflowdefinition.write',
+            key=self.key,
+            entity=self.entity,
+            version=self.version,
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        key = self.key
+        result = super().delete(*args, **kwargs)
+        audit.emit('workflowdefinition.delete', key=key)
+        return result
+
+
+class WorkflowState(models.Model):
+    """One state in a :class:`WorkflowDefinition` (plan §1.4, Phase 9a).
+
+    A state is either the workflow's initial state -- where a new entity starts
+    -- or a later one, and either terminal -- a finished state, from which no
+    transition leaves -- or not. At most one state per workflow is initial: the
+    admin and any programmatic writer are held to that by ``clean`` and by a
+    partial unique constraint, so a second initial state cannot land even if two
+    writers race. "At least one" is not expressible as a constraint and is not
+    enforced here: a workflow could be left with no initial state. Phase 9b's
+    ``workflow_for`` fails loudly in that case rather than silently starting
+    nothing.
+    """
+
+    workflow = models.ForeignKey(
+        WorkflowDefinition,
+        on_delete=models.CASCADE,
+        related_name='states',
+    )
+    name = models.CharField(
+        max_length=100,
+        help_text="The state's name, for example 'In progress'.",
+    )
+    is_initial = models.BooleanField(
+        default=False,
+        help_text='The state a new entity starts in. At most one per workflow.',
+    )
+    is_terminal = models.BooleanField(
+        default=False,
+        help_text='A finished state; no transition leaves it.',
+    )
+    order = models.PositiveIntegerField(
+        default=0,
+        help_text='Display order among the workflow states.',
+    )
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_workflow_states',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['workflow', 'order', 'name']
+        verbose_name = 'workflow state'
+        verbose_name_plural = 'workflow states'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['workflow', 'name'],
+                name='workflowstate_unique_name_per_workflow',
+            ),
+            # At most one initial state per workflow. A partial constraint, not a
+            # plain one, because only the rows with ``is_initial`` are counted;
+            # it holds even when two writers save an initial state at once,
+            # which a ``clean`` check alone cannot.
+            models.UniqueConstraint(
+                fields=['workflow'],
+                condition=models.Q(is_initial=True),
+                name='workflowstate_one_initial_per_workflow',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.workflow.key}:{self.name}'
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if self.name is not None and not self.name.strip():
+            errors['name'] = 'A state name is required.'
+
+        if self.is_initial and self.workflow_id:
+            siblings = WorkflowState.objects.filter(
+                workflow_id=self.workflow_id, is_initial=True
+            )
+            if self.pk is not None:
+                siblings = siblings.exclude(pk=self.pk)
+            if siblings.exists():
+                errors['is_initial'] = 'Only one state per workflow may be initial.'
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit(
+            'workflowstate.write',
+            workflow=self.workflow.key,
+            name=self.name,
+            is_initial=self.is_initial,
+            is_terminal=self.is_terminal,
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        workflow, name = self.workflow.key, self.name
+        result = super().delete(*args, **kwargs)
+        audit.emit('workflowstate.delete', workflow=workflow, name=name)
+        return result
+
+
+class WorkflowTransition(models.Model):
+    """One allowed move between two states of a workflow (plan §1.4, Phase 9a).
+
+    A transition says "an entity may go from ``from_state`` to ``to_state`` when
+    ``guard`` allows it". ``guard`` is data -- a role, a permission codename, or a
+    structured condition -- never code, so a customer redefines who may do what
+    without a deploy. The Phase 9b engine evaluates it; this model owns the
+    storage contract: both endpoints belong to the transition's own workflow, no
+    two transitions share the same edge, and the guard is well-formed.
+
+    The edge constraint and the guard belong to the database (a unique
+    constraint) and to ``clean`` respectively; the endpoint check is a
+    ``clean``-time write-path check only, since Django 5.2 has no composite
+    foreign key to model it. A writer that calls ``full_clean`` -- the admin
+    does -- cannot create a cross-workflow edge; a writer that calls ``save``
+    directly and skips ``full_clean`` can, so Phase 9b's engine validates the
+    endpoints it resolves rather than trusting the rows.
+    """
+
+    workflow = models.ForeignKey(
+        WorkflowDefinition,
+        on_delete=models.CASCADE,
+        related_name='transitions',
+    )
+    from_state = models.ForeignKey(
+        WorkflowState,
+        on_delete=models.CASCADE,
+        related_name='outgoing_transitions',
+    )
+    to_state = models.ForeignKey(
+        WorkflowState,
+        on_delete=models.CASCADE,
+        related_name='incoming_transitions',
+    )
+    label = models.CharField(
+        max_length=100,
+        help_text="The action's name, for example 'Submit for review'.",
+    )
+    guard = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            'Optional guard: role, permission, or condition. Empty means the '
+            'transition is always allowed.'
+        ),
+    )
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_workflow_transitions',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['workflow', 'label']
+        verbose_name = 'workflow transition'
+        verbose_name_plural = 'workflow transitions'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['workflow', 'from_state', 'to_state'],
+                name='workflowtransition_unique_edge',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.from_state.name} -> {self.to_state.name} ({self.label})'
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        # Both endpoints must belong to the transition's own workflow, or the
+        # edge would cross two state machines and the engine could never resolve
+        # it. Guarded on the ids so a missing FK reports through ``clean_fields``
+        # rather than raising ``DoesNotExist`` here.
+        if self.workflow_id and self.from_state_id:
+            if self.from_state.workflow_id != self.workflow_id:
+                errors['from_state'] = (
+                    'The from state belongs to a different workflow.'
+                )
+        if self.workflow_id and self.to_state_id:
+            if self.to_state.workflow_id != self.workflow_id:
+                errors['to_state'] = 'The to state belongs to a different workflow.'
+
+        try:
+            workflows.validate_guard(self.guard)
+        except ValueError as exc:
+            errors['guard'] = str(exc)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit(
+            'workflowtransition.write',
+            workflow=self.workflow.key,
+            edge=f'{self.from_state.name}->{self.to_state.name}',
+            label=self.label,
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        workflow = self.workflow.key
+        edge = f'{self.from_state.name}->{self.to_state.name}'
+        result = super().delete(*args, **kwargs)
+        audit.emit('workflowtransition.delete', workflow=workflow, edge=edge)
         return result
