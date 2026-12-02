@@ -758,7 +758,7 @@ survives a non-dict guard, child counts render).
 
 **Verification.** `ruff check core/` clean; `makemigrations --check` clean;
 `pytest core/tests/test_workflows.py` -> **67 passed**; full suite `pytest` ->
-**434 passed**. Migration applied locally against Postgres (both `0006` and
+**436 passed**. Migration applied locally against Postgres (both `0006` and
 `0007`); a shell dump confirmed the two seeded workflows each carry four states
 and four transitions. One cold-critic pass returned **PASS (8/10)** with no
 blockers; its findings were folded back in -- the "exactly one initial state"
