@@ -3,7 +3,8 @@
 Phase 7a registers ``Setting`` with a form that validates a value against its
 ``value_type`` before the row is saved, so a bad value is rejected at write time
 with a clear error instead of landing in the database and failing later at read.
-Phase 8 adds ``FeatureFlag`` and Phase 9a the workflow models.
+Phase 8 adds ``FeatureFlag``, Phase 9a the workflow models, and Phase 10 the RBAC
+models (``Permission``/``Role``/``RoleAssignment``).
 
 Secret rows are handled here so the plaintext never round-trips through the
 browser: the field is rendered as a password input, the stored token is never
@@ -19,6 +20,9 @@ from django.db.models import Count
 from .crypto import encrypt
 from .models import (
     FeatureFlag,
+    Permission,
+    Role,
+    RoleAssignment,
     Setting,
     WorkflowDefinition,
     WorkflowState,
@@ -185,6 +189,103 @@ class FeatureFlagAdmin(admin.ModelAdmin):
         return ', '.join(
             f'{name}={value!r}' for name, value in sorted(obj.rollout.items())
         )
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(Permission)
+class PermissionAdmin(admin.ModelAdmin):
+    list_display = (
+        'codename',
+        'role_count',
+        'description',
+        'updated_at',
+        'updated_by',
+    )
+    search_fields = ('codename', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    def get_queryset(self, request):
+        # Count the roles that grant this permission in the list query rather
+        # than one query per row.
+        return (
+            super().get_queryset(request).annotate(role_count=Count('roles', distinct=True))
+        )
+
+    @admin.display(description='roles', ordering='role_count')
+    def role_count(self, obj):
+        return obj.role_count
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(Role)
+class RoleAdmin(admin.ModelAdmin):
+    list_display = (
+        'name',
+        'permission_count',
+        'assignment_count',
+        'updated_at',
+        'updated_by',
+    )
+    search_fields = ('name', 'description')
+    filter_horizontal = ('permissions',)
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                permission_count=Count('permissions', distinct=True),
+                assignment_count=Count('assignments', distinct=True),
+            )
+        )
+
+    @admin.display(description='permissions', ordering='permission_count')
+    def permission_count(self, obj):
+        return obj.permission_count
+
+    @admin.display(description='assignments', ordering='assignment_count')
+    def assignment_count(self, obj):
+        return obj.assignment_count
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(RoleAssignment)
+class RoleAssignmentAdmin(admin.ModelAdmin):
+    list_display = ('role', 'subject', 'scope', 'updated_at', 'updated_by')
+    list_filter = ('role', 'scope_type')
+    search_fields = ('role__name', 'user__username', 'group__name')
+    list_select_related = ('role', 'user', 'group', 'updated_by')
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='subject')
+    def subject(self, obj):
+        if obj.user_id:
+            return f'user: {obj.user}'
+        if obj.group_id:
+            return f'group: {obj.group}'
+        # A row written past ``clean``/the constraint; do not crash the list.
+        return '(none)'
+
+    @admin.display(description='scope')
+    def scope(self, obj):
+        if obj.scope_id is None:
+            return obj.scope_type
+        return f'{obj.scope_type}:{obj.scope_id}'
 
     def save_model(self, request, obj, form, change):
         if request.user.is_authenticated:
