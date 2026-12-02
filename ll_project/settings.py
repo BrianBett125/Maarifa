@@ -45,6 +45,17 @@ ALLOWED_HOSTS = [
 ]
 
 
+# Configuration engine (plan §1.4)
+#
+# Tenant-level operational secrets stored as ``is_secret`` Setting rows are
+# encrypted at rest with this Fernet key. It is infrastructure, so it comes from
+# the environment and is never a Setting row. It may be left unset while no
+# secret row exists; the first attempt to read or write one fails loudly rather
+# than falling back to plaintext. Generate one with:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+SETTINGS_ENCRYPTION_KEY = os.environ.get('SETTINGS_ENCRYPTION_KEY')
+
+
 # Application definition
 
 INSTALLED_APPS = [

@@ -1,6 +1,133 @@
 """Admin registration for the core configuration engine.
 
-No models exist yet. Phase 7a registers ``Setting``, Phase 8 ``FeatureFlag``,
-and Phase 9a the workflow models. The module is created now so those phases
-extend it rather than introduce it.
+Phase 7a registers ``Setting`` with a form that validates a value against its
+``value_type`` before the row is saved, so a bad value is rejected at write time
+with a clear error instead of landing in the database and failing later at read.
+Phase 8 adds ``FeatureFlag`` and Phase 9a the workflow models.
+
+Secret rows are handled here so the plaintext never round-trips through the
+browser: the field is rendered as a password input, the stored token is never
+echoed, and leaving it blank on an edit keeps the existing secret.
 """
+
+import json
+
+from django import forms
+from django.contrib import admin
+
+from .crypto import encrypt
+from .models import Setting
+from .values import ValueType, parse_text
+
+
+def _render_value_text(setting):
+    """The text an operator sees when editing a non-secret row."""
+    if setting.value_type == ValueType.JSON:
+        return json.dumps(setting.value, indent=2, sort_keys=True)
+    value = setting.value
+    if value is None:
+        return ''
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    return str(value)
+
+
+class SettingForm(forms.ModelForm):
+    """Model form for ``Setting`` with type-aware value validation."""
+
+    value = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 4}),
+        help_text='The value, interpreted according to value_type.',
+    )
+
+    class Meta:
+        model = Setting
+        fields = [
+            'key',
+            'value_type',
+            'scope_type',
+            'scope_id',
+            'is_secret',
+            'value',
+            'description',
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.is_bound:
+            is_secret = self.add_prefix('is_secret') in self.data
+        else:
+            is_secret = self.instance.is_secret
+
+        if is_secret:
+            self.fields['value'].widget = forms.PasswordInput(render_value=False)
+            self.fields['value'].help_text = (
+                'Leave blank to keep the current secret.'
+            )
+        elif self.instance.pk:
+            self.fields['value'].initial = _render_value_text(self.instance)
+
+    def clean_value(self):
+        text = self.cleaned_data.get('value') or ''
+        value_type = self.cleaned_data.get('value_type')
+        is_secret = self.cleaned_data.get('is_secret')
+
+        keeps_current_secret = (
+            is_secret
+            and self.instance.pk
+            and self.instance.is_secret
+            and not text.strip()
+        )
+        if keeps_current_secret:
+            # Re-submit the stored token unchanged. The model still decrypts and
+            # re-validates it in clean(), so a corrupt secret is caught here too.
+            return self.instance.value
+
+        if is_secret and not text.strip():
+            raise forms.ValidationError('A secret value is required.')
+
+        try:
+            parsed = parse_text(text, value_type)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc))
+
+        return encrypt(parsed) if is_secret else parsed
+
+
+@admin.register(Setting)
+class SettingAdmin(admin.ModelAdmin):
+    form = SettingForm
+    list_display = (
+        'key',
+        'value_type',
+        'scope',
+        'is_secret',
+        'value_preview',
+        'updated_at',
+        'updated_by',
+    )
+    list_filter = ('scope_type', 'value_type', 'is_secret')
+    search_fields = ('key', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='scope', ordering='scope_type')
+    def scope(self, obj):
+        return obj.scope_label()
+
+    @admin.display(description='value')
+    def value_preview(self, obj):
+        if obj.is_secret:
+            return '\u2022\u2022\u2022\u2022\u2022\u2022 (secret)'
+        try:
+            text = str(obj.resolved_value())
+        except Exception:
+            return '(invalid)'
+        return text if len(text) <= 60 else f'{text[:57]}...'
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)

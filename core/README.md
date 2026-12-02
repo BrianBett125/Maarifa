@@ -23,12 +23,22 @@ the same precedence, caching, and validation:
 from core.config import settings, feature_enabled, workflow_for
 ```
 
-Nothing imports that path yet; Phase 7b creates it.
+`settings.get(key, scope=...)` is live (Phase 7b): it resolves a value with
+precedence user > space > global, coerces it against its `value_type`, caches it
+per `(key, scope)`, and decrypts `is_secret` rows. `feature_enabled` (Phase 8)
+and `workflow_for` (Phase 9b) land in later phases.
 
 ## Layout
 
 - `apps.py` — `CoreConfig`, the app configuration.
-- `admin.py` — admin registrations (empty until Phase 7a).
+- `models.py` — `Setting` and, in later phases, the flag/workflow/RBAC models.
+- `values.py` — value typing, coercion, and key/cache-key rules; no ORM, so the
+  write path (`models`) and the read path (`config`) share one definition.
+- `crypto.py` — Fernet encryption for `is_secret` rows.
+- `config.py` — the typed, scoped, cached accessor (`settings.get`).
+- `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
+- `admin.py` — the `Setting` admin with write-time validation.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
-- `migrations/` — schema; `0001_initial.py` is empty by design.
+- `migrations/` — schema; `0001_initial.py` is an empty anchor, then `Setting`
+  and its seed data.
 - `tests/` — gate tests.
