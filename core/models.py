@@ -373,7 +373,7 @@ class WorkflowState(models.Model):
     )
     is_initial = models.BooleanField(
         default=False,
-        help_text='The state a new entity starts in. At most one per workflow.',
+        help_text='The state a new entity starts in. Exactly one per workflow.',
     )
     is_terminal = models.BooleanField(
         default=False,
