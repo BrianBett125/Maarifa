@@ -1,0 +1,21 @@
+{% extends "learning_logs/base.html" %}
+
+{% block page_header %}
+  <h1>Delete entry</h1>
+{% endblock page_header %}
+
+{% block content %}
+
+  <p><a href="{% url 'learning_logs:topic' topic.id %}">{{ topic }}</a></p>
+
+  <p>Delete this entry? This cannot be undone.</p>
+
+  <blockquote class="blockquote">{{ entry.text|linebreaks }}</blockquote>
+
+  <form action="{% url 'learning_logs:delete_entry' entry.id %}" method='post'>
+    {% csrf_token %}
+    <button name="submit">Delete entry</button>
+    <a href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
+  </form>
+
+{% endblock content %}

@@ -561,6 +561,58 @@ tests were dropped with it.
 
 ---
 
+## 14. CRUD completion — topic rename, topic and entry delete (2026-12-02)
+
+Goal: make the user-facing CRUD surface complete. The reference app (and this
+replica, which matched it byte-for-byte through Phase 7) lets a user create and
+read topics and entries and edit an entry, but never **rename a topic** and
+never **delete a topic or an entry**. Those three operations are the missing
+half of the lifecycle, so they are added here as a deliberate, documented
+divergence rather than a parity break.
+
+**Scope.** Only `learning_logs/`, the one user-facing CRUD surface. The other
+model surface, `core.Setting`, is admin-driven with no public routes
+(`core/urls.py` is empty), so its CRUD is supplied by Django admin and needs no
+new code. Accounts already have create (register) and update (Django's
+`password_change`/`password_reset`) routes; account deletion is destructive and
+not required, so it is not added.
+
+**Added.** Routes `edit_topic/<id>/`, `delete_topic/<id>/`, `delete_entry/<id>/`
+(`learning_logs/urls.py`); views `edit_topic`, `delete_topic`, `delete_entry`
+(`learning_logs/views.py`); templates `edit_topic.html`, `delete_topic.html`,
+`delete_entry.html`; and links on `topic.html` (per-topic "Edit topic"/"Delete
+topic", per-entry "delete entry"). `edit_topic` reuses `TopicForm` (so the
+`aria-label` accessibility fix carries over). Both deletes are **POST-only**: the
+GET renders a confirmation page and performs no write, so a prefetch, a crawler,
+or a mistyped navigation cannot destroy data, and the request still passes
+through `CsrfViewMiddleware`. Deleting a topic cascades to its entries
+(`Entry.topic` is `on_delete=CASCADE`).
+
+**Ownership.** Every new lookup is owner-scoped exactly like the existing ones
+(`get_object_or_404(..., owner=request.user)` / `topic__owner=request.user`), so
+another user's id and a nonexistent id both return 404, and neither view confirms
+that a private resource exists. `owner` and `topic` are not form fields, so a
+crafted POST cannot reassign them.
+
+**Tests.** Added to `learning_logs/tests/`: `test_topic_views.py` (route
+resolution, login requirement, edit prefill/update/validation/reassignment,
+delete confirmation/cascade/count, and cross-user + unknown-id 404 on GET and
+POST); `test_entry_views.py` (delete link, confirmation no-write, delete-only-one,
+cross-user + unknown-id 404); `test_security.py` (token-less POST → 403 and
+issued-token POST → success for all three new endpoints); `test_accessibility.py`
+(the edit-topic field keeps its accessible name with no visible label).
+
+**Verification.** `ruff check .` clean; `pytest learning_logs` → **120 passed**;
+full suite `pytest` → **289 passed**. A cold adversarial pass reproduced the
+attack vectors directly (cross-user GET/POST → 404 with the row unchanged on all
+three; nonexistent id → 404 not 500; token-less POST → 403; cascade and
+sibling-survival checked; `pluralize` rendering checked for 0/1/2/5) and returned
+PASS. One non-blocking nit was recorded: a PUT/HEAD to a delete URL renders the
+confirmation with 200 rather than 405, which matches the existing
+`edit_entry`/`new_topic` shape and performs no write.
+
+---
+
 ## How to run the reference
 
 ```bash

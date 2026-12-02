@@ -45,6 +45,8 @@ def test_entry_route_names_resolve_to_reference_paths():
     # Regression: new_entry used to be bound to 'new_topic/<int:topic_id>/'.
     assert reverse('learning_logs:new_entry', args=[7]) == '/new_entry/7/'
     assert reverse('learning_logs:edit_entry', args=[7]) == '/edit_entry/7/'
+    # delete_entry is a deliberate addition: the reference cannot delete one.
+    assert reverse('learning_logs:delete_entry', args=[7]) == '/delete_entry/7/'
 
 
 @pytest.mark.parametrize(
@@ -52,6 +54,7 @@ def test_entry_route_names_resolve_to_reference_paths():
     [
         ('learning_logs:new_entry', [1]),
         ('learning_logs:edit_entry', [1]),
+        ('learning_logs:delete_entry', [1]),
     ],
 )
 def test_entry_routes_require_login(client, name, args):
@@ -199,4 +202,63 @@ def test_user_cannot_post_to_another_users_entry(client, user, other_topic):
 def test_edit_entry_with_an_unknown_id_returns_404_not_500(client, user):
     client.force_login(user)
     response = client.get(reverse('learning_logs:edit_entry', args=[999999]))
+    assert response.status_code == 404
+
+
+# --- Delete entry (delete_entry.html) ---------------------------------------
+
+
+def test_topic_page_links_to_delete_entry(client, user, topic):
+    entry = Entry.objects.create(topic=topic, text='Removable.')
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
+    assert f'href="{reverse("learning_logs:delete_entry", args=[entry.id])}"' in html
+
+
+def test_delete_entry_confirmation_page_performs_no_write(client, user, topic):
+    entry = Entry.objects.create(topic=topic, text='Keep me.')
+    client.force_login(user)
+    response = client.get(reverse('learning_logs:delete_entry', args=[entry.id]))
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert 'Delete entry' in html
+    assert 'Keep me.' in html
+    assert 'csrfmiddlewaretoken' in html
+    assert f'href="{reverse("learning_logs:topic", args=[topic.id])}"' in html
+    assert Entry.objects.filter(pk=entry.pk).exists()
+
+
+def test_delete_entry_post_deletes_only_that_entry(client, user, topic):
+    entry = Entry.objects.create(topic=topic, text='Goes away.')
+    kept = Entry.objects.create(topic=topic, text='Stays.')
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:delete_entry', args=[entry.id]))
+    assert response.status_code == 302
+    assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
+    assert not Entry.objects.filter(pk=entry.pk).exists()
+    # The parent topic and its other entries are untouched.
+    assert Topic.objects.filter(pk=topic.pk).exists()
+    assert Entry.objects.filter(pk=kept.pk).exists()
+
+
+def test_user_cannot_open_another_users_entry_delete_form(client, user, other_topic):
+    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    client.force_login(user)
+    response = client.get(reverse('learning_logs:delete_entry', args=[other_entry.id]))
+    assert response.status_code == 404
+    assert b'Bob secret.' not in response.content
+    assert Entry.objects.filter(pk=other_entry.pk).exists()
+
+
+def test_user_cannot_post_delete_to_another_users_entry(client, user, other_topic):
+    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:delete_entry', args=[other_entry.id]))
+    assert response.status_code == 404
+    assert Entry.objects.filter(pk=other_entry.pk).exists()
+
+
+def test_delete_entry_with_an_unknown_id_returns_404_not_500(client, user):
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:delete_entry', args=[999999]))
     assert response.status_code == 404

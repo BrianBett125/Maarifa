@@ -63,3 +63,12 @@ def test_edit_entry_field_is_named_without_a_visible_label(client, user, entry):
     ).content.decode()
     assert 'aria-label="Entry text"' in _control(html)
     assert 'for="id_text"' not in html
+
+
+def test_edit_topic_field_is_named_without_a_visible_label(client, user, topic):
+    client.force_login(user)
+    html = client.get(
+        reverse('learning_logs:edit_topic', args=[topic.id])
+    ).content.decode()
+    assert 'aria-label="Topic text"' in _control(html)
+    assert 'for="id_text"' not in html

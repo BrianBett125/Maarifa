@@ -128,6 +128,64 @@ def test_edit_entry_post_with_the_issued_csrf_token_saves_the_change(user, entry
     assert entry.text == 'Learned the pin.'
 
 
+def test_edit_topic_post_without_a_csrf_token_is_rejected(user, topic):
+    client = _csrf_client()
+    client.force_login(user)
+    response = client.post(
+        reverse('learning_logs:edit_topic', args=[topic.id]), {'text': 'Forged'}
+    )
+    assert response.status_code == 403
+    topic.refresh_from_db()
+    assert topic.text == 'Chess'
+
+
+def test_edit_topic_post_with_the_issued_csrf_token_saves_the_change(user, topic):
+    client = _csrf_client()
+    client.force_login(user)
+    url = reverse('learning_logs:edit_topic', args=[topic.id])
+    token = _issued_token(client, url)
+    response = client.post(url, {'text': 'Endgames', 'csrfmiddlewaretoken': token})
+    assert response.status_code == 302
+    topic.refresh_from_db()
+    assert topic.text == 'Endgames'
+
+
+def test_delete_topic_post_without_a_csrf_token_is_rejected(user, topic):
+    client = _csrf_client()
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:delete_topic', args=[topic.id]))
+    assert response.status_code == 403
+    assert Topic.objects.filter(pk=topic.pk).exists()
+
+
+def test_delete_topic_post_with_the_issued_csrf_token_deletes_the_topic(user, topic):
+    client = _csrf_client()
+    client.force_login(user)
+    url = reverse('learning_logs:delete_topic', args=[topic.id])
+    token = _issued_token(client, url)
+    response = client.post(url, {'csrfmiddlewaretoken': token})
+    assert response.status_code == 302
+    assert not Topic.objects.filter(pk=topic.pk).exists()
+
+
+def test_delete_entry_post_without_a_csrf_token_is_rejected(user, entry):
+    client = _csrf_client()
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:delete_entry', args=[entry.id]))
+    assert response.status_code == 403
+    assert Entry.objects.filter(pk=entry.pk).exists()
+
+
+def test_delete_entry_post_with_the_issued_csrf_token_deletes_the_entry(user, entry):
+    client = _csrf_client()
+    client.force_login(user)
+    url = reverse('learning_logs:delete_entry', args=[entry.id])
+    token = _issued_token(client, url)
+    response = client.post(url, {'csrfmiddlewaretoken': token})
+    assert response.status_code == 302
+    assert not Entry.objects.filter(pk=entry.pk).exists()
+
+
 # --- Output escaping of user content ----------------------------------------
 
 # Each payload is a shape that would execute if it reached the browser raw.
