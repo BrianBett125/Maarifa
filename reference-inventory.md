@@ -762,7 +762,8 @@ survives a non-dict guard, child counts render).
 `0007`); a shell dump confirmed the two seeded workflows each carry four states
 and four transitions. One cold-critic pass returned **PASS (8/10)** with no
 blockers; its findings were folded back in -- the "exactly one initial state"
-docstrings corrected to "at most one" (the DB holds at-most, not at-least), the
+class docstring corrected to "at most one" (the DB holds at-most, not at-least;
+the admin help text keeps "exactly one" as the operator's instruction), the
 overstated endpoint-invariant claim narrowed to a `clean`-time write-path check
 with a regression test, the vacuous `b'4' in response.content` assertion replaced
 with a cell-specific one, the missing transition-delete audit test added, and the
