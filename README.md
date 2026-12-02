@@ -92,6 +92,13 @@ Maarifa/ (repository checkout directory)
 │   ├── tests/
 │   ├── urls.py
 │   └── views.py
+├── core/                      # database-driven configuration engine (settings, flags, workflows)
+│   ├── migrations/
+│   ├── tests/
+│   ├── admin.py
+│   ├── apps.py
+│   ├── urls.py
+│   └── README.md
 ├── reference/
 │   └── screenshots/           # visual baseline captured from the reference app
 └── tests/                     # project-level configuration tests

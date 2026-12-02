@@ -49,6 +49,7 @@ ALLOWED_HOSTS = [
 
 INSTALLED_APPS = [
     # my apps.
+    'core',
     'learning_logs',
     'accounts',
 
