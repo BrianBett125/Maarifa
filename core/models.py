@@ -332,7 +332,19 @@ class WorkflowDefinition(models.Model):
         return f'{self.key} ({self.entity}) v{self.version}'
 
     def save(self, *args, **kwargs):
+        # A definition whose entity changed would leave the old entity's cached
+        # workflow live for the whole TTL, so capture it before the write.
+        previous_entity = None
+        if self.pk is not None:
+            previous_entity = (
+                WorkflowDefinition.objects.filter(pk=self.pk)
+                .values_list('entity', flat=True)
+                .first()
+            )
         result = super().save(*args, **kwargs)
+        cache.delete(workflows.workflow_cache_key(self.entity))
+        if previous_entity is not None and previous_entity != self.entity:
+            cache.delete(workflows.workflow_cache_key(previous_entity))
         audit.emit(
             'workflowdefinition.write',
             key=self.key,
@@ -342,8 +354,9 @@ class WorkflowDefinition(models.Model):
         return result
 
     def delete(self, *args, **kwargs):
-        key = self.key
+        key, entity = self.key, self.entity
         result = super().delete(*args, **kwargs)
+        cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowdefinition.delete', key=key)
         return result
 
@@ -435,7 +448,21 @@ class WorkflowState(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        # Editing a state changes the assembled machine, so the entity's cached
+        # workflow must go. A state re-pointed at another workflow would leave
+        # the old entity's cache live, so capture that entity before the write.
+        previous_entity = None
+        if self.pk is not None:
+            previous_entity = (
+                WorkflowState.objects.filter(pk=self.pk)
+                .values_list('workflow__entity', flat=True)
+                .first()
+            )
         result = super().save(*args, **kwargs)
+        entity = self.workflow.entity
+        cache.delete(workflows.workflow_cache_key(entity))
+        if previous_entity is not None and previous_entity != entity:
+            cache.delete(workflows.workflow_cache_key(previous_entity))
         audit.emit(
             'workflowstate.write',
             workflow=self.workflow.key,
@@ -446,8 +473,12 @@ class WorkflowState(models.Model):
         return result
 
     def delete(self, *args, **kwargs):
+        # Capture the entity before the row is gone so the cache key is still
+        # resolvable after the delete.
         workflow, name = self.workflow.key, self.name
+        entity = self.workflow.entity
         result = super().delete(*args, **kwargs)
+        cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowstate.delete', workflow=workflow, name=name)
         return result
 
@@ -460,7 +491,8 @@ class WorkflowTransition(models.Model):
     structured condition -- never code, so a customer redefines who may do what
     without a deploy. The Phase 9b engine evaluates it; this model owns the
     storage contract: both endpoints belong to the transition's own workflow, no
-    two transitions share the same edge, and the guard is well-formed.
+    two transitions share the same edge, no edge leaves a terminal state, and the
+    guard is well-formed.
 
     The edge constraint and the guard belong to the database (a unique
     constraint) and to ``clean`` respectively; the endpoint check is a
@@ -534,6 +566,12 @@ class WorkflowTransition(models.Model):
                 errors['from_state'] = (
                     'The from state belongs to a different workflow.'
                 )
+            elif self.from_state.is_terminal:
+                # A terminal state is finished; nothing leaves it. The engine also
+                # enforces this on the read path (see ``Machine.decide``), so a row
+                # that skips this check still cannot be taken; rejecting it here
+                # tells the operator at definition time.
+                errors['from_state'] = 'A transition cannot leave a terminal state.'
         if self.workflow_id and self.to_state_id:
             if self.to_state.workflow_id != self.workflow_id:
                 errors['to_state'] = 'The to state belongs to a different workflow.'
@@ -547,7 +585,21 @@ class WorkflowTransition(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        # An edge is part of the assembled machine, so editing it must clear the
+        # entity's cached workflow. A transition re-pointed at another workflow
+        # would leave the old entity's cache live, so capture that entity first.
+        previous_entity = None
+        if self.pk is not None:
+            previous_entity = (
+                WorkflowTransition.objects.filter(pk=self.pk)
+                .values_list('workflow__entity', flat=True)
+                .first()
+            )
         result = super().save(*args, **kwargs)
+        entity = self.workflow.entity
+        cache.delete(workflows.workflow_cache_key(entity))
+        if previous_entity is not None and previous_entity != entity:
+            cache.delete(workflows.workflow_cache_key(previous_entity))
         audit.emit(
             'workflowtransition.write',
             workflow=self.workflow.key,
@@ -557,8 +609,12 @@ class WorkflowTransition(models.Model):
         return result
 
     def delete(self, *args, **kwargs):
+        # Capture the entity before the row is gone so the cache key is still
+        # resolvable after the delete.
         workflow = self.workflow.key
+        entity = self.workflow.entity
         edge = f'{self.from_state.name}->{self.to_state.name}'
         result = super().delete(*args, **kwargs)
+        cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowtransition.delete', workflow=workflow, edge=edge)
         return result

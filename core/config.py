@@ -23,14 +23,19 @@ Phase 8 adds ``feature_enabled``: the same read path, one flag at a time. It
 caches the ``FeatureFlag`` row, then delegates the per-subject decision to the
 pure ``core.flags.evaluate`` -- a flag is off unless its master switch is on and
 the subject falls inside its rollout.
+
+Phase 9b adds ``workflow_for`` and ``transition``: the read path that assembles
+an entity's ``WorkflowDefinition`` into a pure ``core.workflows.Machine`` (cached
+like the others), and the guarded write that moves an entity's ``workflow_state``
+along one of that machine's transitions.
 """
 
 from django.core.cache import cache
 
-from . import flags
+from . import flags, workflows
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
-from .models import FeatureFlag, Setting
+from .models import FeatureFlag, Setting, WorkflowDefinition, WorkflowState
 from .values import ScopeType, normalize, setting_cache_key
 
 # Distinguishes "caller passed no default" from "caller passed default=None".
@@ -265,3 +270,254 @@ def feature_enabled(key, user=None, space=None, *, default=False):
         user_id=getattr(user, 'pk', None),
         space_id=getattr(space, 'pk', None),
     )
+
+
+# ---------------------------------------------------------------------------
+# Workflows (Phase 9b)
+# ---------------------------------------------------------------------------
+
+
+class WorkflowError(Exception):
+    """Base class for workflow read and transition failures."""
+
+
+class WorkflowNotConfigured(WorkflowError, LookupError):
+    """No usable workflow definition governs the entity.
+
+    Raised when no ``WorkflowDefinition`` exists for the entity, or when the one
+    that does has no initial state. A lifecycle with nowhere to start is a
+    configuration fault the engine surfaces rather than silently doing nothing.
+    """
+
+
+class TransitionNotAllowed(WorkflowError):
+    """A requested state move is not permitted by the workflow or its guards."""
+
+
+def _normalize_entity(entity):
+    """The entity as its canonical string, or ``ValueError`` if unknown.
+
+    Accepts a ``WorkflowEntity`` member or its value, so a caller can pass
+    either. A name outside the fixed enumeration is a programming error, not a
+    missing row, so it raises ``ValueError`` rather than ``WorkflowNotConfigured``.
+    """
+    try:
+        return workflows.WorkflowEntity(entity).value
+    except ValueError as exc:
+        raise ValueError(f'unknown workflow entity {entity!r}') from exc
+
+
+def _select_definition(candidates, entity):
+    """The default definition for ``entity`` among ``candidates`` (ordered by pk).
+
+    The definition whose ``key`` equals the entity name is canonical -- the seed
+    names the topic lifecycle ``topic``. Otherwise the oldest definition for the
+    entity is used, so a second definition for one entity never makes the read
+    ambiguous.
+    """
+    for definition in candidates:
+        if definition.key == entity:
+            return definition
+    return candidates[0]
+
+
+def _assemble_workflow_row(entity):
+    """Read and flatten the entity's workflow into a cacheable dict, or ``None``.
+
+    The row is a plain data snapshot, not a model graph, so it round-trips
+    through the cache and ``workflow_for`` rebuilds a ``Machine`` without a
+    query. Transitions whose endpoints are not states of this definition are
+    dropped: ``full_clean`` blocks a cross-workflow edge, but a raw ``save`` can
+    create one, and the engine validates the rows it resolves rather than
+    trusting them (see ``WorkflowTransition``).
+    """
+    candidates = list(WorkflowDefinition.objects.filter(entity=entity).order_by('pk'))
+    if not candidates:
+        return None
+    definition = _select_definition(candidates, entity)
+
+    states = list(definition.states.order_by('order', 'name'))
+    transitions = definition.transitions.select_related('from_state', 'to_state')
+
+    return {
+        'definition_id': definition.pk,
+        'key': definition.key,
+        'entity': definition.entity,
+        'version': definition.version,
+        'states': [
+            {
+                'name': state.name,
+                'is_initial': state.is_initial,
+                'is_terminal': state.is_terminal,
+                'order': state.order,
+            }
+            for state in states
+        ],
+        'edges': [
+            {
+                'from': transition.from_state.name,
+                'to': transition.to_state.name,
+                'label': transition.label,
+                'guard': transition.guard,
+            }
+            for transition in transitions
+            # Both endpoints must be states of *this* definition. ``full_clean``
+            # blocks a cross-workflow edge, but a raw ``save`` can create one, and
+            # the endpoint is matched by ``workflow_id``, not by name: two
+            # workflows share state names (both seeds have an "In progress"), so a
+            # name check would let a foreign edge through as a duplicate.
+            if transition.from_state.workflow_id == definition.pk
+            and transition.to_state.workflow_id == definition.pk
+        ],
+    }
+
+
+def _load_workflow_row(entity):
+    """The cached assembled workflow row for ``entity``, or ``None`` if absent."""
+    cache_key = workflows.workflow_cache_key(entity)
+    cached = cache.get(cache_key)
+    if cached == _CACHE_MISS:
+        return None
+    if cached is not None:
+        return cached
+
+    row = _assemble_workflow_row(entity)
+    cache.set(cache_key, row if row is not None else _CACHE_MISS, _CACHE_TIMEOUT)
+    return row
+
+
+def _machine_from_row(row):
+    """Rebuild the pure ``Machine`` from a cached assembled row."""
+    states = tuple(
+        workflows.State(
+            name=state['name'],
+            is_initial=state['is_initial'],
+            is_terminal=state['is_terminal'],
+            order=state['order'],
+        )
+        for state in row['states']
+    )
+    edges = tuple(
+        workflows.Edge(
+            from_name=edge['from'],
+            to_name=edge['to'],
+            label=edge['label'],
+            guard=edge['guard'],
+        )
+        for edge in row['edges']
+    )
+    return workflows.Machine(
+        entity=row['entity'],
+        key=row['key'],
+        version=row['version'],
+        states=states,
+        edges=edges,
+    )
+
+
+def _require_workflow(entity):
+    """The assembled row and machine for ``entity``, or raise ``WorkflowNotConfigured``."""
+    row = _load_workflow_row(entity)
+    if row is None:
+        raise WorkflowNotConfigured(f'no workflow definition for entity {entity!r}')
+    machine = _machine_from_row(row)
+    if machine.initial is None:
+        raise WorkflowNotConfigured(
+            f'workflow {row["key"]!r} for entity {entity!r} has no initial state'
+        )
+    return row, machine
+
+
+def workflow_for(entity, *, space=None):
+    """The assembled state machine that governs ``entity`` (plan §1.4, Phase 9b).
+
+    The one read path for workflows, the counterpart to ``settings.get`` and
+    ``feature_enabled``. It resolves the entity's default ``WorkflowDefinition``
+    (its states and transitions), caches it, and returns a
+    ``core.workflows.Machine`` whose ``decide`` and ``allowed`` methods answer
+    "may this actor make this move" without further database access.
+
+    ``space`` is accepted so a caller can name the space an entity belongs to,
+    the way ``feature_enabled`` takes one. Workflows are global in V1.1 (a
+    definition is keyed by entity, not scoped), so a space does not change
+    resolution yet; the parameter is reserved for the per-space lifecycles a
+    later release may add, which keeps this signature stable when scoping lands.
+
+    Raises ``ValueError`` for an entity outside the enumeration, and
+    :class:`WorkflowNotConfigured` when no definition governs the entity or the
+    definition has no initial state.
+    """
+    _, machine = _require_workflow(_normalize_entity(entity))
+    return machine
+
+
+def transition(instance, to_state, *, policy=None, context=None):
+    """Move ``instance`` to ``to_state`` if its workflow allows it.
+
+    The one write to an entity's ``workflow_state`` the engine sanctions, so a
+    state only ever changes along a defined transition whose guard is satisfied.
+    ``instance`` is any model carrying ``workflow_entity`` and a
+    ``workflow_state`` FK (``Topic``, ``Entry``, and later ``Roadmap``/``Lesson``
+    etc.). ``to_state`` is a state name or a ``WorkflowState`` row. ``policy``
+    and ``context`` are forwarded to the guard evaluator; with no ``policy`` a
+    permission or role guard fails closed, which is how the engine runs before
+    Phase 10 wires the RBAC policy.
+
+    An entity whose ``workflow_state`` is ``None`` sits at the workflow's initial
+    state, which is where a new entity starts.
+
+    Raises :class:`TransitionNotAllowed` when the move is not defined, its guard
+    denies it, or the stored state belongs to another lifecycle, leaving the
+    entity's state unchanged. On success it sets the FK, saves the instance, and
+    returns the ``core.workflows.GuardDecision`` (whose ``reason`` explains the
+    verdict for the trail). Every move leaves a trace: an audit event
+    ``workflow.transition`` on success and ``workflow.transition.denied`` when
+    the machine refuses it.
+    """
+    entity = getattr(instance, 'workflow_entity', None)
+    if not entity:
+        raise TypeError(
+            f'{type(instance).__name__} is not workflow-governed; it has no '
+            'workflow_entity'
+        )
+    row, machine = _require_workflow(_normalize_entity(entity))
+
+    if isinstance(to_state, WorkflowState):
+        if to_state.workflow_id != row['definition_id']:
+            raise TransitionNotAllowed('target state belongs to another workflow')
+        to_name = to_state.name
+    else:
+        to_name = str(to_state)
+
+    current = instance.workflow_state
+    if current is not None and current.workflow_id != row['definition_id']:
+        raise TransitionNotAllowed('current state belongs to another workflow')
+
+    from_name = current.name if current is not None else None
+    # The state the entity actually leaves: an unset FK sits at the initial state.
+    source = from_name if from_name is not None else (
+        machine.initial.name if machine.initial is not None else None
+    )
+    decision = machine.decide(from_name, to_name, policy=policy, context=context)
+    if not decision.allowed:
+        audit_emit(
+            'workflow.transition.denied',
+            entity=entity,
+            from_state=source,
+            to_state=to_name,
+            reason=decision.reason,
+        )
+        raise TransitionNotAllowed(decision.reason)
+
+    instance.workflow_state = WorkflowState.objects.get(
+        workflow_id=row['definition_id'], name=to_name
+    )
+    instance.save()
+    audit_emit(
+        'workflow.transition',
+        entity=entity,
+        from_state=source,
+        to_state=to_name,
+        reason=decision.reason,
+    )
+    return decision
