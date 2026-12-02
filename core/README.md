@@ -1,9 +1,9 @@
 # `core` — the database-driven configuration engine
 
 `core` is the app that makes the platform configurable without a deploy. It
-owns the concerns that the plan calls P0: system settings, feature flags, and
-entity workflows, all stored as rows rather than code literals (see
-`new_plan.md` §P0).
+owns the concerns that the plan calls P0: system settings, feature flags,
+entity workflows, and authorization, all stored as rows rather than code
+literals (see `new_plan.md` §P0).
 
 This phase (Phase 6) is the scaffold only: the app is installed, its URLconf is
 mounted at `/core/`, and an empty `0001_initial` migration anchors it in the
@@ -16,12 +16,13 @@ migration history. Models arrive in the phases that own them:
 | 8 | `FeatureFlag` model and `feature_enabled()` |
 | 9a | `WorkflowDefinition` / `WorkflowState` / `WorkflowTransition` |
 | 9b | Workflow engine (`workflow_for`), guard evaluator, entity FKs |
+| 10 | `Permission` / `Role` / `RoleAssignment`, `has()` / `policy_for()` |
 
 Runtime access to configuration goes through one read path so every caller sees
 the same precedence, caching, and validation:
 
 ```python
-from core.config import settings, feature_enabled, workflow_for
+from core.config import settings, feature_enabled, workflow_for, has, policy_for
 ```
 
 `settings.get(key, scope=...)` is live (Phase 7b): it resolves a value with
@@ -43,14 +44,26 @@ move -- it evaluates the transition's guard as data (never an `if status ==`
 chain) and audits both the allowed and the denied move. `Topic.workflow_state`
 and `Entry.workflow_state` are the FKs it moves. A guard names a role, a
 permission codename, or a closed-grammar `condition`; a guard the engine cannot
-read fails closed, so a role/permission guard denies until Phase 10 wires the
-RBAC policy.
+read fails closed.
+
+Authorization is live too (Phase 10): `Permission`, `Role`, and `RoleAssignment`
+store grants as rows -- never an `is_staff` check -- seeded with the `owner`,
+`editor`, `viewer`, and `moderator` roles. `has(user, codename, space=...)` and
+`has_role(user, name, space=...)` resolve a user's effective permissions through
+their own and their groups' assignments, global and space-scoped; `policy_for(
+user, space=...)` adapts them to the `core.workflows.Policy` port, so a workflow
+guard with a role or permission now decides against real grants instead of
+failing closed. The read path is never cached -- a stale authorization answer is
+a security hole -- and it fails closed on any subject that cannot hold a grant,
+so a malformed caller is denied rather than erroring. Django admin permissions
+stay separate: a domain grant never becomes a `user_permissions` row.
 
 ## Layout
 
 - `apps.py` — `CoreConfig`, the app configuration.
-- `models.py` — `Setting`, `FeatureFlag`, and the `WorkflowDefinition` /
-  `WorkflowState` / `WorkflowTransition` workflow models.
+- `models.py` — `Setting`, `FeatureFlag`, the `WorkflowDefinition` /
+  `WorkflowState` / `WorkflowTransition` workflow models, and the `Permission` /
+  `Role` / `RoleAssignment` authorization models.
 - `values.py` — value typing, coercion, and key/cache-key rules; no ORM, so the
   write path (`models`) and the read path (`config`) share one definition.
 - `flags.py` — feature-flag rollout validation, deterministic per-user
@@ -59,14 +72,18 @@ RBAC policy.
   (`validate_guard`), the guard evaluator (`evaluate_guard` /
   `evaluate_condition`), and the pure `Machine` / `State` / `Edge` value objects;
   no ORM, the counterpart of `flags.py` for workflows.
+- `rbac.py` — the authorization choices and pure scope logic (`GrantScope`,
+  `SUBJECT_FIELDS`, `scope_matches`); no ORM, the counterpart of `flags.py` for
+  permissions.
 - `crypto.py` — Fernet encryption for `is_secret` rows.
 - `config.py` — the typed, scoped, cached accessor (`settings.get`), the flag
-  read path (`feature_enabled`), and the workflow read path (`workflow_for`,
-  `transition`).
+  read path (`feature_enabled`), the workflow read path (`workflow_for`,
+  `transition`), and the authorization read path (`has`, `has_role`,
+  `policy_for`).
 - `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
-- `admin.py` — the `Setting`, `FeatureFlag`, and workflow admins with write-time
-  validation.
+- `admin.py` — the `Setting`, `FeatureFlag`, workflow, and RBAC admins with
+  write-time validation.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
 - `migrations/` — schema; `0001_initial.py` is an empty anchor, then the
-  `Setting`, `FeatureFlag`, and workflow tables and their seed data.
+  `Setting`, `FeatureFlag`, workflow, and RBAC tables and their seed data.
 - `tests/` — gate tests.

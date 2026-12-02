@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-501%20passing-brightgreen" alt="501 tests passing">
+  <img src="https://img.shields.io/badge/tests-590%20passing-brightgreen" alt="590 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -119,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 9b &nbsp;·&nbsp; **Next:** Phase 10 (RBAC) &nbsp;·&nbsp; **Tests:** 501 passing
+**Completed:** Phase 10 &nbsp;·&nbsp; **Next:** Phase 11 (NotificationTemplate and ScheduleConfig) &nbsp;·&nbsp; **Tests:** 590 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -134,8 +134,8 @@ that lands.
 | 8 | `FeatureFlag` and `feature_enabled()` | ✅ Done |
 | 9a | Workflow models, admin, and seeds | ✅ Done |
 | 9b | Workflow engine (`workflow_for`), guards, entity FKs | ✅ Done |
-| 10 | RBAC models and `has()` | ⬜ Next |
-| 11 | `NotificationTemplate` and `ScheduleConfig` | ⬜ Planned |
+| 10 | RBAC models and `has()` | ✅ Done |
+| 11 | `NotificationTemplate` and `ScheduleConfig` | ⬜ Next |
 | 12 | `AuditRecord`, append-only + wiring | ⬜ Planned |
 | 13–24 | Markdown, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 

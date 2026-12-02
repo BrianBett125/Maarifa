@@ -28,14 +28,29 @@ Phase 9b adds ``workflow_for`` and ``transition``: the read path that assembles
 an entity's ``WorkflowDefinition`` into a pure ``core.workflows.Machine`` (cached
 like the others), and the guarded write that moves an entity's ``workflow_state``
 along one of that machine's transitions.
+
+Phase 10 adds ``has``/``has_role`` and ``policy_for``: the read path that resolves
+a user's effective permissions through their role assignments, and the adapter
+that lets a workflow guard ask those questions through the ``core.workflows.Policy``
+port. Authorization is never cached -- a stale answer is a security hole -- so
+these read the rows on every call.
 """
 
+from django.contrib.auth.models import AbstractBaseUser
 from django.core.cache import cache
+from django.db.models import Q
 
-from . import flags, workflows
+from . import flags, rbac, workflows
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
-from .models import FeatureFlag, Setting, WorkflowDefinition, WorkflowState
+from .models import (
+    FeatureFlag,
+    Role,
+    RoleAssignment,
+    Setting,
+    WorkflowDefinition,
+    WorkflowState,
+)
 from .values import ScopeType, normalize, setting_cache_key
 
 # Distinguishes "caller passed no default" from "caller passed default=None".
@@ -521,3 +536,131 @@ def transition(instance, to_state, *, policy=None, context=None):
         reason=decision.reason,
     )
     return decision
+
+
+# ---------------------------------------------------------------------------
+# RBAC (Phase 10)
+# ---------------------------------------------------------------------------
+
+
+def _is_authenticated_user(user):
+    """Whether ``user`` can hold a grant at all.
+
+    Nothing is granted to a subject that is not a saved, logged-in Django user.
+    ``None`` and ``AnonymousUser`` fail the ``isinstance`` test, and an unsaved
+    ``User`` (``pk is None``) is denied before any group lookup runs. The subject
+    must be a real ``AbstractBaseUser``: ``is_authenticated`` alone is ``True`` on
+    any object that merely claims it, and the read path would then raise on a
+    subject with no ``groups`` rather than deny. Requiring the user type is what
+    keeps an authorization call to a verdict -- never an exception -- for a bad
+    subject, so it fails closed.
+    """
+    return (
+        isinstance(user, AbstractBaseUser)
+        and user.is_authenticated
+        and user.pk is not None
+    )
+
+
+def _space_id(space):
+    """The id a ``space`` names, tolerating a model instance, an int, or ``None``.
+
+    There is no ``Space`` model until a later phase, so the read path accepts
+    whatever carries the space's identity -- a model instance (``.pk``) or a bare
+    integer id (a test, an integration job).
+    """
+    if space is None:
+        return None
+    return getattr(space, 'pk', space)
+
+
+def _applicable_assignments(user, space_id):
+    """The role ids whose assignment reaches ``space_id`` for ``user``.
+
+    A user's grants are their own direct assignments plus the assignments of
+    every group they belong to; the whole set is fetched in one query and each
+    row is then tested with the pure :func:`core.rbac.scope_matches`, so the read
+    path and the tests decide scope by the same rule. The row count per user is
+    tiny, so deciding in Python is cheaper than pushing the rule into SQL.
+    """
+    rows = RoleAssignment.objects.filter(
+        Q(user=user) | Q(group__in=user.groups.all())
+    ).values('role_id', 'role__name', 'scope_type', 'scope_id')
+    return [
+        row
+        for row in rows
+        if rbac.scope_matches(row['scope_type'], row['scope_id'], space_id)
+    ]
+
+
+def has(user, codename, space=None):
+    """Whether ``user`` holds the permission ``codename`` (plan §1.4, Phase 10).
+
+    The one read path for authorization, the domain counterpart to Django's
+    admin permissions -- domain code asks this, never ``user.is_staff``. A
+    permission is held if any role assigned to the user (directly or through a
+    group they belong to) grants it, where the assignment's scope reaches the
+    question:
+
+    * a global grant applies whatever ``space`` is (or is not) named;
+    * a space grant applies only when ``space`` names its space.
+
+    Pass a ``Space`` instance or its id as ``space``; with none, only global
+    grants count. ``None`` and anonymous users hold nothing. The rows are read on
+    every call -- authorization is not cached -- so a revoked grant takes effect
+    on the next check.
+    """
+    if not _is_authenticated_user(user):
+        return False
+    space_id = _space_id(space)
+    role_ids = {
+        row['role_id'] for row in _applicable_assignments(user, space_id)
+    }
+    if not role_ids:
+        return False
+    return Role.objects.filter(
+        id__in=role_ids, permissions__codename=codename
+    ).exists()
+
+
+def has_role(user, name, space=None):
+    """Whether ``user`` holds the role ``name`` at the given scope (plan §1.4).
+
+    The sibling of :func:`has` for a guard that names a role rather than a
+    permission (see ``core.workflows``): a role is held if any assignment of it
+    to the user, directly or through a group, has a scope reaching ``space``.
+    """
+    if not _is_authenticated_user(user):
+        return False
+    space_id = _space_id(space)
+    return any(
+        row['role__name'] == name
+        for row in _applicable_assignments(user, space_id)
+    )
+
+
+class _UserPolicy:
+    """A :class:`core.workflows.Policy` backed by the RBAC rows for one actor."""
+
+    __slots__ = ('_user', '_space')
+
+    def __init__(self, user, space):
+        self._user = user
+        self._space = space
+
+    def can(self, permission):
+        return has(self._user, permission, self._space)
+
+    def has_role(self, role):
+        return has_role(self._user, role, self._space)
+
+
+def policy_for(user, space=None):
+    """The :class:`core.workflows.Policy` an actor moves entities as.
+
+    Pass the result to ``transition(..., policy=policy_for(user, space))`` and a
+    transition's ``permission``/``role`` guard is judged against the user's real
+    grants. A guard names ``topic.publish`` or ``moderator`` as data; this adapts
+    that question to :func:`has` / :func:`has_role` for the actor and space.
+    """
+    return _UserPolicy(user, space)

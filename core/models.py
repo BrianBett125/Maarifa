@@ -8,15 +8,17 @@ workflow models -- ``WorkflowDefinition``/``WorkflowState``/
 valid row is -- so the admin and programmatic writers share one validation gate.
 ``core.config`` owns the *read* contract: precedence, caching, and secret
 handling for settings, flag evaluation for feature flags, and (Phase 9b)
-``workflow_for`` for workflows.
+``workflow_for`` for workflows. Phase 10 adds the RBAC models --
+``Permission``/``Role``/``RoleAssignment`` -- so authorization is grants in the
+database, never ``is_staff``, and ``core.config.has`` resolves them.
 """
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from . import audit, flags, workflows
+from . import audit, flags, rbac, workflows
 from .crypto import SecretDecryptionError, decrypt, encrypt
 from .values import (
     ScopeType,
@@ -617,4 +619,226 @@ class WorkflowTransition(models.Model):
         result = super().delete(*args, **kwargs)
         cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowtransition.delete', workflow=workflow, edge=edge)
+        return result
+
+
+class Permission(models.Model):
+    """One named capability (plan §1.4, Phase 10).
+
+    A permission is data -- a codename like ``topic.publish`` -- never an
+    ``if user.is_staff`` scattered through a view. Roles group permissions,
+    assignments grant roles to a subject, and ``core.config.has`` is the one read
+    path that answers whether a user holds one. Django's own permissions
+    (``auth.Permission``) stay for the admin; the domain layer reads these rows.
+
+    There is no cache: a stale *authorization* answer is a security hole, not a
+    cosmetic lag, so ``has`` reads the rows every time. V1.1 authorization is a
+    couple of indexed lookups on small tables, so correctness is cheap here.
+    """
+
+    codename = models.CharField(
+        max_length=200,
+        unique=True,
+        validators=[validate_key],
+        help_text="Namespaced codename, for example 'topic.publish'.",
+    )
+    description = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_permissions',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['codename']
+
+    def __str__(self):
+        return self.codename
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit('permission.write', codename=self.codename)
+        return result
+
+    def delete(self, *args, **kwargs):
+        codename = self.codename
+        result = super().delete(*args, **kwargs)
+        audit.emit('permission.delete', codename=codename)
+        return result
+
+
+class Role(models.Model):
+    """A named bundle of permissions (plan §1.4, Phase 10).
+
+    ``owner``, ``editor``, ``viewer``, ``moderator`` are rows, not constants, so
+    an operator redefines what a role grants without a deploy. A role is granted
+    to a subject by a :class:`RoleAssignment`; ``core.config.has_role`` and
+    ``core.config.has`` resolve the union of a subject's roles.
+    """
+
+    name = models.CharField(
+        max_length=100,
+        unique=True,
+        validators=[validate_key],
+        help_text="Role name, for example 'editor'.",
+    )
+    permissions = models.ManyToManyField(
+        Permission,
+        blank=True,
+        related_name='roles',
+        help_text='The capabilities this role grants.',
+    )
+    description = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_roles',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        # The permission set is changed through the M2M after this save, so the
+        # count reflects whatever is currently attached; the admin's
+        # ``save_related`` attaches the submitted set. The trail records the
+        # role write; the set itself lives on the row.
+        audit.emit('role.write', name=self.name)
+        return result
+
+    def delete(self, *args, **kwargs):
+        name = self.name
+        result = super().delete(*args, **kwargs)
+        audit.emit('role.delete', name=name)
+        return result
+
+
+class RoleAssignment(models.Model):
+    """Grants one role to one subject, globally or within a space (plan §1.4).
+
+    A subject is a user or a group, exactly one of them, and the scope is global
+    or a single space. ``core.config.has`` resolves a user's effective
+    permissions through their own assignments plus the assignments of every group
+    they belong to, applying an assignment only where
+    ``core.rbac.scope_matches`` says its scope reaches.
+    """
+
+    role = models.ForeignKey(
+        Role,
+        on_delete=models.CASCADE,
+        related_name='assignments',
+    )
+    user = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='role_assignments',
+    )
+    group = models.ForeignKey(
+        Group,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='role_assignments',
+    )
+    scope_type = models.CharField(
+        max_length=16,
+        choices=rbac.GrantScope.choices,
+        default=rbac.GrantScope.GLOBAL,
+        help_text='Global grants apply everywhere; space grants apply in one space.',
+    )
+    scope_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        db_index=True,
+        help_text='Primary key of the scoped space; empty for a global grant.',
+    )
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_role_assignments',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['role', 'scope_type', 'scope_id']
+        verbose_name = 'role assignment'
+        verbose_name_plural = 'role assignments'
+        constraints = [
+            # Exactly one subject: a grant is to a user or to a group. A check
+            # constraint so two racing writers cannot create a subject-less or
+            # double-subject grant even though ``clean`` alone could be raced.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(user__isnull=False, group__isnull=True)
+                    | models.Q(user__isnull=True, group__isnull=False)
+                ),
+                name='roleassignment_exactly_one_subject',
+            ),
+            # The scope type and its id agree: a global grant names no space and
+            # a space grant names one.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        scope_type=rbac.GrantScope.GLOBAL, scope_id__isnull=True
+                    )
+                    | models.Q(
+                        scope_type=rbac.GrantScope.SPACE, scope_id__isnull=False
+                    )
+                ),
+                name='roleassignment_scope_consistent',
+            ),
+        ]
+
+    def __str__(self):
+        subject = f'user:{self.user_id}' if self.user_id else f'group:{self.group_id}'
+        scope = (
+            self.scope_type
+            if self.scope_id is None
+            else f'{self.scope_type}:{self.scope_id}'
+        )
+        return f'{self.role.name} -> {subject} [{scope}]'
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if bool(self.user_id) == bool(self.group_id):
+            errors['user'] = 'A grant names exactly one subject: a user or a group.'
+        if self.scope_type == rbac.GrantScope.GLOBAL and self.scope_id is not None:
+            errors['scope_id'] = 'A global grant must not name a space.'
+        elif self.scope_type == rbac.GrantScope.SPACE and self.scope_id is None:
+            errors['scope_id'] = 'A space grant must name a space.'
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit(
+            'roleassignment.write',
+            role=self.role.name,
+            user=self.user_id,
+            group=self.group_id,
+            scope_type=self.scope_type,
+            scope_id=self.scope_id,
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        role = self.role.name
+        user, group = self.user_id, self.group_id
+        result = super().delete(*args, **kwargs)
+        audit.emit('roleassignment.delete', role=role, user=user, group=group)
         return result

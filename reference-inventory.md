@@ -898,6 +898,134 @@ by `workflow_id`.
 
 ---
 
+## 18. Phase 10 — RBAC models and `has()` (2026-12-02)
+
+Goal (plan Phase 10, §1.4 RBAC contract): authorization is grants in the
+database, never `is_staff`. Phase 9b left role and permission guards failing
+closed because no roles existed; this phase ships the `Permission` / `Role` /
+`RoleAssignment` models, the `has()` / `has_role()` read path that resolves a
+user's effective permissions through their assignments, the `policy_for`
+adapter that wires the read path to the workflow engine's `Policy` port, and the
+seed of the `owner` / `editor` / `viewer` / `moderator` roles.
+
+**Added.** `core/rbac.py` (new): `GrantScope(TextChoices)` (`global` / `space`),
+`SUBJECT_FIELDS = ('user', 'group')`, and the pure `scope_matches(scope_type,
+scope_id, space_id)`; no ORM, the counterpart of `flags.py` for permissions.
+`core/models.py` gains `Permission` (unique `codename`, `description`), `Role`
+(unique `name`, `description`, M2M `permissions`), and `RoleAssignment` (a
+`role`, exactly one of `user` / `group`, and a `scope_type` / `scope_id` pair),
+each with per-model `save`/`delete` audit events. `core/admin.py` gains
+`PermissionAdmin`, `RoleAdmin`, and `RoleAssignmentAdmin` with annotated subject
+and scope columns. `core/config.py` gains the RBAC read path:
+`has(user, codename, *, space=None)`, `has_role(user, name, *, space=None)`,
+`policy_for(user, *, space=None)` and its private helpers `_UserPolicy`,
+`_is_authenticated_user`, `_space_id`, `_applicable_assignments`. Migrations:
+`core/migrations/0008_permission_role_roleassignment.py` (schema) and
+`0009_seed_rbac.py` (seed, `RunPython(seed_rbac, unseed_rbac)`). Tests:
+`core/tests/test_rbac.py`.
+
+**The models.** `Permission.codename` is unique (e.g. `topic.publish`), so a
+guard naming a codename and the row it resolves are the same string. A
+`RoleAssignment` names its subject and its scope, and two `CheckConstraint`s keep
+a row honest: `roleassignment_exactly_one_subject` requires exactly one of the
+`user` / `group` FKs (both null or both set is rejected), and
+`roleassignment_scope_consistent` forbids a `space`-scoped row with no
+`scope_id`. `RoleAssignment.clean()` mirrors both checks so the admin form
+reports the same rule the database enforces, and every RBAC write audits itself
+like the other config models.
+
+**The scope rule (pure).** `rbac.scope_matches(scope_type, scope_id, space_id)`
+is the one place scoping is decided: a `global` grant matches every space
+(always `True`); a `space` grant matches only when the asking `space_id` is not
+`None` and equals the grant's `scope_id`. It lives in `rbac.py`, not `config.py`,
+so the rule is unit-testable without the database and the read path only calls
+it.
+
+**The read path (never cached).** `has()` and `has_role()` read the rows on
+every call on purpose: an authorization answer served from a cache is a
+security hole, because a revoked grant stays live until the TTL. (The gate
+tests still override the cache to `LocMemCache` because `transition` caches the
+assembly of the workflow, not the grant.) `has()` resolves the user's
+assignments -- their own and their groups' -- through `_applicable_assignments`,
+filters them by `scope_matches`, and returns whether any assignment's role holds
+the named permission. `has_role()` asks the same question about the role name.
+
+**Fails closed on a subject that cannot hold a grant.** `_is_authenticated_user`
+admits a subject only when it is an `AbstractBaseUser` instance *and*
+`is_authenticated` *and* has a non-null `pk`. Anything else is denied, not an
+error: a `SimpleNamespace(is_authenticated=True)` (a duck-typed object a
+framework adapter might hand in) is denied rather than raising `AttributeError`
+on `user.groups.all()`; an unsaved `User` (pk `None`) is denied rather than
+raising; and an `AnonymousUser` is denied. The `isinstance(..., AbstractBaseUser)`
+gate is what makes the check see through `SimpleLazyObject` -- the real type of
+`request.user` -- without wrongly denying a lazy-wrapped real user: the
+`AbstractBaseUser` check follows the lazy proxy to its resolved object, so a
+lazy-wrapped `User` resolves and is allowed or denied on its real grants, while
+a lazy-wrapped `AnonymousUser` is denied.
+
+**The workflow adapter.** `policy_for(user, *, space=None)` returns a
+`_UserPolicy` that implements `core.workflows.Policy`: `can(permission)` calls
+`has()` and `has_role(role)` calls `has_role()`, both bound to the same user and
+space. With Phase 9b's `transition(instance, to_state, policy=policy_for(
+request.user, space=...))`, a role or permission guard now decides against real
+grants instead of failing closed -- the phase's measurable outcome.
+
+**The seed.** `0009_seed_rbac.py` seeds seven permissions (`topic.publish`,
+`topic.edit`, `topic.delete`, `entry.create`, `entry.edit`, `entry.delete`,
+`space.moderate`) and four roles: `owner` (6: every topic and entry codename),
+`editor` (4: publish, topic edit, create, entry edit -- no delete), `viewer`
+(0, deliberately: reading is scoped by ownership in V1.1, so a viewer is the
+"authenticated but not a writer" baseline), and `moderator` (3: `space.moderate`,
+`topic.publish`, `entry.edit`). No assignments are seeded -- a grant is to a
+specific user or group and is created by the system or an operator, never by the
+migration. The seed is idempotent (`update_or_create` + `permissions.set`), and
+`unseed_rbac` reverses it.
+
+**Tests.** `core/tests/test_rbac.py` (89): the pure scope rule (global matches
+any space, space matches only its own, space never matches `None`); the models
+(unique codename, the exactly-one-subject and scope-consistent constraints
+enforced with `IntegrityError`, `clean()` rejecting the same, per-write audit
+events); the `has()` / `has_role()` matrix (grant allows, its absence denies, a
+group grant is effective, a global grant reaches every space, a space grant
+scoped to another space denies, a space grant with no asking space denies);
+fail-closed admission (a non-`User` subject is denied, an unsaved `User` is
+denied, a `SimpleNamespace` claiming `is_authenticated` is denied, a
+lazy-wrapped `User` resolves to its real grants, a lazy-wrapped `AnonymousUser`
+is denied); not cached (a revoked assignment denies on the next call, a new
+assignment allows on the next call); Django-admin separation (a domain grant
+leaves `is_staff`, `is_superuser`, and `user_permissions` untouched); the
+workflow adapter (`policy_for` allows a permission/role guard the user holds and
+denies one they do not, driving `transition`); seed integrity (the seven
+permissions and four roles exist, each role holds exactly its codenames, viewer
+is empty); and the three admins.
+
+**Verification.** `ruff check .` clean; `makemigrations --check --dry-run`
+clean; `pytest core/tests/test_rbac.py` -> **89 passed**; full suite `pytest` ->
+**590 passed** (501 at Phase 9b + 89 this phase). Three cold-critic passes
+(escalated beyond the medium protocol's single pass because the first two
+returned FAIL): round 1 **FAIL** -- `has()` raised `AttributeError` for a
+duck-typed subject with a truthy `is_authenticated` (F1) and `ValueError` for an
+unsaved `User` (F2), both fail-closed violations by exception rather than denial;
+fixed by requiring a persisted pk and adding `test_an_unsaved_user_is_denied_
+everything` and `test_a_subject_that_only_claims_to_be_authenticated_is_denied`.
+Round 2 **FAIL** -- the pk-only gate still admitted a look-alike with
+`is_authenticated=True, pk=1`, which raised at `core/config.py`. Final fix:
+replace the gate with `isinstance(user, AbstractBaseUser) and user.is_authenticated
+and user.pk is not None`, add `test_a_lazy_wrapped_user_is_resolved_not_denied`
+and `test_a_lazy_wrapped_anonymous_user_is_denied` (a lazy-wrapped subject must
+not be wrongly denied), and tighten the Django-admin-separation test
+(`refresh_from_db()`, `is_superuser is False`, `user_permissions.count() == 0`)
+while deleting a near-tautological seed test. Round 3 **PASS**: "N1 is closed.
+I could not turn the fail-closed read path into a fail-open, and I could not
+find a legitimate real-world subject the `isinstance(user, AbstractBaseUser)`
+gate wrongly denies." No fail-open was found in any round; the fix only narrows
+admission (a pure AND). Two accepted non-fixes, both fail-closed and unreachable
+from framework callers: a string space id `'7'` denies an int `scope_id` 7, and
+reversing the seed cascade-deletes operator assignments (inherent to reversing
+a seed).
+
+---
+
 ## How to run the reference
 
 ```bash
