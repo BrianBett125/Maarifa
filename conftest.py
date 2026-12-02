@@ -1,21 +1,18 @@
 """Pytest bootstrap for the Maarifa project.
 
-``ll_project.settings`` raises ``ImproperlyConfigured`` when
-``DJANGO_SECRET_KEY`` is missing, and loads a local ``.env`` when present.
-Tests must not depend on a developer's ``.env``, so a deterministic throwaway
-key is provided only when the environment has none. This module is imported
-before pytest-django configures Django, so the fallback is in place by the time
-settings are read.
+Deliberately sets no environment variables. ``ll_project.settings`` reads its
+configuration at import time, and pytest-django imports that module from its
+``pytest_load_initial_conftests`` hook, which runs *before* the root conftest is
+loaded. An ``os.environ.setdefault`` here would therefore land after settings
+were already built and would silently do nothing -- which is exactly the bug that
+left CI red while local runs (which have a ``.env``) passed.
+
+The test environment is supplied from outside this file:
+
+* locally, a ``.env`` file, loaded by ``load_dotenv`` inside settings;
+* in CI, the ``env:`` block of ``.github/workflows/ci.yml``.
+
+Both must define ``DJANGO_SECRET_KEY`` and ``SETTINGS_ENCRYPTION_KEY`` (the two
+settings with no usable in-code default) alongside ``DATABASE_URL`` and
+``REDIS_URL``.
 """
-
-import os
-
-os.environ.setdefault('DJANGO_SECRET_KEY', 'django-insecure-test-only-key')
-
-# A fixed, well-formed Fernet key so secret-Setting tests are deterministic and
-# never touch a developer's real key. Like the secret key above, this is only a
-# fallback: an exported value wins, and ``load_dotenv`` does not override what is
-# already in the environment.
-os.environ.setdefault(
-    'SETTINGS_ENCRYPTION_KEY', 'aGcmAI1nQM9RczIOB2jVt2nqf3OFfIRQHCZlSkyhst0='
-)

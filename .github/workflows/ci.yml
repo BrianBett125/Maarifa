@@ -35,7 +35,12 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
+      # ll_project.settings reads these at import, and pytest-django imports it
+      # (from its pytest_load_initial_conftests hook) before conftest.py runs, so
+      # the values must be in the environment, not set by the test bootstrap.
+      # Both are throwaway test-only values; no real secret is used here.
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-9f3c1a7e5b2d8046c9f1a3e7
+      SETTINGS_ENCRYPTION_KEY: aGcmAI1nQM9RczIOB2jVt2nqf3OFfIRQHCZlSkyhst0=
       DJANGO_DEBUG: "True"
       DATABASE_URL: postgres://maarifa:maarifa@127.0.0.1:5432/maarifa
       REDIS_URL: redis://127.0.0.1:6379/0

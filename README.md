@@ -180,7 +180,7 @@ Maarifa/ (repository checkout directory)
 ├── manage.py
 ├── requirements.txt
 ├── pytest.ini                 # pytest configuration
-├── conftest.py                # test bootstrap (supplies a throwaway SECRET_KEY)
+├── conftest.py                # test bootstrap (documents the test environment)
 ├── docker-compose.yml         # local PostgreSQL 17 + pgvector, and Redis
 ├── Procfile                   # Scalingo process definitions (web, worker, beat, postdeploy)
 ├── vercel.json                # Vercel function config (WSGI entrypoint, maxDuration)
