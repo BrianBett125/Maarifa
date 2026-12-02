@@ -4,6 +4,11 @@
 .env.*
 !.env.example
 
+# --- Vercel ---
+# `vercel link` writes a local project reference; `vercel env pull` writes
+# .env.local (already covered by .env.* above). Neither belongs in version control.
+.vercel/
+
 # --- Local planning / agent notes ---
 # Kept out of version control; README.md stays tracked as public docs.
 CLAUDE.md

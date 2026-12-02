@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="#-getting-started">Getting started</a> &middot;
+  <a href="#-deployment-vercel">Deploy</a> &middot;
   <a href="#-project-status">Status</a> &middot;
   <a href="#-architecture">Architecture</a> &middot;
   <a href="new_plan.md">Roadmap plan</a> &middot;
@@ -96,14 +97,14 @@ against them on every phase that touches the UI.
 | Language        | Python 3.14                                                           |
 | Backend         | Django 5.2 (LTS)                                                      |
 | Frontend        | Bootstrap 5 via `django-bootstrap5`                                   |
-| Database        | PostgreSQL 17 with `pgvector` (Docker locally, Scalingo in production)|
-| Cache / queue   | Redis 7 (Docker locally, Scalingo addon in production)                |
+| Database        | PostgreSQL 17 with `pgvector` (Docker locally, Neon on Vercel, Scalingo addon otherwise) |
+| Cache / queue   | Redis 7 (Docker locally, Upstash on Vercel, Scalingo addon otherwise) |
 | Background work | Celery worker + Celery beat                                           |
 | Uploads         | Local filesystem, or any S3-compatible bucket (`django-storages`)     |
 | Testing         | `pytest` + `pytest-django` on PostgreSQL                              |
 | Linting         | `ruff`                                                                |
 | CI              | GitHub Actions (lint, migration check, tests)                         |
-| Deployment      | Scalingo (gunicorn, WhiteNoise, `dj-database-url`)                    |
+| Deployment      | Vercel (serverless) or Scalingo (gunicorn, WhiteNoise, `dj-database-url`) |
 
 Exact versions are pinned in [requirements.txt](requirements.txt).
 
@@ -182,7 +183,8 @@ Maarifa/ (repository checkout directory)
 ├── conftest.py                # test bootstrap (supplies a throwaway SECRET_KEY)
 ├── docker-compose.yml         # local PostgreSQL 17 + pgvector, and Redis
 ├── Procfile                   # Scalingo process definitions (web, worker, beat, postdeploy)
-├── .python-version            # Python version Scalingo builds with
+├── vercel.json                # Vercel function config (WSGI entrypoint, maxDuration)
+├── .python-version            # Python version the platforms build with
 ├── .env.example               # template for local configuration
 ├── new_plan.md                # the phased evolution plan (the roadmap of record)
 ├── reference-inventory.md     # dated audit of every phase executed
@@ -349,22 +351,24 @@ deployment. See [.env.example](.env.example).
 | `SETTINGS_ENCRYPTION_KEY` | For secret settings | —   | Fernet key that encrypts `is_secret` setting rows. Infrastructure, so it is an env var, never a setting. Required only once a secret row exists; a read or write of one without it fails loudly. |
 | `DJANGO_DEBUG`         | No              | `True`  | Set to `False` in production. Turns on HTTPS redirect, HSTS and secure cookies.                           |
 | `DJANGO_ALLOWED_HOSTS` | When `DEBUG=False` | empty   | Comma-separated hostnames the app will serve.                                                              |
-| `DATABASE_URL`         | No              | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Scalingo injects it automatically. |
-| `REDIS_URL`            | No              | the Docker service (`redis://127.0.0.1:6379/0`) | Redis connection string for the cache, read in every environment. Scalingo injects it automatically. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | For a custom domain | empty | Comma-separated https origins (scheme included) allowed to send POST requests. The Vercel and Scalingo hostnames are added automatically; set this only for a custom domain you point at the app. |
+| `DATABASE_URL`         | No              | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Vercel's Neon and Scalingo's PostgreSQL addon inject it automatically. |
+| `REDIS_URL`            | No              | the Docker service (`redis://127.0.0.1:6379/0`) | Redis connection string for the cache, read in every environment. Vercel's Upstash and Scalingo's Redis addon inject it automatically. |
 | `CELERY_BROKER_URL`    | No              | `REDIS_URL` | Optional dedicated Redis URL for Celery workers and beat. |
 | `S3_BUCKET_NAME` | No | — | Enables S3-compatible upload storage; requires the access key and secret below. |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | — | Credentials for the media bucket. |
 | `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
 | `S3_REGION_NAME` / `S3_CUSTOM_DOMAIN` | No | provider default | Optional bucket region and public media domain. |
+| `VERCEL` | Vercel only | — | Set to `1` by the Vercel runtime. Its presence turns off debug, allows and trusts the deployment hostnames, and requires TLS (`sslmode=require`) to the Neon database. |
 | `STACK`                | Scalingo only   | —       | Set by Scalingo's buildpack. Its presence activates the Scalingo static-file configuration and requires TLS (`sslmode=require`) to the database. |
 
 ---
 
 ## 🗄️ Database, Background Jobs & Storage
 
-The database is PostgreSQL everywhere (Docker locally, the Scalingo addon in
-production); the connection string comes from `DATABASE_URL`. Start the local
-services before running any management command:
+The database is PostgreSQL everywhere (Docker locally; Neon on Vercel and the
+Scalingo addon in production); the connection string comes from `DATABASE_URL`.
+Start the local services before running any management command:
 
 ```
 docker compose up -d
@@ -385,6 +389,8 @@ python manage.py migrate
 
 Never run `makemigrations` on a server; commit the generated files instead. On
 Scalingo, `bin/post_deploy.sh` runs `migrate` automatically after each deploy.
+On Vercel, migrations are applied manually against Neon (see
+[Deployment (Vercel)](#-deployment-vercel)).
 
 ### Background worker and scheduler
 
@@ -521,6 +527,104 @@ Steps:
 6. Confirm the deployed app can register a user, log in, create a topic, add an
    entry, and edit it, and that a second account cannot see the first account's
    data.
+
+---
+
+## ⚡ Deployment (Vercel)
+
+Vercel runs the whole Django app as one serverless function. No `build_files.sh`
+is needed: Vercel finds `manage.py`, resolves the WSGI entrypoint from
+`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs
+`collectstatic` automatically (because `STATIC_ROOT` is set), and serves the
+collected files from its CDN. `{% static %}` keeps working in production.
+
+The repository already contains what Vercel needs:
+
+* `vercel.json` — pins the function (`ll_project/wsgi.py`) and its `maxDuration`.
+* `.python-version` — pins Python 3.14.
+* `ll_project/settings.py` — when `VERCEL` is set, turns off debug, adds the
+  deployment hostnames to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, and
+  requires TLS to the database. Static files are left to the Vercel CDN, so
+  WhiteNoise is not added (unlike the Scalingo branch).
+
+Prerequisites: a Vercel account, the [Vercel CLI](https://vercel.com/docs/cli)
+(`npm i -g vercel`), and a Neon Postgres database plus an Upstash Redis
+database, both added from the Vercel dashboard's **Storage** tab. Adding those
+integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
+
+1. Install the CLI and log in:
+
+   ```
+   npm i -g vercel
+   vercel login
+   ```
+
+2. From the repository root, link the directory to a Vercel project:
+
+   ```
+   vercel link
+   ```
+
+3. In the Vercel dashboard, create a Neon Postgres database and an Upstash Redis
+   database and connect both to the project (**Storage → Create Database →
+   Connect Project**). Neon enables `pgvector` with
+   `CREATE EXTENSION IF NOT EXISTS vector;` — run that once against the Neon
+   database (see the note on `migrate` below for how to reach it).
+
+4. Set the production environment variables (Project → **Settings →
+   Environment Variables**), or with the CLI:
+
+   ```
+   vercel env add DJANGO_SECRET_KEY production
+   vercel env add SETTINGS_ENCRYPTION_KEY production
+   vercel env add DJANGO_DEBUG production            # value: False
+   ```
+
+   `DATABASE_URL` and `REDIS_URL` come from the Neon and Upstash integrations,
+   so do not set them by hand. Generate the two keys with:
+
+   ```
+   python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+   The deployment hostnames are added to `ALLOWED_HOSTS` and
+   `CSRF_TRUSTED_ORIGINS` automatically from `VERCEL_URL` and
+   `VERCEL_PROJECT_PRODUCTION_URL`. Set `DJANGO_CSRF_TRUSTED_ORIGINS` only if you
+   attach a custom domain.
+
+5. Vercel does not run migrations for you. Pull the environment locally and
+   apply them against Neon (Neon recommends its direct, non-pooled URL for
+   schema changes, exposed as `DATABASE_URL_UNPOOLED`):
+
+   ```
+   vercel env pull .env.local
+   set -a && . ./.env.local && set +a
+   python manage.py makemigrations --check --dry-run   # nothing should be pending
+   python manage.py migrate
+   ```
+
+   `.env.local` is git-ignored; never commit it.
+
+6. Deploy to production:
+
+   ```
+   vercel --prod
+   ```
+
+7. Smoke-test the deployment: open the printed URL, register a user, log in,
+   create a topic, add an entry, and edit it. Then create an admin account
+   against Neon:
+
+   ```
+   set -a && . ./.env.local && set +a
+   python manage.py createsuperuser
+   ```
+
+Note on background work: Vercel Functions are request-driven, so the Celery
+worker and beat from the Scalingo setup are not started here. Beat has no
+product schedule yet (Phase 11 adds DB-driven schedules); when a worker is
+needed it runs as a Vercel queue-triggered function or a Daemon container.
 
 ---
 

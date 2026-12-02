@@ -44,6 +44,16 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Origins allowed to send unsafe (POST) requests. Operator-set origins are read
+# from DJANGO_CSRF_TRUSTED_ORIGINS (comma-separated, scheme included), and each
+# platform branch below appends the https origin a browser posts from; without
+# it Django rejects the login, register, and topic forms as CSRF failures.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+
 
 # Configuration engine (plan §1.4)
 #
@@ -309,6 +319,32 @@ if 'scalingo' in os.environ.get('STACK', ''):
     # DJANGO_ALLOWED_HOSTS when the operator sets one; only fall back to the
     # platform default (any host) when none is configured.
     ALLOWED_HOSTS = ALLOWED_HOSTS or ['*']
+
+
+# Vercel deployment.
+#
+# Vercel detects this project from manage.py and reads the WSGI entrypoint from
+# WSGI_APPLICATION; the whole Django app runs as one serverless function (see
+# vercel.json). Vercel sets VERCEL=1 plus its hostnames in VERCEL_URL (the
+# immutable per-deployment URL) and VERCEL_PROJECT_PRODUCTION_URL (the stable
+# production alias). We stop showing debug pages, trust the https origin a
+# browser posts from so the login/register/topic forms pass CSRF, and require
+# TLS to the database. Static files are collected and served by the Vercel CDN,
+# so unlike Scalingo no WhiteNoise middleware is added here. Locally VERCEL is
+# unset, so none of this applies. (See the Vercel section of README.md.)
+if os.environ.get('VERCEL'):
+    DEBUG = False
+
+    for _vercel_host in (
+        os.environ.get('VERCEL_URL'),
+        os.environ.get('VERCEL_PROJECT_PRODUCTION_URL'),
+    ):
+        if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_vercel_host)
+            CSRF_TRUSTED_ORIGINS.append(f'https://{_vercel_host}')
+
+    # Neon Postgres, provisioned through Vercel, terminates TLS and requires it.
+    DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = 'require'
 
 
 # Production hardening.
