@@ -613,6 +613,81 @@ confirmation with 200 rather than 405, which matches the existing
 
 ---
 
+## 15. Phase 8 — `FeatureFlag` and `feature_enabled()` (2026-12-02)
+
+Goal (plan Phase 8): runtime feature availability, so every later feature can be
+dark-launched or killed without a deploy. A flag is a `FeatureFlag` row read
+through `core.config.feature_enabled`.
+
+**Added.** `core/migrations/0004_featureflag.py` (the table);
+`core/migrations/0005_seed_feature_flags.py` (seeds the six V1.1 flags --
+`rich_editor`, `attachments`, `bookmarks`, `internal_links`, `collections`,
+`version_history` -- all `enabled=False`, idempotent and reversible);
+`core/flags.py`, the pure, ORM-free rollout logic (the counterpart of
+`core/values.py`); the `FeatureFlag` model in `core/models.py`; `feature_enabled`
+plus `_load_flag_row` in `core/config.py`; and `FeatureFlagForm` /
+`FeatureFlagAdmin` in `core/admin.py`.
+
+**The read path.** `feature_enabled(key, user=, space=, *, default=False)` caches
+the flag *row* (not the resolved boolean, so invalidation is exact and a
+`not_before` window is re-decided on the next read), then delegates to
+`flags.evaluate`. A flag with no row returns `default` (`False`), so an unseeded
+or not-yet-active flag is off; a row whose `enabled` master switch is off is off
+for everyone. With `enabled` on, `rollout` decides per subject: `percentage`
+(deterministic per `(key, user)` via a SHA-256 bucket, so it survives worker
+restarts and differs between processes -- Python's salted `hash()` would not),
+`users`/`spaces`/`roles` allow-lists that win over the percentage, and a
+`not_before`/`not_after` window checked first. Role targeting is inert until the
+Phase 10 RBAC engine supplies roles, so a roles-only rollout fails closed.
+
+**Write-time gate.** `flags.validate_rollout` is the single definition of a valid
+rollout; `FeatureFlag.clean` calls it, so the admin and any programmatic writer
+reject an unknown field, a bad percentage or id list, a naive or malformed
+datetime, and `not_before > not_after`. The model invalidates the cache and emits
+an audit event on save and delete; a **rename** clears both the new and the
+previous key's cache entry (the stored key is read before the write), so a
+renamed flag cannot keep serving the pre-rename row for the TTL. `Setting.save`
+carries the identical guard -- the same latent bug, fixed alongside it.
+
+**Read-time totality.** `evaluate` never raises on a stored row: a non-dict
+rollout, a non-numeric percentage, a non-list targeting field, an unhashable role
+entry, or a naive/malformed window each read as "no rule", "no list", or "no
+window" rather than turning every read into a 500. It is also **fail-closed on
+unreadable targeting**: a known field that is present but cannot be read (a bad
+percentage, a non-list allow-list) turns the flag off rather than open, so a
+corrupt "50% of users" cannot silently become "everyone". Three-state helpers
+(`_list_or_none` / `_percentage_or_none` return absent, the value, or an
+`_UNREADABLE` sentinel) keep a *valid but empty* list reading as "no targets", so
+the write gate and the read path agree on `{'users': []}` and friends. A stored
+value that is not an object at all (`None`, a list, a string) asserts nothing and
+reads as an empty rollout. The admin changelist preview guards a corrupt row the
+same way and renders `(invalid)`. Unknown keys are ignored -- reachable only by
+hand-edit, since `validate_rollout` rejects them -- which keeps a row written by
+a newer process readable during a rolling deploy.
+
+**Tests.** `core/tests/test_flags.py`: a `validate_rollout` accept/reject table;
+a rollout **evaluation table** (percentage, allow-lists, roles, windows, anonymous
+subjects, window-beats-allow); **deterministic bucketing** with hard-coded
+literals that fail if bucketing ever switches to `hash()`, plus a
+distribution check; time-window tests; fail-closed and empty-list-agreement
+tests; the accessor's default/fail-closed/cache/rename behavior; the model
+contract and audit; the admin write path and a non-dict changelist guard; and the
+six seeded flags. The small pure-logic claims (buckets `90/25/54/53`) are
+deterministic and re-derived in-process.
+
+**Verification.** `ruff check core/` clean; `makemigrations --check` clean;
+`pytest core` → **150 passed**; full suite `pytest` → **369 passed**. Five
+adversarial cold-critic rounds: round 1 found `evaluate` was not total on a naive
+window and a non-dict rollout; round 2 found the admin changelist 500'd on a
+non-dict stored rollout; round 3 returned PASS. Two further rounds re-judged a
+hardening of the read path: round 4 found a stale-cache-on-rename bug and two
+read-path semantics gaps (empty-list fail-closed, and a valid percentage beside
+an unreadable allow-list), all fixed and pinned by tests; round 5 returned
+**PASS**. Design notes left as-is and documented: roles are inert until Phase 10,
+and unknown rollout keys are ignored.
+
+---
+
 ## How to run the reference
 
 ```bash

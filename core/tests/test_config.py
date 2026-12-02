@@ -224,6 +224,19 @@ def test_writing_a_row_is_visible_without_a_cache_flush():
     assert settings.get('test.live') == 2
 
 
+def test_renaming_a_row_clears_the_old_keys_cache():
+    setting = make_setting('test.old', 1)
+    assert settings.get('test.old') == 1  # caches the row under the old key
+
+    setting.key = 'test.new'
+    setting.save()
+
+    # The old key has no row now, so it must read as missing rather than as the
+    # stale pre-rename value, which would serve a changed setting for a full TTL.
+    assert settings.get('test.old', default=None) is None
+    assert settings.get('test.new') == 1
+
+
 def test_creating_a_row_clears_a_cached_miss():
     assert settings.get('test.later', default=None) is None  # caches the miss
 

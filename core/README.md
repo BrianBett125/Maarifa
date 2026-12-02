@@ -25,20 +25,28 @@ from core.config import settings, feature_enabled, workflow_for
 
 `settings.get(key, scope=...)` is live (Phase 7b): it resolves a value with
 precedence user > space > global, coerces it against its `value_type`, caches it
-per `(key, scope)`, and decrypts `is_secret` rows. `feature_enabled` (Phase 8)
-and `workflow_for` (Phase 9b) land in later phases.
+per `(key, scope)`, and decrypts `is_secret` rows. `feature_enabled(key, user=,
+space=)` is live (Phase 8): it caches the `FeatureFlag` row and evaluates its
+rollout (percentage, users, spaces, roles, and a `not_before`/`not_after`
+window), so a feature turns on without a deploy. A flag with no row, or one whose
+master switch is off, is off. `workflow_for` (Phase 9b) lands in a later phase.
 
 ## Layout
 
 - `apps.py` — `CoreConfig`, the app configuration.
-- `models.py` — `Setting` and, in later phases, the flag/workflow/RBAC models.
+- `models.py` — `Setting`, `FeatureFlag`, and, in later phases, the
+  workflow/RBAC models.
 - `values.py` — value typing, coercion, and key/cache-key rules; no ORM, so the
   write path (`models`) and the read path (`config`) share one definition.
+- `flags.py` — feature-flag rollout validation, deterministic per-user
+  bucketing, and evaluation; no ORM, the counterpart of `values.py`.
 - `crypto.py` — Fernet encryption for `is_secret` rows.
-- `config.py` — the typed, scoped, cached accessor (`settings.get`).
+- `config.py` — the typed, scoped, cached accessor (`settings.get`) and the
+  flag read path (`feature_enabled`).
 - `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
-- `admin.py` — the `Setting` admin with write-time validation.
+- `admin.py` — the `Setting` and `FeatureFlag` admins with write-time
+  validation.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
-- `migrations/` — schema; `0001_initial.py` is an empty anchor, then `Setting`
-  and its seed data.
+- `migrations/` — schema; `0001_initial.py` is an empty anchor, then the
+  `Setting` and `FeatureFlag` tables and their seed data.
 - `tests/` — gate tests.

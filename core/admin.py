@@ -16,7 +16,7 @@ from django import forms
 from django.contrib import admin
 
 from .crypto import encrypt
-from .models import Setting
+from .models import FeatureFlag, Setting
 from .values import ValueType, parse_text
 
 
@@ -126,6 +126,58 @@ class SettingAdmin(admin.ModelAdmin):
         except Exception:
             return '(invalid)'
         return text if len(text) <= 60 else f'{text[:57]}...'
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+class FeatureFlagForm(forms.ModelForm):
+    """Model form for ``FeatureFlag``.
+
+    Rollout mistakes are caught by ``FeatureFlag.clean`` (shared with any
+    programmatic writer). The one interaction the model cannot fix is the empty
+    textarea: Django's JSON form field yields ``None`` for it, which would write
+    SQL NULL into a non-null column. Coerce it to ``{}`` -- "on for everyone once
+    enabled" -- so clearing the box is a valid, meaningful edit rather than an
+    IntegrityError.
+    """
+
+    class Meta:
+        model = FeatureFlag
+        fields = ['key', 'enabled', 'rollout', 'description']
+        widgets = {
+            'rollout': forms.Textarea(
+                attrs={'rows': 6, 'class': 'vLargeTextField'}
+            ),
+        }
+
+    def clean_rollout(self):
+        rollout = self.cleaned_data.get('rollout')
+        return {} if rollout is None else rollout
+
+
+@admin.register(FeatureFlag)
+class FeatureFlagAdmin(admin.ModelAdmin):
+    form = FeatureFlagForm
+    list_display = ('key', 'enabled', 'rollout_preview', 'updated_at', 'updated_by')
+    list_filter = ('enabled',)
+    search_fields = ('key', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='rollout')
+    def rollout_preview(self, obj):
+        if not obj.rollout:
+            return 'everyone'
+        if not isinstance(obj.rollout, dict):
+            # A row written outside the validator (hand edit, raw SQL) must not
+            # crash the changelist; mirror ``SettingAdmin.value_preview``.
+            return '(invalid)'
+        return ', '.join(
+            f'{name}={value!r}' for name, value in sorted(obj.rollout.items())
+        )
 
     def save_model(self, request, obj, form, change):
         if request.user.is_authenticated:

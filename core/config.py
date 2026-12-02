@@ -18,13 +18,19 @@ one place so no caller reimplements them:
 
 A key with no row at any scope returns ``default`` (or raises
 ``SettingNotConfigured`` when none was given).
+
+Phase 8 adds ``feature_enabled``: the same read path, one flag at a time. It
+caches the ``FeatureFlag`` row, then delegates the per-subject decision to the
+pure ``core.flags.evaluate`` -- a flag is off unless its master switch is on and
+the subject falls inside its rollout.
 """
 
 from django.core.cache import cache
 
+from . import flags
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
-from .models import Setting
+from .models import FeatureFlag, Setting
 from .values import ScopeType, normalize, setting_cache_key
 
 # Distinguishes "caller passed no default" from "caller passed default=None".
@@ -213,3 +219,49 @@ class Settings:
 
 
 settings = Settings()
+
+
+def _load_flag_row(key):
+    """The cached ``FeatureFlag`` row as a plain dict, or ``None`` if absent.
+
+    The row is cached, not the resolved boolean, for the same reason settings
+    cache the row: invalidation is exact. ``FeatureFlag.save`` clears precisely
+    this key, and the next read re-decides against the current time window, so a
+    rollout that turns on at ``not_before`` does not stay off for a full TTL.
+    """
+    cache_key = flags.flag_cache_key(key)
+    cached = cache.get(cache_key)
+    if cached == _CACHE_MISS:
+        return None
+    if cached is not None:
+        return cached
+
+    row = FeatureFlag.objects.filter(key=key).values('enabled', 'rollout').first()
+    cache.set(cache_key, row if row is not None else _CACHE_MISS, _CACHE_TIMEOUT)
+    return row
+
+
+def feature_enabled(key, user=None, space=None, *, default=False):
+    """Whether the feature named ``key`` is on for this subject (plan §1.4).
+
+    This is the one read path for feature flags, the counterpart to
+    ``settings.get``. A flag is off unless a row exists and its master
+    ``enabled`` switch is on; only then does ``rollout`` decide per subject. Pass
+    a ``User`` and/or a ``Space`` instance as the subject.
+
+    A key with no row returns ``default`` (``False``), so a flag that has not
+    been turned on -- or seeded yet -- is off, which is why every V1.1 flag can
+    ship dark. Pass ``default=True`` only for a feature that must be on when
+    unconfigured.
+    """
+    row = _load_flag_row(key)
+    if row is None:
+        return default
+    if not row['enabled']:
+        return False
+    return flags.evaluate(
+        row['rollout'],
+        key=key,
+        user_id=getattr(user, 'pk', None),
+        space_id=getattr(space, 'pk', None),
+    )
