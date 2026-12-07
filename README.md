@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-590%20passing-brightgreen" alt="590 tests passing">
+  <img src="https://img.shields.io/badge/tests-686%20passing-brightgreen" alt="686 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -119,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 10 &nbsp;·&nbsp; **Next:** Phase 11 (NotificationTemplate and ScheduleConfig) &nbsp;·&nbsp; **Tests:** 590 passing
+**Completed:** Phase 11 &nbsp;·&nbsp; **Next:** Phase 12 (AuditRecord, append-only + wiring) &nbsp;·&nbsp; **Tests:** 686 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -135,8 +135,8 @@ that lands.
 | 9a | Workflow models, admin, and seeds | ✅ Done |
 | 9b | Workflow engine (`workflow_for`), guards, entity FKs | ✅ Done |
 | 10 | RBAC models and `has()` | ✅ Done |
-| 11 | `NotificationTemplate` and `ScheduleConfig` | ⬜ Next |
-| 12 | `AuditRecord`, append-only + wiring | ⬜ Planned |
+| 11 | `NotificationTemplate` and `ScheduleConfig` | ✅ Done |
+| 12 | `AuditRecord`, append-only + wiring | ⬜ Next |
 | 13–24 | Markdown, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 
 The full, dated audit of every phase (what changed, what was tested, what was
@@ -198,7 +198,7 @@ Maarifa/ (repository checkout directory)
 │       └── init.sql           # enables the pgvector extension on first start
 ├── .github/workflows/ci.yml   # lint, migration check, and tests on every push
 ├── ll_project/                # project settings, URLconf, Celery, health probes
-│   ├── celery.py              # Celery app; schedules become DB-driven in Phase 11
+│   ├── celery.py              # Celery app; beat schedule loaded from ScheduleConfig rows
 │   ├── settings.py
 │   ├── health.py              # liveness probes for runtime dependencies
 │   ├── tasks.py
@@ -407,8 +407,11 @@ celery -A ll_project worker --loglevel=INFO
 celery -A ll_project beat --loglevel=INFO
 ```
 
-Beat intentionally has no product schedule in this phase. Phase 11 will load
-its entries from database-backed `ScheduleConfig` rows.
+Beat's schedule is not hardcoded: on startup (`on_after_configure`) it loads its
+entries from the enabled database-backed `ScheduleConfig` rows, so changing the
+cadence or disabling a job in the admin is picked up on the next beat reload with
+no deploy. The static `CELERY_BEAT_SCHEDULE` in settings stays empty and is only
+the base the loader overrides.
 
 ### Upload storage
 
@@ -634,9 +637,10 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    ```
 
 Note on background work: Vercel Functions are request-driven, so the Celery
-worker and beat from the Scalingo setup are not started here. Beat has no
-product schedule yet (Phase 11 adds DB-driven schedules); when a worker is
-needed it runs as a Vercel queue-triggered function or a Daemon container.
+worker and beat from the Scalingo setup are not started here. Beat's schedule is
+DB-driven (Phase 11 loads it from `ScheduleConfig` rows) but it still needs a
+long-lived beat process, which Vercel Functions are not; when a worker is needed
+it runs as a Vercel queue-triggered function or a Daemon container.
 
 ---
 

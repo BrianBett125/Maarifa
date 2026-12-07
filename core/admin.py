@@ -20,14 +20,17 @@ from django.db.models import Count
 from .crypto import encrypt
 from .models import (
     FeatureFlag,
+    NotificationTemplate,
     Permission,
     Role,
     RoleAssignment,
+    ScheduleConfig,
     Setting,
     WorkflowDefinition,
     WorkflowState,
     WorkflowTransition,
 )
+from . import schedules
 from .values import ValueType, parse_text
 
 
@@ -286,6 +289,95 @@ class RoleAssignmentAdmin(admin.ModelAdmin):
         if obj.scope_id is None:
             return obj.scope_type
         return f'{obj.scope_type}:{obj.scope_id}'
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+class NotificationTemplateForm(forms.ModelForm):
+    """Model form for ``NotificationTemplate``.
+
+    Wording mistakes are caught by ``NotificationTemplate.clean`` (shared with any
+    programmatic writer). The one interaction the model cannot fix is the empty
+    textarea: Django's JSON form field yields ``None`` for it, which would write
+    SQL NULL into a non-null column. Coerce it to ``[]`` -- "no placeholders" --
+    so clearing the box is a valid edit rather than an IntegrityError.
+    """
+
+    class Meta:
+        model = NotificationTemplate
+        fields = [
+            'key',
+            'channel',
+            'subject',
+            'body',
+            'variables',
+            'is_active',
+            'description',
+        ]
+        widgets = {
+            'body': forms.Textarea(attrs={'rows': 8, 'class': 'vLargeTextField'}),
+        }
+
+    def clean_variables(self):
+        variables = self.cleaned_data.get('variables')
+        return [] if variables is None else variables
+
+
+@admin.register(NotificationTemplate)
+class NotificationTemplateAdmin(admin.ModelAdmin):
+    form = NotificationTemplateForm
+    list_display = (
+        'key',
+        'channel',
+        'is_active',
+        'variables_preview',
+        'updated_at',
+        'updated_by',
+    )
+    list_filter = ('channel', 'is_active')
+    search_fields = ('key', 'subject', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='variables')
+    def variables_preview(self, obj):
+        if not obj.variables:
+            return '(none)'
+        if not isinstance(obj.variables, list):
+            # A row written outside the validator (hand edit, raw SQL) must not
+            # crash the changelist; mirror the other previews.
+            return '(invalid)'
+        return ', '.join(str(name) for name in obj.variables)
+
+    def save_model(self, request, obj, form, change):
+        if request.user.is_authenticated:
+            obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(ScheduleConfig)
+class ScheduleConfigAdmin(admin.ModelAdmin):
+    list_display = (
+        'name',
+        'task',
+        'cron_preview',
+        'enabled',
+        'updated_at',
+        'updated_by',
+    )
+    list_filter = ('enabled',)
+    search_fields = ('name', 'task', 'description')
+    list_select_related = ('updated_by',)
+    readonly_fields = ('updated_at', 'updated_by')
+
+    @admin.display(description='crontab')
+    def cron_preview(self, obj):
+        # ``cron_expression`` only string-joins the stored fields, so a row that
+        # skipped validation still renders here rather than raising.
+        return schedules.cron_expression(obj.crontab_fields())
 
     def save_model(self, request, obj, form, change):
         if request.user.is_authenticated:

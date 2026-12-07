@@ -34,17 +34,23 @@ a user's effective permissions through their role assignments, and the adapter
 that lets a workflow guard ask those questions through the ``core.workflows.Policy``
 port. Authorization is never cached -- a stale answer is a security hole -- so
 these read the rows on every call.
+
+Phase 11 adds ``notification_template`` and ``render_notification``: the read path
+that resolves a ``NotificationTemplate`` row (cached, cleared by every template
+write) and renders it against a context, so editing the wording changes the next
+message with no deploy. An inactive template is treated as unconfigured.
 """
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.cache import cache
 from django.db.models import Q
 
-from . import flags, rbac, workflows
+from . import flags, notifications, rbac, workflows
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
 from .models import (
     FeatureFlag,
+    NotificationTemplate,
     Role,
     RoleAssignment,
     Setting,
@@ -664,3 +670,76 @@ def policy_for(user, space=None):
     that question to :func:`has` / :func:`has_role` for the actor and space.
     """
     return _UserPolicy(user, space)
+
+
+# ---------------------------------------------------------------------------
+# Notification templates (Phase 11)
+# ---------------------------------------------------------------------------
+
+
+class NotificationNotConfigured(LookupError):
+    """No active ``NotificationTemplate`` row exists for the key."""
+
+
+def _load_template_row(key):
+    """The cached ``NotificationTemplate`` row as a plain dict, or ``None``.
+
+    The row is cached, not a rendered message, for the same reason settings and
+    flags cache the row: invalidation is exact. ``NotificationTemplate.save``
+    clears precisely this key, so an edited template renders the new wording on
+    the next call with no deploy and no cache flush.
+    """
+    cache_key = notifications.template_cache_key(key)
+    cached = cache.get(cache_key)
+    if cached == _CACHE_MISS:
+        return None
+    if cached is not None:
+        return cached
+
+    row = (
+        NotificationTemplate.objects.filter(key=key)
+        .values('channel', 'subject', 'body', 'variables', 'is_active')
+        .first()
+    )
+    cache.set(cache_key, row if row is not None else _CACHE_MISS, _CACHE_TIMEOUT)
+    return row
+
+
+def notification_template(key):
+    """The active template row for ``key`` as a dict, or ``None``.
+
+    The read path treats an inactive template as unconfigured, the way
+    ``feature_enabled`` treats a flag with its master switch off as off: a
+    template seeded for a later release is not resolvable until its phase turns
+    it on. Returns ``None`` when no row exists or the row is inactive.
+    """
+    row = _load_template_row(key)
+    if row is None or not row['is_active']:
+        return None
+    return row
+
+
+def render_notification(key, context=None):
+    """Render the active template ``key`` against ``context`` (plan §1.4).
+
+    The one read path for message wording, the counterpart to ``settings.get``
+    and ``feature_enabled``. It resolves the active row (cached) and substitutes
+    every ``{{ name }}`` placeholder from ``context``, returning a
+    ``core.notifications.RenderedNotification(channel, subject, body)``.
+
+    Raises :class:`NotificationNotConfigured` when no active row exists, and
+    ``core.notifications.TemplateRenderError`` when a placeholder has no value in
+    ``context`` -- a missing value is a fault the caller must see, not a message
+    that ships with a literal placeholder in it.
+    """
+    row = notification_template(key)
+    if row is None:
+        raise NotificationNotConfigured(
+            f'no active notification template for key {key!r}'
+        )
+    return notifications.render(
+        channel=row['channel'],
+        subject=row['subject'],
+        body=row['body'],
+        context=context or {},
+    )
