@@ -54,6 +54,9 @@ htmlcov/
 .tox/
 .mypy_cache/
 .ruff_cache/
+# Ad-hoc browser-run screenshots (Playwright scratch). Runtime output, never
+# source; the committed visual baseline lives in reference/screenshots/.
+.screenshots/
 
 # --- OS / editors ---
 .DS_Store

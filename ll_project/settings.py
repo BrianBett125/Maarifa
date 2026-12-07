@@ -15,6 +15,8 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from django.templatetags.static import static
+from django.utils.functional import lazy
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -280,6 +282,31 @@ STORAGES = {
     'default': _default_storage,
     'staticfiles': {
         'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+
+# Self-hosted Bootstrap (frontend.md Decision D2).
+#
+# django-bootstrap5 reads this dict through `get_bootstrap_setting`, and the
+# `{% bootstrap_css %}` / `{% bootstrap_javascript %}` tags emit whatever URL it
+# holds. Pointing both at our own static files moves Bootstrap off the CDN, so
+# no request leaves the origin for it (frontend.md §8.3). The pinned copies live
+# in theme/static/theme/vendor/bootstrap/; bin/build_theme_assets.py fetches
+# them and theme/assets.lock.json records their version, size, and hash.
+#
+# The URLs are lazy `static()` calls rather than literals so they resolve at
+# render time -- that is what keeps them correct once filename fingerprinting is
+# enabled in Phase F11 (Decision D3). Supplying only `url` also drops the CDN's
+# `integrity`/`crossorigin` attributes, which only make sense for a
+# cross-origin copy.
+BOOTSTRAP5 = {
+    'css_url': {
+        'url': lazy(static, str)('theme/vendor/bootstrap/bootstrap.min.css'),
+    },
+    'javascript_url': {
+        'url': lazy(static, str)(
+            'theme/vendor/bootstrap/bootstrap.bundle.min.js'
+        ),
     },
 }
 

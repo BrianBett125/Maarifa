@@ -1,0 +1,42 @@
+{% extends "theme/base.html" %}
+
+{% comment %}
+Phase F2 acceptance fixture. It is NOT shipped and NO real page extends it: it
+exists only so tests can prove the F2 asset pipeline end to end -- that a page
+built on theme/base.html renders an Inter heading, a Lucide icon, and a button
+coloured by a design token, with no request leaving the origin at first paint.
+
+The two style rules below stand in for the F3 base/components layers, which are
+deliberately empty in F2. They read only design-system values: the "Inter"
+family that fonts.css registers and the --mf-color-accent token that tokens.css
+defines. If either asset failed to load, theme/tests/test_browser.py goes red.
+
+The test-only template directory is added to the engine's DIRS by the
+test_page_templates fixture in theme/tests/conftest.py.
+{% endcomment %}
+
+{% block title %}Design-system test page{% endblock title %}
+
+{% block head %}
+<style>
+  .mf-test-page { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+  .mf-test-button {
+    background-color: var(--mf-color-accent);
+    color: #ffffff;
+    border: 0;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    font: inherit;
+    cursor: pointer;
+  }
+</style>
+{% endblock head %}
+
+{% block body %}
+<main class="mf-test-page" style="padding: 2rem;">
+  <h1>Maarifa design system</h1>
+  <p>Self-hosted Inter, a Lucide sprite icon, and a token-coloured button.</p>
+  <p>{% include "theme/components/icon.html" with name="check" label="Confirmed" only %}</p>
+  <button type="button" class="mf-test-button">Token colour</button>
+</main>
+{% endblock body %}

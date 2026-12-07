@@ -14,19 +14,22 @@ engineer reads before adding the first component.
 
 ## Status
 
-Phase F1 ships the skeleton only:
+Phase F1 shipped the app skeleton; Phase F2 wired the shared asset pipeline.
 
-| Present now (F1) | Added by later phases |
+| Present now (F1–F2) | Added by later phases |
 | --- | --- |
-| `apps.py` (`ThemeConfig`), `__init__.py` | tokens/component CSS (F3) |
-| `templates/theme/base.html` — a minimal seed | the real app shell (F4) |
-| `static/theme/` — the served asset root | JS islands, icons, fonts (F2–F4) |
-| `tests/` — the app's gate tests | component and axe tests (F3–F10) |
+| `apps.py` (`ThemeConfig`), `__init__.py` | the full token set (F3) |
+| `templates/theme/base.html` — the asset-wired layout | the real app shell: nav, footer, messages (F4) |
+| `templates/theme/components/icon.html` | the rest of the components (F4) |
+| `static/theme/css/*` — five layer files, `@layer`-declared, one seed token | the base and component rules (F3) |
+| `static/theme/fonts/inter/*` — self-hosted Inter woff2 | JS islands (F4) |
+| `static/theme/icons/lucide-sprite.svg` — the first 16 icons | icons beyond that slice (later) |
+| `static/theme/vendor/bootstrap/*` — Bootstrap 5.3.8 served locally | — |
+| `tests/` — app, asset, component, and browser (axe) gates | token-contrast, per-component tests (F3, F10) |
 
-`base.html` is a deliberately empty seed: it defines the page contract
-(`title`, `head`, `body` blocks) and nothing else, so F2 can add the asset links
-and F4 can build the shell without moving a file. No existing page extends it
-yet; that migration is F4.
+`base.html` preloads the self-hosted Inter, loads Bootstrap from our own origin
+(not the CDN), and links the five design-system stylesheets in cascade order.
+No existing page extends it yet; that migration is F4.
 
 ## The four conventions
 

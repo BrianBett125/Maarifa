@@ -1,0 +1,45 @@
+/* Self-hosted Inter (frontend.md Decision 6).
+
+   The woff2 files are latin-subset builds; their versions, byte sizes, and
+   sha256 hashes are pinned in theme/assets.lock.json and re-fetched by
+   bin/build_theme_assets.py. Serving them from our own origin removes a
+   third-party font host from the critical path and keeps user requests off
+   someone else's servers.
+
+   `font-display: swap` renders text immediately in the fallback stack and swaps
+   when Inter arrives, so the font never blocks first paint (frontend.md §8.3).
+   Only the four weights the type scale uses (§5.3) are shipped.
+
+   The `src` URLs are relative to this file, so Django's static storage rewrites
+   them when filename fingerprinting is enabled in Phase F11 (Decision D3). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-700-normal.woff2") format("woff2");
+}

@@ -1,0 +1,134 @@
+"""Fixtures for the theme app's test lanes (frontend.md Phase F2).
+
+Nothing here touches the database or the app's runtime. These fixtures exist so
+the tests can render a must-not-ship fixture page
+(``theme/tests/templates/theme/test_page.html``) and, in the browser lane, drive
+a real Chromium through Playwright with axe-core.
+
+The browser fixtures skip -- never fail -- when Playwright or its Chromium build
+is absent, so the plain ``pytest`` lane stays green on a machine that has not
+downloaded a browser. CI installs Chromium in the dedicated browser job so the
+tests actually run there.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.test import override_settings
+
+TEST_TEMPLATES_DIR = Path(__file__).parent / 'templates'
+THEME_STATIC_ROOT = Path(settings.BASE_DIR) / 'theme' / 'static'
+
+# A reserved, never-resolvable TLD (.test, RFC 2606): the page is served to the
+# browser entirely by route interception, so no name is ever looked up.
+TEST_ORIGIN = 'http://maarifa.test'
+
+_CONTENT_TYPES = {
+    '.css': 'text/css',
+    '.js': 'text/javascript',
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+}
+
+
+@pytest.fixture
+def test_page_templates():
+    """Make ``theme/test_page.html`` resolvable from the test-only template dir.
+
+    The fixture page must not ship in the app's own ``templates/`` tree, so the
+    test adds ``theme/tests/templates`` to the front of the first engine's DIRS
+    for the duration of the test. Django resets the template caches when the
+    TEMPLATES setting changes, so the override takes effect immediately.
+    """
+    templates = copy.deepcopy(settings.TEMPLATES)
+    first = templates[0]
+    first['DIRS'] = [str(TEST_TEMPLATES_DIR), *first.get('DIRS', [])]
+    with override_settings(TEMPLATES=templates):
+        yield
+
+
+@pytest.fixture(scope='session')
+def _playwright():
+    """A Playwright driver, or a skip when the package is not installed."""
+    sync_playwright = pytest.importorskip(
+        'playwright.sync_api',
+        reason='Playwright is a dev-only dependency (requirements-dev.txt)',
+    ).sync_playwright
+    with sync_playwright() as playwright:
+        yield playwright
+
+
+@pytest.fixture(scope='session')
+def _browser(_playwright):
+    """One Chromium for the session; skip when the build is not downloaded."""
+    try:
+        browser = _playwright.chromium.launch()
+    except Exception as error:  # playwright's Error, matched without importing it
+        pytest.skip(
+            'Chromium is not installed; run '
+            f'`python -m playwright install chromium` ({error})'
+        )
+    yield browser
+    browser.close()
+
+
+@pytest.fixture
+def page(_browser):
+    """A fresh, isolated browser page per test."""
+    context = _browser.new_context()
+    yield context.new_page()
+    context.close()
+
+
+@pytest.fixture
+def axe():
+    """An axe-core runner; imported lazily so a missing dev dep skips, not errors."""
+    axe_module = pytest.importorskip(
+        'axe_playwright_python.sync_playwright',
+        reason='axe-playwright-python is a dev-only dependency',
+    )
+    return axe_module.Axe()
+
+
+@pytest.fixture
+def theme_test_page(page, test_page_templates):
+    """The F2 fixture page, in the browser, on a same-origin URL.
+
+    Django renders the real template (real ``{% static %}`` URLs), and Playwright
+    serves the document and every ``/static/`` request at one synthetic origin
+    from ``theme/static/`` on disk. Same-origin means the font loads without a
+    CORS dance, and because nothing here touches Django's database the browser
+    lane needs no Postgres and never trips Django's sync/async guard -- which is
+    exactly what a real ``live_server`` would do under Playwright's event loop.
+    """
+    html = render_to_string('theme/test_page.html')
+
+    def handle(route):
+        path = urlparse(route.request.url).path
+        if path in ('', '/'):
+            route.fulfill(
+                status=200, content_type='text/html; charset=utf-8', body=html
+            )
+            return
+        if path.startswith('/static/'):
+            asset = THEME_STATIC_ROOT / path.removeprefix('/static/')
+            if asset.is_file():
+                route.fulfill(
+                    status=200,
+                    path=str(asset),
+                    content_type=_CONTENT_TYPES.get(
+                        asset.suffix, 'application/octet-stream'
+                    ),
+                )
+                return
+        route.fulfill(status=404, content_type='text/plain', body='not found')
+
+    page.route('**/*', handle)
+    page.goto(f'{TEST_ORIGIN}/', wait_until='load')
+    return page

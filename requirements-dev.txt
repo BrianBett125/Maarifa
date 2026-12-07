@@ -1,0 +1,18 @@
+# Development-only tools. Everything in requirements.txt is still required, so
+# this file includes it and adds the frontend tooling the runtime never needs.
+# A production image installs requirements.txt alone; CI installs this file so
+# the template lint and the browser lane have their tools.
+-r requirements.txt
+
+# Template linter (frontend.md Phase F2). Rules come from .djlintrc.
+#   djlint theme/templates --lint
+djlint==1.54.5
+
+# Real-browser lane: Playwright drives Chromium, axe-playwright-python injects
+# axe-core and reads the results. Chromium itself is not a pip package; install
+# it once per machine (and in CI) with:
+#   python -m playwright install --with-deps chromium
+# The browser tests skip, not fail, when it is absent, so the plain pytest lane
+# stays green without a download.
+playwright==1.65.3
+axe-playwright-python==0.1.10

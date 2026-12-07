@@ -1,0 +1,27 @@
+/* Maarifa design tokens (frontend.md §5.1).
+
+   The layer order is declared exactly once, here, so the cascade is fixed no
+   matter which stylesheet the browser happens to parse first: values, then
+   element defaults, then components, then utilities.
+
+   Phase F2 ships the layer itself plus one seed token, so the
+   value -> element -> component pipeline can be proven end to end by a test
+   before the full set exists. Phase F3 (§5.2 - §5.4) replaces the block below
+   with the complete palette, type scale, spacing, radius, shadow, and motion
+   tokens; the token names are stable, so nothing downstream moves when it does.
+
+   Note on Bootstrap: Bootstrap's stylesheet is *unlayered*, and in CSS an
+   unlayered rule beats a layered one at equal specificity. A Maarifa component
+   therefore never relies on layer priority to override Bootstrap; it wins by
+   using its own `mf-` selector (which Bootstrap does not match) and, where a
+   Bootstrap element must be restyled, by matching the specificity it needs
+   (frontend.md Decision 3). */
+@layer tokens, base, components, utilities;
+
+@layer tokens {
+  :root {
+    /* Seed token. §5.2 defines the full palette in Phase F3; the accent name is
+       stable, so this one value is safe to ship now. */
+    --mf-color-accent: #0e7490;
+  }
+}

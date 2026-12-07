@@ -1,0 +1,7 @@
+/* Element defaults, built only on tokens (frontend.md §5.1).
+
+   Phase F3 fills this layer: the reset, typography, links, form controls, the
+   visible focus ring, and `prefers-reduced-motion` handling. Phase F2 declares
+   the layer so the cascade order is fixed before the rules land. */
+@layer base {
+}

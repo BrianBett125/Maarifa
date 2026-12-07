@@ -1,0 +1,165 @@
+{
+  "bootstrap": "5.3.8",
+  "inter": "5.3.1",
+  "lucide_static": "1.88.0",
+  "files": [
+    {
+      "path": "vendor/bootstrap/bootstrap.min.css",
+      "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css",
+      "bytes": 232111,
+      "sha256": "d85327d99c7a3ee1f9b5d0500d1370acea3ad2db39c163c2f51f232baedbdede"
+    },
+    {
+      "path": "vendor/bootstrap/bootstrap.bundle.min.js",
+      "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js",
+      "bytes": 80496,
+      "sha256": "e4fd49181388c48ec5040bd3fe66f57c29c8e67fcd8502b3354b96ec7ab47cc7"
+    },
+    {
+      "path": "fonts/inter/inter-latin-400-normal.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.1/files/inter-latin-400-normal.woff2",
+      "bytes": 23664,
+      "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    {
+      "path": "fonts/inter/inter-latin-500-normal.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.1/files/inter-latin-500-normal.woff2",
+      "bytes": 24272,
+      "sha256": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+    },
+    {
+      "path": "fonts/inter/inter-latin-600-normal.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.1/files/inter-latin-600-normal.woff2",
+      "bytes": 24452,
+      "sha256": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a"
+    },
+    {
+      "path": "fonts/inter/inter-latin-700-normal.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.1/files/inter-latin-700-normal.woff2",
+      "bytes": 24356,
+      "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    {
+      "path": "icons/lucide-sprite.svg",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/{name}.svg",
+      "icons": [
+        "menu",
+        "x",
+        "check",
+        "chevron-down",
+        "chevron-right",
+        "plus",
+        "pencil",
+        "trash-2",
+        "log-out",
+        "user",
+        "book-open",
+        "file-text",
+        "search",
+        "triangle-alert",
+        "clock",
+        "paperclip"
+      ],
+      "bytes": 4355,
+      "sha256": "c7a37c9c0904fe6f70eccd0c1cfde2ea2d7009d3455f99a367308dba4466c61f"
+    }
+  ],
+  "icon_sources": [
+    {
+      "icon": "menu",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/menu.svg",
+      "bytes": 354,
+      "sha256": "8a292e8a51b2a86c7d2c48d66dc8251a97d1e31e9d1a4351a975467a16a6334b"
+    },
+    {
+      "icon": "x",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/x.svg",
+      "bytes": 332,
+      "sha256": "8ffe29709c1c6cc6657f3a626030c52f12353365d85a08b4bbae59e7b3206e0c"
+    },
+    {
+      "icon": "check",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/check.svg",
+      "bytes": 315,
+      "sha256": "9f7d2d20c62a341293c7704c65c7a15ad21465bd5d9ec9adb9aced9f70bcdcb1"
+    },
+    {
+      "icon": "chevron-down",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/chevron-down.svg",
+      "bytes": 319,
+      "sha256": "e1be593abb34a8234c0cc3aae14f29cc75ddc9c676a704b92dfe9a4af95aaf34"
+    },
+    {
+      "icon": "chevron-right",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/chevron-right.svg",
+      "bytes": 321,
+      "sha256": "b08afb8794e44af777ebeb0ec8b626d7af17cd9485e6760d81131348b543eb8a"
+    },
+    {
+      "icon": "plus",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/plus.svg",
+      "bytes": 331,
+      "sha256": "df164a89a79f6826ba89f8ca96fbb40257f3e15f5ffc2e2dd0f043b67b813c8d"
+    },
+    {
+      "icon": "pencil",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/pencil.svg",
+      "bytes": 454,
+      "sha256": "9f82756e61e567a967ac8428322ba94c61224c478b9c7a2255957b200d650357"
+    },
+    {
+      "icon": "trash-2",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/trash-2.svg",
+      "bytes": 467,
+      "sha256": "964b28a68d37b7c21b4016165d0526b76e84404123625d084bda0ebf215aaa7d"
+    },
+    {
+      "icon": "log-out",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/log-out.svg",
+      "bytes": 395,
+      "sha256": "b7e1009fa536722ea3469b82b25e58f1c89e129b6ca2d8b3481ede6ddc010740"
+    },
+    {
+      "icon": "user",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/user.svg",
+      "bytes": 374,
+      "sha256": "b3fe7437e29cb218da161f7e1085d341288e7012d714cdc477e00514eff119f4"
+    },
+    {
+      "icon": "book-open",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/book-open.svg",
+      "bytes": 480,
+      "sha256": "9ca6c471c5876c045e2b119e5d9241bc85a98ac0b0c038fe3b7ce58fc065da2c"
+    },
+    {
+      "icon": "file-text",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/file-text.svg",
+      "bytes": 524,
+      "sha256": "532eca29c62cc410e3331e348a3c610fa18b46d691a9350abfe1c95dcbfa7709"
+    },
+    {
+      "icon": "search",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/search.svg",
+      "bytes": 352,
+      "sha256": "b46dcb3c272e422f1d9547d6d1b52306b183b69cb400453a3595475faa877d9d"
+    },
+    {
+      "icon": "triangle-alert",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/triangle-alert.svg",
+      "bytes": 430,
+      "sha256": "948e0bbb989947c93d13993fe48153c92d31b830dd61cc31f2c31efca669fea9"
+    },
+    {
+      "icon": "clock",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/clock.svg",
+      "bytes": 347,
+      "sha256": "12a1788cf3f29d8c60450c858743cf77c361154e081153d22bab64f38ce10c3d"
+    },
+    {
+      "icon": "paperclip",
+      "url": "https://unpkg.com/lucide-static@1.88.0/icons/paperclip.svg",
+      "bytes": 424,
+      "sha256": "dc13d3fddfc6a138e7fd1e7ac159ff892bae2576dd6e86c79fd475eb004258f7"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+/* Single-purpose layout helpers (frontend.md §5.1).
+
+   The last layer in the cascade. Phase F3 adds the handful of `mf-` utilities
+   the screens need; anything Bootstrap already provides (`container`, `row`,
+   `col`, spacing) stays Bootstrap and is not re-declared here. Phase F2
+   declares the layer so the cascade order is fixed before the rules land. */
+@layer utilities {
+}

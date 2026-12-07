@@ -1,0 +1,23 @@
+{% load static %}
+{% comment %}
+One Lucide icon, drawn from the self-hosted sprite (frontend.md Phase F2).
+
+The sprite is referenced with <use> rather than inlined, so the browser fetches
+it once and caches it alongside the stylesheets; there is never a per-icon
+request and never a third-party icon origin.
+
+Parameters (pass them with `only`, per the component-include convention):
+  name        required. A Lucide icon name; the sprite must contain a symbol
+              with id `mf-icon-<name>`.
+  label       optional. An accessible name. Give it for an icon that carries
+              meaning on its own; omit it for one that decorates adjacent text,
+              which renders the icon `aria-hidden` so screen readers skip it.
+  extra_class optional. Extra classes appended to the base `mf-icon`.
+
+The 1em box makes the icon track the surrounding font size, and `currentColor`
+on each symbol makes it track the surrounding text colour, so an icon needs no
+size or colour of its own.
+{% endcomment %}
+<svg class="mf-icon{% if extra_class %} {{ extra_class }}{% endif %}"
+     width="1em" height="1em" focusable="false"
+     {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="{% static 'theme/icons/lucide-sprite.svg' %}#mf-icon-{{ name }}"></use></svg>

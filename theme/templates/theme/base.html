@@ -1,12 +1,46 @@
-<!doctype html>
+{% load static %}{% load django_bootstrap5 %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Maarifa{% endblock title %}</title>
+
+  {% comment %}
+  Preload the body weight of Inter so the swap is immediate on the text the user
+  actually reads first; the other weights load on demand. `crossorigin` must
+  match the CORS mode `@font-face` fetches with, even same-origin, or the
+  browser downloads the file twice.
+  {% endcomment %}
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{% static 'theme/fonts/inter/inter-latin-400-normal.woff2' %}">
+
+  {% comment %}
+  Bootstrap from our own origin, not the CDN (frontend.md Decision D2). The URL
+  comes from settings.BOOTSTRAP5, so this tag emits the served copy and no
+  request leaves the origin for it.
+  {% endcomment %}
+  {% bootstrap_css %}
+
+  {% comment %}
+  The design system, in cascade order: font faces, then values, then element
+  defaults, then components, then utilities.
+  {% endcomment %}
+  <link rel="stylesheet" href="{% static 'theme/css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'theme/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'theme/css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'theme/css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'theme/css/utilities.css' %}">
+
   {% block head %}{% endblock head %}
 </head>
 <body>
   {% block body %}{% endblock body %}
+
+  {% comment %}
+  Bootstrap's JS bundle from our own origin, at the end of the body so it can
+  never block first paint.
+  {% endcomment %}
+  {% bootstrap_javascript %}
+  {% block scripts %}{% endblock scripts %}
 </body>
 </html>

@@ -1,0 +1,9 @@
+/* The `mf-` component classes, built only on tokens (frontend.md §5.1).
+
+   Phase F3 fills this layer: `.mf-btn`, `.mf-field`, `.mf-alert`, `.mf-badge`,
+   `.mf-card`, `.mf-table`, `.mf-modal`, `.mf-toast`, `.mf-skeleton`,
+   `.mf-spinner`, `.mf-empty`, each defined against the token layer and never a
+   raw value. Phase F2 declares the layer so the cascade order is fixed before
+   the rules land. */
+@layer components {
+}
