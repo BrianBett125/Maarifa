@@ -1026,6 +1026,118 @@ a seed).
 
 ---
 
+## 19. Phase 11 — `NotificationTemplate` and `ScheduleConfig` (2026-12-07)
+
+Goal (plan Phase 11, §1.4): message wording and job cadence are data.
+`NotificationTemplate` holds a message (channel, subject, body, placeholders) as
+a row and `render_notification()` renders it; `ScheduleConfig` holds a beat entry
+(task path, five crontab fields, an enable switch) as a row and
+`core.beat.load_beat_schedule` builds beat's schedule from it. An operator edits
+wording or cadence in the admin and it takes effect with no deploy; an inactive
+template or a disabled schedule is inert.
+
+**Added.** `core/notifications.py` (new): `NotificationChannel(TextChoices)`
+(`email` / `push` / `in_app`), the closed placeholder grammar (`PLACEHOLDER_RE`,
+`extract_variables`), the write gate `validate_template`, the renderer
+(`render`, `render_text`), `RenderedNotification`, `TemplateRenderError`, and
+`template_cache_key`; no ORM. `core/schedules.py` (new): `CRON_FIELDS`,
+`CRON_RANGES`, the write gate `validate_crontab`, and `cron_expression`; no ORM.
+`core/beat.py` (new): `load_beat_schedule`, the defensive Celery-beat loader.
+`core/models.py` gains `NotificationTemplate` and `ScheduleConfig`, each with
+per-model `save` / `delete` audit events. `core/admin.py` gains
+`NotificationTemplateAdmin` (with `NotificationTemplateForm`) and
+`ScheduleConfigAdmin` with a crontab preview. `core/config.py` gains
+`notification_template(key)`, `render_notification(key, context=None)`, and
+`NotificationNotConfigured`. `ll_project/celery.py` connects
+`_load_beat_schedule` to `on_after_configure`. Migrations:
+`core/migrations/0010_notification_schedule.py` (schema) and
+`0011_seed_notifications_schedules.py` (seed). Tests:
+`core/tests/test_notifications.py`, `core/tests/test_schedules.py`, and the two
+beat-wiring tests in `tests/test_celery.py`.
+
+**The models.** `NotificationTemplate.channel` is choices (`NotificationChannel`)
+rather than a table: unlike wording, a new delivery channel is a code change.
+`variables` is a `JSONField(list)` and `is_active` mirrors `FeatureFlag.enabled`
+-- a row seeded for a later release stays inactive until its phase activates it.
+`ScheduleConfig` keeps the five crontab fields as separate columns (each validated
+against its own range) with `crontab_fields()` gathering them, `name` as the beat
+entry key, and `task` as the dotted path to run. Both reuse the shared
+`validate_key` and audit every write, like the other config models.
+
+**The closed placeholder grammar (pure).** `PLACEHOLDER_RE` matches `{{ name }}`
+with optional inner whitespace and a plain-identifier name; `\Z`, not `$`, so a
+trailing newline cannot slip a malformed placeholder past a match. Anything the
+regex does not recognise (`{% if %}`, `{{ a + b }}`, `{{{ x }}}`) is left
+verbatim and, if a body uses it, is caught as an undeclared variable. There is no
+expression evaluation, no filters, and no tag language: a general templating
+engine is the "reimplement the application in data" the plan forbids.
+
+**The write gate.** `notifications.validate_template(subject, body, variables)`
+is the single definition of a valid template, called by
+`NotificationTemplate.clean` (so the admin and any programmatic writer share it):
+`body` is non-empty, `subject` is a string, `variables` is a list of unique
+plain-identifier names, every placeholder is declared, and every declared name is
+used. A typo (`{{ tpoic }}`) or a leftover declaration is a write error rather
+than a silently dead string. `schedules.validate_crontab(fields)` is the parallel
+gate for cadence: every field is present and named, and each accepts `*`, a
+number, a range `a-b`, a step `*/n` or `a-b/n`, and comma lists, each checked
+against its own range (`minute` 0-59, `day_of_week` 0-7 so both `0` and `7` mean
+Sunday) -- so an out-of-range field is rejected at write time instead of raising
+only when beat starts.
+
+**The read path.** `render_notification(key, context)` resolves the *row* (not a
+rendered message) from the cache -- so invalidation is exact and
+`NotificationTemplate.save` clears precisely that key on every write, including a
+rename's old key -- and substitutes each placeholder, raising
+`TemplateRenderError` on a missing value rather than shipping a literal
+placeholder. An inactive template reads as `None` / raises
+`NotificationNotConfigured`, the way `feature_enabled` treats a master-switched-off
+flag as off. `NotificationTemplateForm` coerces the empty JSON textarea to `[]`
+so clearing it is a valid "no placeholders" edit rather than an `IntegrityError`.
+
+**The beat loader.** `core.beat.load_beat_schedule` reads the enabled rows and
+builds `{name: {'task': ..., 'schedule': crontab(...)}}`. It is defensive by
+design: an unreadable table (a migration in progress, an unreachable database)
+logs and returns `{}` so beat still starts, and one malformed row is skipped and
+logged rather than taking the whole schedule down -- the write gate is what keeps
+such a row out, and this is the read-side backstop.
+
+**The bug found and fixed (the schedule the loader computed was never read).**
+The hook first wrote `sender.conf.beat_schedule = load_beat_schedule()`. Celery's
+configuration view is a `ChainMap` whose read of `beat_schedule` resolves the
+prefixed key `CELERY_BEAT_SCHEDULE` first (the `prefix='CELERY_'` from
+`namespace='CELERY'`), and that key is present in the Django-settings source
+because `ll_project/settings.py` defines `CELERY_BEAT_SCHEDULE = {}`. Assigning
+the bare attribute writes `changes['beat_schedule']`, which the settings source
+shadows on read, so `conf.beat_schedule` came back as the empty static base and
+beat would have scheduled nothing -- the phase's whole objective defeated without
+an error. `tests/test_celery.py::test_beat_schedule_loader_replaces_the_schedule_from_rows`
+caught it (a `KeyError` on the row the loader had just built). Fixed by writing
+the same prefixed key the read resolves: `sender.conf[f'{NAMESPACE}_BEAT_SCHEDULE']
+= load_beat_schedule()`, with the namespace hoisted to a `NAMESPACE` constant that
+also feeds `config_from_object`, so the key and the namespace cannot drift.
+Confirmed with a probe against the finalized view (`prefix='CELERY_'`,
+`CELERY_BEAT_SCHEDULE` present in the settings map): the bare assignment did not
+round-trip, the prefixed one did.
+
+**The seed.** `0011_seed_notifications_schedules` creates the rows a later
+release turns on -- `reminder.due` / `reminder.revision` (Phases 33 / 59),
+`report.weekly` (Phase 26 area), `analytics.rollup` and `analytics.weekly_report`
+(Phase 26), `notifications.reminder_sweep` (Phase 33), and `platform.backup`
+(Phase 74) -- every template `is_active=False` and every schedule `enabled=False`,
+the same shape Phase 8 uses for flags. The template bodies' declared `variables`
+match the placeholders they use and the seeded cadences pass `validate_crontab`,
+so the phase that flips a row on does not first have to fix it.
+
+**Verification.** `ruff check .` clean; `makemigrations --check --dry-run` clean;
+`pytest core/tests/test_notifications.py` -> **49 passed**;
+`pytest core/tests/test_schedules.py` -> **42 passed**; the beat-wiring test in
+`tests/test_celery.py` (its old `test_beat_schedule_is_empty_until_schedule_config_exists`
+renamed to `test_beat_schedule_base_is_empty_so_cadence_is_data`) -> **passed**;
+full suite `pytest` -> **686 passed** (92 gate tests this phase: 49 + 42 + 1).
+
+---
+
 ## How to run the reference
 
 ```bash

@@ -10,7 +10,10 @@ valid row is -- so the admin and programmatic writers share one validation gate.
 handling for settings, flag evaluation for feature flags, and (Phase 9b)
 ``workflow_for`` for workflows. Phase 10 adds the RBAC models --
 ``Permission``/``Role``/``RoleAssignment`` -- so authorization is grants in the
-database, never ``is_staff``, and ``core.config.has`` resolves them.
+database, never ``is_staff``, and ``core.config.has`` resolves them. Phase 11
+adds ``NotificationTemplate`` (message wording as rows, resolved by
+``core.config.render_notification``) and ``ScheduleConfig`` (job cadence as
+rows, read by the Celery-beat loader in ``core.beat``).
 """
 
 from django.contrib.auth.models import Group, User
@@ -18,7 +21,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from . import audit, flags, rbac, workflows
+from . import audit, flags, notifications, rbac, schedules, workflows
 from .crypto import SecretDecryptionError, decrypt, encrypt
 from .values import (
     ScopeType,
@@ -841,4 +844,216 @@ class RoleAssignment(models.Model):
         user, group = self.user_id, self.group_id
         result = super().delete(*args, **kwargs)
         audit.emit('roleassignment.delete', role=role, user=user, group=group)
+        return result
+
+
+class NotificationTemplate(models.Model):
+    """A message wording stored as a row (plan §1.4, Phase 11).
+
+    Notification wording is data: a task resolves a template by ``key`` and
+    renders it against a context instead of holding a string literal, so an
+    operator edits the wording in the admin and the next message changes with no
+    deploy. ``core.config.render_notification`` is the one read path; this model
+    owns the storage contract (``core.notifications.validate_template``) and the
+    write path.
+
+    ``is_active`` mirrors ``FeatureFlag.enabled``: a template seeded for a later
+    release stays inactive until its phase turns it on, and an inactive template
+    is not resolvable through the read path. Deleting the row is the hard
+    removal; deactivating it is the reversible one.
+    """
+
+    key = models.CharField(
+        max_length=200,
+        unique=True,
+        validators=[validate_key],
+        help_text="Namespaced slug identifying the message, for example 'reminder.due'.",
+    )
+    channel = models.CharField(
+        max_length=16,
+        choices=notifications.NotificationChannel.choices,
+        help_text='Where the rendered message is delivered.',
+    )
+    subject = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text='The subject line; empty for a channel with none (for example in-app).',
+    )
+    body = models.TextField(
+        help_text=(
+            'The message text. Use {{ name }} placeholders for the values '
+            'listed in variables.'
+        )
+    )
+    variables = models.JSONField(
+        default=list,
+        blank=True,
+        help_text=(
+            'The placeholder names the message uses. Every placeholder must be '
+            'listed here and every listed name must be used.'
+        ),
+    )
+    is_active = models.BooleanField(
+        default=False,
+        help_text='An inactive template is not resolvable by the read path.',
+    )
+    description = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_notification_templates',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['key']
+        verbose_name = 'notification template'
+        verbose_name_plural = 'notification templates'
+
+    def __str__(self):
+        state = 'active' if self.is_active else 'inactive'
+        return f'{self.key} [{self.channel}, {state}]'
+
+    def clean(self):
+        super().clean()
+        try:
+            notifications.validate_template(self.subject, self.body, self.variables)
+        except ValueError as exc:
+            # ``validate_template`` reports a single message covering the whole
+            # template (subject, body, and variables are read together), so the
+            # error is attached to ``body`` -- the field every rule involves.
+            raise ValidationError({'body': str(exc)})
+
+    def _invalidate_cache(self):
+        cache.delete(notifications.template_cache_key(self.key))
+
+    def save(self, *args, **kwargs):
+        # A rename would leave the old key's cached row live for the whole TTL,
+        # so capture the stored key before the write and clear it too. Skipped on
+        # insert, where there is no previous row.
+        previous_key = None
+        if self.pk is not None:
+            previous_key = (
+                NotificationTemplate.objects.filter(pk=self.pk)
+                .values_list('key', flat=True)
+                .first()
+            )
+        result = super().save(*args, **kwargs)
+        self._invalidate_cache()
+        if previous_key is not None and previous_key != self.key:
+            cache.delete(notifications.template_cache_key(previous_key))
+        audit.emit(
+            'notificationtemplate.write',
+            key=self.key,
+            channel=self.channel,
+            is_active=self.is_active,
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        key = self.key
+        result = super().delete(*args, **kwargs)
+        cache.delete(notifications.template_cache_key(key))
+        audit.emit('notificationtemplate.delete', key=key)
+        return result
+
+
+class ScheduleConfig(models.Model):
+    """A Celery-beat entry stored as a row (plan §1.4, Phase 11).
+
+    Job cadence is data: a scheduled task's timing lives here, not in a cron in a
+    file. ``core.beat.load_beat_schedule`` reads the enabled rows at beat startup
+    and builds the ``beat_schedule`` mapping, so an operator changes cadence or
+    turns a job off in the admin and beat picks it up on its next reload -- no
+    deploy.
+
+    ``task`` holds the dotted path of the task to run (``analytics.tasks.roll_up``)
+    and ``name`` is the beat entry's key. The five crontab fields are separate
+    columns rather than one string so each is validated against its own range at
+    write time (``core.schedules.validate_crontab``); ``crontab_fields()`` gathers
+    them for the loader.
+    """
+
+    name = models.CharField(
+        max_length=200,
+        unique=True,
+        validators=[validate_key],
+        help_text="Namespaced slug naming the beat entry, for example 'analytics.rollup'.",
+    )
+    task = models.CharField(
+        max_length=255,
+        help_text='The dotted path of the task to run, for example "analytics.tasks.rollup".',
+    )
+    minute = models.CharField(max_length=64, default='*')
+    hour = models.CharField(max_length=64, default='*')
+    day_of_month = models.CharField(max_length=64, default='*')
+    month_of_year = models.CharField(max_length=64, default='*')
+    day_of_week = models.CharField(max_length=64, default='*')
+    enabled = models.BooleanField(
+        default=False,
+        help_text='Only an enabled row becomes a beat entry.',
+    )
+    description = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='updated_schedule_configs',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name = 'schedule config'
+        verbose_name_plural = 'schedule configs'
+
+    def __str__(self):
+        state = 'on' if self.enabled else 'off'
+        return f'{self.name} [{state}] {schedules.cron_expression(self.crontab_fields())}'
+
+    def crontab_fields(self):
+        """The five crontab fields as a mapping, in Celery's ``crontab`` terms."""
+        return {
+            'minute': self.minute,
+            'hour': self.hour,
+            'day_of_month': self.day_of_month,
+            'month_of_year': self.month_of_year,
+            'day_of_week': self.day_of_week,
+        }
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if not isinstance(self.task, str) or not self.task.strip():
+            errors['task'] = 'A task path is required.'
+        elif any(char.isspace() for char in self.task):
+            errors['task'] = 'A task path must not contain whitespace.'
+
+        try:
+            schedules.validate_crontab(self.crontab_fields())
+        except ValueError as exc:
+            errors['minute'] = str(exc)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        audit.emit(
+            'scheduleconfig.write',
+            name=self.name,
+            task=self.task,
+            enabled=self.enabled,
+            cron=schedules.cron_expression(self.crontab_fields()),
+        )
+        return result
+
+    def delete(self, *args, **kwargs):
+        name = self.name
+        result = super().delete(*args, **kwargs)
+        audit.emit('scheduleconfig.delete', name=name)
         return result

@@ -17,6 +17,7 @@ migration history. Models arrive in the phases that own them:
 | 9a | `WorkflowDefinition` / `WorkflowState` / `WorkflowTransition` |
 | 9b | Workflow engine (`workflow_for`), guard evaluator, entity FKs |
 | 10 | `Permission` / `Role` / `RoleAssignment`, `has()` / `policy_for()` |
+| 11 | `NotificationTemplate` / `ScheduleConfig`, `render_notification()`, beat loader |
 
 Runtime access to configuration goes through one read path so every caller sees
 the same precedence, caching, and validation:
@@ -58,12 +59,40 @@ a security hole -- and it fails closed on any subject that cannot hold a grant,
 so a malformed caller is denied rather than erroring. Django admin permissions
 stay separate: a domain grant never becomes a `user_permissions` row.
 
+Message wording and job cadence are data too (Phase 11). `NotificationTemplate`
+stores a channel, a subject, a body, and the placeholders the body uses;
+`channel` is a fixed enumeration (`email`/`push`/`in_app`), because a new channel
+is a code change while the wording is not. `render_notification(key, context=...)`
+is the read path: it resolves the active row (cached, cleared by every template
+write) and substitutes each `{{ name }}` placeholder, so editing the wording in
+the admin changes the next message with no deploy. The grammar is closed -- no
+filters, no expressions -- and a missing value raises `TemplateRenderError`
+rather than shipping a literal placeholder. `notifications.validate_template`
+is the write gate (`NotificationTemplate.clean`): a placeholder with no declared
+variable, a declared variable the message never uses, or a duplicate is rejected
+at write time. An inactive template is treated as unconfigured, so a template
+seeded for a later release stays inert until its phase activates it.
+
+`ScheduleConfig` stores a beat entry as a row: the task's dotted path, the five
+crontab fields, and an `enabled` switch. `core.beat.load_beat_schedule` reads the
+enabled rows and builds the `beat_schedule` mapping, and `ll_project.celery` runs
+it from an `on_after_configure` hook -- so the cadence is read at beat startup
+and picked up on the next reload, with no deploy. The loader is defensive: an
+unreadable table yields an empty schedule (beat still starts) and one malformed
+row is skipped and logged rather than taking the whole schedule down.
+`schedules.validate_crontab` is the write gate (`ScheduleConfig.clean`): each
+field is checked against its own range and step at write time, so a scheduler
+that raises only when beat starts is prevented at the source. Both models seed
+their later-release rows inactive (`0011_seed_notifications_schedules`), the same
+shape Phase 8 uses for flags.
+
 ## Layout
 
 - `apps.py` — `CoreConfig`, the app configuration.
 - `models.py` — `Setting`, `FeatureFlag`, the `WorkflowDefinition` /
-  `WorkflowState` / `WorkflowTransition` workflow models, and the `Permission` /
-  `Role` / `RoleAssignment` authorization models.
+  `WorkflowState` / `WorkflowTransition` workflow models, the `Permission` /
+  `Role` / `RoleAssignment` authorization models, and the `NotificationTemplate`
+  / `ScheduleConfig` message-and-cadence models.
 - `values.py` — value typing, coercion, and key/cache-key rules; no ORM, so the
   write path (`models`) and the read path (`config`) share one definition.
 - `flags.py` — feature-flag rollout validation, deterministic per-user
@@ -75,15 +104,26 @@ stay separate: a domain grant never becomes a `user_permissions` row.
 - `rbac.py` — the authorization choices and pure scope logic (`GrantScope`,
   `SUBJECT_FIELDS`, `scope_matches`); no ORM, the counterpart of `flags.py` for
   permissions.
+- `notifications.py` — the notification channels, the closed placeholder grammar
+  (`PLACEHOLDER_RE`, `extract_variables`), the template validator
+  (`validate_template`), and the renderer (`render` / `render_text`); no ORM, the
+  counterpart of `flags.py` for message wording.
+- `schedules.py` — the crontab field names and ranges, the cadence validator
+  (`validate_crontab`), and the expression formatter (`cron_expression`); no ORM,
+  the counterpart of `flags.py` for job cadence.
+- `beat.py` — `load_beat_schedule`, the Celery-beat loader that reads enabled
+  `ScheduleConfig` rows; called by `ll_project.celery`.
 - `crypto.py` — Fernet encryption for `is_secret` rows.
 - `config.py` — the typed, scoped, cached accessor (`settings.get`), the flag
   read path (`feature_enabled`), the workflow read path (`workflow_for`,
-  `transition`), and the authorization read path (`has`, `has_role`,
-  `policy_for`).
+  `transition`), the authorization read path (`has`, `has_role`, `policy_for`),
+  and the notification read path (`notification_template`,
+  `render_notification`).
 - `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
-- `admin.py` — the `Setting`, `FeatureFlag`, workflow, and RBAC admins with
-  write-time validation.
+- `admin.py` — the `Setting`, `FeatureFlag`, workflow, RBAC, notification-template,
+  and schedule admins with write-time validation.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
 - `migrations/` — schema; `0001_initial.py` is an empty anchor, then the
-  `Setting`, `FeatureFlag`, workflow, and RBAC tables and their seed data.
+  `Setting`, `FeatureFlag`, workflow, RBAC, notification-template, and
+  schedule-config tables and their seed data.
 - `tests/` — gate tests.

@@ -174,9 +174,10 @@ CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or os.environ.get(
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 
-# Beat has no application schedule yet. Phase 11 replaces this empty mapping
-# with schedules resolved from ScheduleConfig rows, rather than hardcoding
-# product cadence in settings.
+# Beat's schedule is not hardcoded here. Product cadence lives in
+# ``ScheduleConfig`` rows, which ``ll_project.celery`` loads into
+# ``app.conf.beat_schedule`` when the app is configured (Phase 11). This mapping
+# is only the static base, empty on purpose.
 CELERY_BEAT_SCHEDULE = {}
 
 # Tests opt into eager execution with override_settings; production and local
