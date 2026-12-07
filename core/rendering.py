@@ -9,6 +9,9 @@ place that turns Markdown into HTML safely:
   HTML (the Phase 15 preview) can clean it without re-parsing.
 * :class:`MarkdownFlavor` names the extension sets the ``editor.markdown_flavor``
   ``Setting`` selects between.
+* :func:`check_renderable` bounds the work a render can cost -- length and
+  emphasis-marker count -- and :func:`render` calls it, so no caller can hand the
+  parser an input that pins a worker (see "Rendering bounds" below).
 
 Why a sanitizer is not optional: Python-Markdown passes raw HTML through
 verbatim -- ``<script>`` in the source reaches the output unchanged -- so
@@ -137,6 +140,62 @@ def validate_flavor(flavor):
         ) from exc
 
 
+# ---------------------------------------------------------------------------
+# Rendering bounds
+# ---------------------------------------------------------------------------
+
+# Rendering is not free: Python-Markdown's inline-emphasis pass is quadratic in
+# the number of emphasis markers, so a body dense with ``*``/``_`` costs seconds
+# to minutes of CPU. A preview endpoint or a form that renders whatever it is
+# handed is therefore a cheap denial-of-service -- 150 KB of ``*a*`` took ~90 s
+# to render in the venv this was measured in. The bounds below make the work a
+# function of the input's *shape*, not just its size:
+#
+# * ``MAX_RENDER_CHARS`` caps the linear work (parsing, sanitizing, memory).
+# * ``MAX_EMPHASIS_MARKERS`` caps the quadratic work; 8000 markers is far beyond
+#   any real prose (a very heavily formatted 64 KB document uses a few hundred)
+#   and keeps the worst case under a second.
+#
+# Both are enforced by :func:`check_renderable`, which :func:`render` calls, so
+# every caller -- the entry save path, the backfill migration, and the Phase 15
+# preview endpoint -- is bounded by the same rule and none of them has to
+# remember it.
+MAX_RENDER_CHARS = 64 * 1024
+MAX_EMPHASIS_MARKERS = 8000
+
+
+class RenderInputTooLarge(ValueError):
+    """Input exceeds a rendering bound (:data:`MAX_RENDER_CHARS` or marker count).
+
+    A ``ValueError`` subclass so a caller that already catches ``ValueError``
+    (or ``MarkdownFlavor``'s own) still sees it, while a caller that wants to
+    tell "too big to render" apart from a bad flavor can.
+    """
+
+
+def check_renderable(text):
+    """Raise :class:`RenderInputTooLarge` if ``text`` is too large or too dense.
+
+    The one gate for the rendering bounds. Returns the text (coerced with
+    ``str``, ``None`` becoming ``'') so a caller can chain it. See the module
+    comment above :data:`MAX_RENDER_CHARS` for why an emphasis-marker count is a
+    bound and a byte count alone is not.
+    """
+    text = '' if text is None else str(text)
+    if len(text) > MAX_RENDER_CHARS:
+        raise RenderInputTooLarge(
+            f'body is {len(text)} characters; the maximum renderable length is '
+            f'{MAX_RENDER_CHARS}'
+        )
+    markers = text.count('*') + text.count('_')
+    if markers > MAX_EMPHASIS_MARKERS:
+        raise RenderInputTooLarge(
+            f'body has {markers} emphasis markers; the maximum is '
+            f'{MAX_EMPHASIS_MARKERS}'
+        )
+    return text
+
+
 def sanitize_html(html):
     """Return ``html`` with everything outside the allowlist removed.
 
@@ -167,13 +226,24 @@ def render(text, flavor=DEFAULT_FLAVOR):
     executable markup. A non-string ``text`` is coerced with ``str``; ``None``
     and the empty string render to ``''``.
 
-    Raises ``ValueError`` for an unknown ``flavor``: a caller that names a flavor
+    The input is bounded by :func:`check_renderable` before it is parsed, so the
+    cost of a render is a function of the input's shape as well as its size.
+    Without that gate this function -- reached from ``Entry.save`` and the Phase
+    15 preview endpoint -- is a cheap denial-of-service: Python-Markdown's
+    inline-emphasis pass is quadratic in the emphasis-marker count, so 150 KB of
+    ``*a*`` costs roughly a minute and a half of CPU. Every caller inherits the
+    bound because it lives here, not at each call site.
+
+    Raises :class:`RenderInputTooLarge` when the input exceeds the bound, and
+    ``ValueError`` for an unknown ``flavor``: a caller that names a flavor
     explicitly gets a loud failure rather than a silent fall back, so a
     misconfigured write is caught. (The read path,
-    ``core.config.render_markdown``, is the one that degrades gracefully.)
+    ``core.config.render_markdown``, is the one that degrades gracefully on a bad
+    flavor name; it does not swallow :class:`RenderInputTooLarge`.)
     """
     if text is None:
         return ''
+    text = check_renderable(text)
     extensions = _FLAVOR_EXTENSIONS[validate_flavor(flavor)]
     html = _markdown.markdown(
         str(text),
@@ -186,7 +256,11 @@ def render(text, flavor=DEFAULT_FLAVOR):
 
 __all__ = [
     'DEFAULT_FLAVOR',
+    'MAX_EMPHASIS_MARKERS',
+    'MAX_RENDER_CHARS',
     'MarkdownFlavor',
+    'RenderInputTooLarge',
+    'check_renderable',
     'render',
     'sanitize_html',
     'validate_flavor',

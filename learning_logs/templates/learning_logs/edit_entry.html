@@ -9,6 +9,7 @@
   <form action="{% url 'learning_logs:edit_entry' entry.id %}" method='post'>
     {% csrf_token %}
     {{ form.as_div }}
+    {% include 'learning_logs/_markdown_editor.html' %}
     <button name="submit">Save changes</button>
   </form>
 

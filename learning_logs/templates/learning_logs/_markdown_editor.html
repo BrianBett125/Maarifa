@@ -1,0 +1,124 @@
+{% comment %}
+Phase 15 Markdown editor preview. Included inside the entry form by both
+new_entry.html and edit_entry.html, placed before the submit button so the pane
+sits with the field rather than after the form's action. It renders nothing when
+the ``rich_editor`` flag is off, so the plain textarea the form already draws is
+the whole editor.
+
+The pane is filled by the ``preview_markdown`` endpoint, which returns HTML
+sanitized by the same Phase 13 pipeline ``Entry.save`` uses, so the preview and
+the stored render agree. The script is small and dependency-free on purpose --
+the plan's Markdown decision is server-rendered first, no JS editor framework.
+{% endcomment %}
+{% if rich_editor %}
+  <div class="mt-3">
+    <h2 class="h5" id="entry-preview-heading">Preview</h2>
+    {% comment %}
+    ``role="region"`` with the visible heading as its name makes the pane a
+    landmark a screen reader can jump to. No ``aria-live`` here on purpose: the
+    whole innerHTML is replaced on every debounced render, so a live region would
+    re-announce the entire preview on each pause. Status is announced through the
+    separate node below instead.
+    {% endcomment %}
+    <div id="entry-preview"
+         class="border rounded p-3 bg-body-tertiary"
+         role="region"
+         aria-labelledby="entry-preview-heading">
+      <p id="entry-preview-empty" class="text-body-secondary mb-0">Markdown preview appears here as you type.</p>
+    </div>
+    {% comment %}
+    The live region: short, infrequent messages only (an error, or that a render
+    succeeded after one), never the preview body.
+    {% endcomment %}
+    <p id="entry-preview-status" class="visually-hidden" role="status"></p>
+  </div>
+  <script>
+    (function () {
+      var textarea = document.getElementById('id_body_markdown');
+      var preview = document.getElementById('entry-preview');
+      var status = document.getElementById('entry-preview-status');
+      var emptyHint = document.getElementById('entry-preview-empty');
+      if (!textarea || !preview || !status || !emptyHint) { return; }
+
+      // Scope the CSRF token to the form this textarea belongs to. A bare
+      // document.querySelector('[name=csrfmiddlewaretoken]') picks the navbar
+      // logout form's token first -- interchangeable today, but that is an
+      // accident of Django, not a guarantee.
+      var form = textarea.closest('form');
+      var tokenInput = form && form.querySelector('[name=csrfmiddlewaretoken]');
+      if (!tokenInput) { return; }
+
+      var endpoint = "{% url 'learning_logs:preview_markdown' %}";
+      var timer = null;
+      var seq = 0;
+      var inflight = null;
+      // Only speak on a transition, so a burst of successful renders does not
+      // re-announce "Preview updated." on every pause.
+      var state = 'empty';
+
+      function announce(next, message) {
+        if (next === state) { return; }
+        state = next;
+        status.textContent = next === 'error' ? message
+          : next === 'ok' ? 'Preview updated.'
+          : '';
+      }
+
+      function render() {
+        var id = ++seq;
+        var body = textarea.value;
+        if (!body.trim()) {
+          preview.replaceChildren(emptyHint);
+          announce('empty');
+          return;
+        }
+        // Cancel any in-flight render so a slower earlier response cannot land
+        // after a newer one and paint stale HTML.
+        if (inflight) { inflight.abort(); }
+        inflight = new AbortController();
+        fetch(endpoint, {
+          method: 'POST',
+          signal: inflight.signal,
+          headers: {
+            'X-CSRFToken': tokenInput.value,
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: new URLSearchParams({ 'body_markdown': body })
+        })
+          .then(function (response) {
+            return response.json().then(function (data) {
+              return { ok: response.ok, data: data };
+            });
+          })
+          .then(function (result) {
+            if (id !== seq) { return; }  // a newer request owns the pane
+            if (result.ok) {
+              // The server sanitized this HTML (Phase 13), which is what makes
+              // assigning it to innerHTML safe.
+              preview.innerHTML = result.data.html;
+              announce('ok');
+            } else {
+              var message = result.data.error || 'Preview unavailable.';
+              preview.textContent = message;
+              announce('error', message);
+            }
+          })
+          .catch(function (error) {
+            if (error && error.name === 'AbortError') { return; }
+            if (id !== seq) { return; }
+            preview.textContent = 'Preview unavailable.';
+            announce('error', 'Preview unavailable.');
+          });
+      }
+
+      // Live preview: render once on load (so an edited entry shows its body),
+      // then again as the author types, debounced so a burst of keystrokes is
+      // one request.
+      textarea.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(render, 400);
+      });
+      render();
+    })();
+  </script>
+{% endif %}

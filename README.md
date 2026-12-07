@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-754%20passing-brightgreen" alt="754 tests passing">
+  <img src="https://img.shields.io/badge/tests-798%20passing-brightgreen" alt="798 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -81,6 +81,8 @@ against them on every phase that touches the UI.
 * 🔐 User authentication (register, login, logout)
 * 📂 Topic management: create, view, rename, and delete
 * 📝 Entry management per topic: create, view, edit, and delete
+* ✍️ Markdown entry editor with a live, server-rendered preview (identical to the
+  stored render) and Pygments-highlighted code blocks, gated behind a feature flag
 * ⚙️ Database-driven configuration: typed settings resolved with precedence
   `user > space > global`, cached in Redis, editable in the admin with no deploy
 * 🔀 Database-driven workflows: each entity's lifecycle (states and transitions)
@@ -119,7 +121,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 14 &nbsp;·&nbsp; **Next:** Phase 15 (Markdown entry editor) &nbsp;·&nbsp; **Tests:** 754 passing
+**Completed:** Phase 15 &nbsp;·&nbsp; **Next:** Phase 16 (Attachments) &nbsp;·&nbsp; **Tests:** 798 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -139,7 +141,7 @@ that lands.
 | 12 | `AuditRecord`, append-only + wiring | ✅ Done |
 | 13 | Markdown render + sanitize pipeline (`render_markdown()`) | ✅ Done |
 | 14 | Entry schema migration (`text` → `body_markdown`, derived `body_html`) | ✅ Done |
-| 15 | Markdown entry editor UI + preview | ⬜ Next |
+| 15 | Markdown entry editor UI + preview | ✅ Done |
 | 16–24 | Attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 
 The full, dated audit of every phase (what changed, what was tested, what was
@@ -723,11 +725,10 @@ Use `python3` instead of `python`.
 
 ## 🔮 Roadmap
 
-Near-term work is the rest of the V1.1 "Knowledge core" release: the workflow
-engine, RBAC, then Markdown editing, attachments, version
-history, full-text search, internal links, and collections. Later releases add
-analytics and goals (V1.2), an AI layer (V1.3), and learning paths, retention,
-community, and platform features (V1.4 / V2.0).
+Near-term work is the rest of the V1.1 "Knowledge core" release: attachments,
+version history, full-text search, internal links, and collections. Later
+releases add analytics and goals (V1.2), an AI layer (V1.3), and learning paths,
+retention, community, and platform features (V1.4 / V2.0).
 
 Ideas beyond what the plan already schedules (for example):
 

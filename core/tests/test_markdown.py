@@ -212,6 +212,61 @@ def test_unknown_flavor_raises_from_the_pure_renderer():
         rendering.validate_flavor('not-a-flavor')
 
 
+# --- Rendering bounds (the cheap-DoS guard) ---------------------------------
+#
+# Python-Markdown's inline-emphasis pass is quadratic in the emphasis-marker
+# count, so an unbounded render of attacker-shaped Markdown pins a worker. These
+# pin the bound that core.rendering.render enforces for every caller -- the entry
+# save path and the Phase 15 preview endpoint included.
+
+
+def test_a_body_over_the_length_bound_is_rejected():
+    with pytest.raises(rendering.RenderInputTooLarge) as excinfo:
+        rendering.render('a' * (rendering.MAX_RENDER_CHARS + 1))
+    assert str(rendering.MAX_RENDER_CHARS) in str(excinfo.value)
+
+
+def test_exactly_at_the_length_bound_is_allowed():
+    # The bound is "exceeds", not "reaches": a body at the limit still renders.
+    at_limit = 'a' * rendering.MAX_RENDER_CHARS
+    assert rendering.render(at_limit) != ''
+
+
+def test_a_body_with_too_many_emphasis_markers_is_rejected():
+    markers = '*' * (rendering.MAX_EMPHASIS_MARKERS + 1)
+    # Well under the length bound: the marker cap is what stops this one.
+    assert len(markers) <= rendering.MAX_RENDER_CHARS
+    with pytest.raises(rendering.RenderInputTooLarge) as excinfo:
+        rendering.render(markers)
+    assert 'emphasis' in str(excinfo.value)
+
+
+def test_the_marker_bound_is_inclusive_of_the_limit():
+    assert rendering.check_renderable('*' * rendering.MAX_EMPHASIS_MARKERS) is not None
+    with pytest.raises(rendering.RenderInputTooLarge):
+        rendering.check_renderable('*' * (rendering.MAX_EMPHASIS_MARKERS + 1))
+
+
+def test_a_realistic_body_well_under_the_bounds_renders():
+    body = ('word *em* ' * 200).strip()
+    assert len(body) < rendering.MAX_RENDER_CHARS
+    assert body.count('*') <= rendering.MAX_EMPHASIS_MARKERS
+    assert '<em>em</em>' in rendering.render(body)
+
+
+def test_the_read_path_enforces_the_same_bound():
+    # The bound lives in core.rendering.render, so core.config.render_markdown
+    # (what Entry.save calls) inherits it rather than each caller remembering.
+    with pytest.raises(rendering.RenderInputTooLarge):
+        render_markdown('*' * (rendering.MAX_EMPHASIS_MARKERS + 1))
+
+
+def test_check_renderable_coerces_like_render():
+    assert rendering.check_renderable(None) == ''
+    assert rendering.check_renderable(7) == '7'
+    assert rendering.check_renderable('ok') == 'ok'
+
+
 # --- The read path resolves the Setting (proves P0) -------------------------
 
 

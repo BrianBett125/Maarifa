@@ -8,6 +8,7 @@
   <form action="{% url 'learning_logs:new_entry' topic.id %}" method='post'>
     {% csrf_token %}
     {{ form.as_div }}
+    {% include 'learning_logs/_markdown_editor.html' %}
     <button name='submit'>Add entry</button>
   </form>
 

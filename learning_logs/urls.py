@@ -22,5 +22,7 @@ urlpatterns = [
         path('edit_entry/<int:entry_id>/', views.edit_entry, name='edit_entry'),
         # page for deleting an entry
         path('delete_entry/<int:entry_id>/', views.delete_entry, name='delete_entry'),
+        # endpoint that renders Markdown to sanitized HTML for the editor preview
+        path('preview/', views.preview_markdown, name='preview_markdown'),
 ]
 
