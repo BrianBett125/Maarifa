@@ -184,6 +184,27 @@ def test_register_is_public(client):
     assert client.get(reverse('accounts:register')).status_code == 200
 
 
+def test_an_authenticated_user_is_redirected_away_from_register(client, user):
+    # A signed-in user has no use for the registration form. Without this guard
+    # the navbar shows "Hello, <user>. Log out" while the page body is the
+    # register form -- a contradictory auth state. The view must send them home.
+    client.force_login(user)
+    response = client.get(reverse('accounts:register'))
+    assert response.status_code == 302
+    assert response['Location'] == reverse(settings.LOGIN_REDIRECT_URL)
+    assert 'Register' not in response.content.decode()
+
+
+def test_an_authenticated_user_is_redirected_away_from_login(client, user):
+    # Same invariant for the login page: Django's LoginView defaults to leaving
+    # an authenticated user on the form; accounts.urls overrides it with
+    # redirect_authenticated_user=True.
+    client.force_login(user)
+    response = client.get(reverse('accounts:login'))
+    assert response.status_code == 302
+    assert response['Location'] == reverse(settings.LOGIN_REDIRECT_URL)
+
+
 def test_register_creates_a_user_logs_in_and_redirects(client, db):
     response = client.post(
         reverse('accounts:register'),

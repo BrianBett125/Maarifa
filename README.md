@@ -408,7 +408,8 @@ python manage.py migrate
 
 Never run `makemigrations` on a server; commit the generated files instead. On
 Scalingo, `bin/post_deploy.sh` runs `migrate` automatically after each deploy.
-On Vercel, migrations are applied manually against Neon (see
+On Vercel, `vercel.json`'s `buildCommand` runs `migrate` (and `collectstatic`) on
+every deploy, so the Neon schema stays in step with the code (see
 [Deployment (Vercel)](#-deployment-vercel)).
 
 ### Background worker and scheduler
@@ -616,10 +617,14 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    `VERCEL_PROJECT_PRODUCTION_URL`. Set `DJANGO_CSRF_TRUSTED_ORIGINS` only if you
    attach a custom domain.
 
-5. Vercel does not run migrations for you. Treat this as a release gate:
-   apply and verify migrations against Neon **before** deploying code that
-   depends on them. Pull the environment locally and use Neon's direct,
-   non-pooled URL (`DATABASE_URL_UNPOOLED`) for schema changes:
+5. Migrations run automatically during the Vercel build: `vercel.json`'s
+   `buildCommand` runs `python manage.py migrate --noinput` (plus `collectstatic`),
+   so the Neon schema can never drift behind the deployed code. A build that
+   cannot reach the database fails the deploy rather than shipping broken code.
+
+   For a pre-deploy verification gate (or to apply a migration that must not run
+   through Neon's pooled connection), pull the environment locally and use the
+   direct, non-pooled URL (`DATABASE_URL_UNPOOLED`) for schema changes:
 
    ```
    vercel env pull .env.local

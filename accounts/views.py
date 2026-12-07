@@ -3,7 +3,17 @@ from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 
 def register(request):
-    """Register a new user."""
+    """Register a new user.
+
+    An already-authenticated user has no use for the registration form. The
+    navbar correctly shows the signed-in state (``user.is_authenticated`` in
+    ``base.html``), but without this guard a logged-in user who follows a stale
+    "Register" link -- or revisits ``/accounts/register/`` -- would see the
+    form with no way to know they are already signed in. Redirecting them to
+    the post-login landing keeps the auth state consistent across the UI.
+    """
+    if request.user.is_authenticated:
+        return redirect('learning_logs:index')
     if request.method != 'POST':
         # Display blank registration form.
         form = UserCreationForm()
