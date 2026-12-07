@@ -13,7 +13,9 @@ handling for settings, flag evaluation for feature flags, and (Phase 9b)
 database, never ``is_staff``, and ``core.config.has`` resolves them. Phase 11
 adds ``NotificationTemplate`` (message wording as rows, resolved by
 ``core.config.render_notification``) and ``ScheduleConfig`` (job cadence as
-rows, read by the Celery-beat loader in ``core.beat``).
+rows, read by the Celery-beat loader in ``core.beat``). Phase 12 adds
+``AuditRecord``: the append-only trace every config, admin, and auth write
+lands in, written through ``core.audit``.
 """
 
 from django.contrib.auth.models import Group, User
@@ -1057,3 +1059,114 @@ class ScheduleConfig(models.Model):
         result = super().delete(*args, **kwargs)
         audit.emit('scheduleconfig.delete', name=name)
         return result
+
+
+class AuditRecordImmutable(Exception):
+    """Raised when any code path tries to change or remove an audit row.
+
+    The audit trail is append-only: a record that can be edited or deleted is
+    not evidence. ``AuditRecord`` blocks every write path -- the instance's
+    ``save``/``delete`` and the queryset's ``update``/``delete`` -- so a future
+    edit that forgets the rule fails loudly rather than silently rewriting
+    history.
+    """
+
+
+class AuditRecordQuerySet(models.QuerySet):
+    """A queryset that refuses the two bulk write paths.
+
+    ``QuerySet.update`` and ``QuerySet.delete`` go around ``Model.save`` and
+    ``Model.delete``, so blocking only the instance methods would leave a
+    one-line bulk edit as an escape hatch. Both raise instead.
+    """
+
+    def update(self, **kwargs):
+        raise AuditRecordImmutable(
+            'AuditRecord rows are append-only; bulk update is forbidden.'
+        )
+
+    def delete(self):
+        raise AuditRecordImmutable(
+            'AuditRecord rows are append-only; bulk delete is forbidden.'
+        )
+
+
+class AuditRecord(models.Model):
+    """One immutable audit event (plan §1.4, Phase 12).
+
+    Every configuration write, every rejected config read, and every login or
+    logout leaves exactly one row here. The row is written through
+    ``core.audit`` -- never constructed directly by feature code -- so the
+    actor and request id come from the request context automatically.
+
+    ``before``/``after`` hold the event's JSON fields: a write lands in
+    ``after`` and a delete in ``before``. A secret's plaintext is never in
+    either; the models redact a secret row to ``is_secret`` before emitting.
+    ``actor`` is ``SET_NULL`` on user deletion rather than ``CASCADE`` so
+    removing a user does not erase the record of what they did.
+    """
+
+    actor = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='audit_records',
+        help_text='The authenticated user who acted, when there was one.',
+    )
+    action = models.CharField(
+        max_length=100,
+        db_index=True,
+        help_text="The operation, for example 'setting.write' or 'auth.login'.",
+    )
+    target = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text='The object acted on, named by its key, name, or codename.',
+    )
+    before = models.JSONField(
+        null=True,
+        blank=True,
+        help_text='The event fields before a delete; null for a write.',
+    )
+    after = models.JSONField(
+        null=True,
+        blank=True,
+        help_text='The event fields after a write; null for a delete.',
+    )
+    request_id = models.CharField(
+        max_length=64,
+        blank=True,
+        db_index=True,
+        help_text='Correlates every row written by one request.',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = AuditRecordQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(
+                fields=['action', 'created_at'], name='auditrecord_action_time_idx'
+            )
+        ]
+
+    def __str__(self):
+        who = self.actor.get_username() if self.actor_id else 'system'
+        return f'{self.action} {self.target} by {who}'.strip()
+
+    def save(self, *args, **kwargs):
+        # A row that already exists must never be rewritten. ``_state.adding``
+        # is True only for a row that has not been stored, so an update -- from
+        # the admin, a fixture, or a stray ``obj.save()`` -- is rejected.
+        if not self._state.adding:
+            raise AuditRecordImmutable(
+                'AuditRecord rows are append-only; an existing row cannot be saved.'
+            )
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AuditRecordImmutable(
+            'AuditRecord rows are append-only; a row cannot be deleted.'
+        )

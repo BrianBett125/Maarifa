@@ -1138,6 +1138,95 @@ full suite `pytest` -> **686 passed** (92 gate tests this phase: 49 + 42 + 1).
 
 ---
 
+## 20. Phase 12 — `AuditRecord` (append-only) and audit wiring (2026-12-07)
+
+Goal (plan Phase 12, §1.4): every configuration write is recorded. `core.audit`
+gains a real sink -- an append-only `AuditRecord` row per event -- and every
+existing `save` / `delete` / rejected-read path plus login and logout now lands
+in that table, each row carrying the actor and the request id that caused it.
+The table is immutable by contract: no application code path can update or
+delete a row.
+
+**Added.** `core/middleware.py` (new): `RequestIDMiddleware`, which reads an
+inbound `X-Request-ID` (else mints one), stashes it on the request, binds the
+request id and the request into `core.audit`'s context vars for the duration of
+the call, and echoes the id on the response. `core/signals.py` (new):
+`user_logged_in` / `user_logged_out` receivers that call `audit.record`. Both are
+connected from `core.apps.CoreConfig.ready()` (`from . import signals`).
+`core/models.py` gains `AuditRecord`, `AuditRecordQuerySet`, and
+`AuditRecordImmutable`. `core/audit.py` is rewritten from a log-only hook to a
+persisting sink. `ll_project/settings.py` inserts
+`core.middleware.RequestIDMiddleware` just after `AuthenticationMiddleware`.
+`core/admin.py` gains a read-only `AuditRecordAdmin`. Migration
+`core/migrations/0012_auditrecord.py` (schema). Tests:
+`core/tests/test_audit.py` (new, 14 tests).
+
+**The model.** `AuditRecord` is `actor` (FK `User`, `SET_NULL` -- deleting a user
+must not erase the record of what that user did, unlike the `CASCADE` the other
+FKs use), `action` (indexed), `target`, `before` / `after` (`JSONField`, one
+populated per event: a write records `after`, a delete records `before`),
+`request_id` (indexed), and `created_at` (indexed, `auto_now_add`). `Meta`
+orders newest-first and indexes `(action, created_at)`.
+
+**Append-only, enforced three ways.** `AuditRecord.save` raises
+`AuditRecordImmutable` when `self._state.adding` is False, so an existing row
+cannot be re-saved; `AuditRecord.delete` raises unconditionally; and
+`AuditRecordQuerySet` overrides `update` and `delete` so the bulk paths
+(`AuditRecord.objects.filter(...).update(...)` / `.delete()`) raise too. The
+three cover the only ways Django offers to mutate a row, so a test that asserts
+each raises is the proof the table is write-once. The production backstop is a
+DB-level `INSERT`-only grant on the table (documented in `core/README.md`), the
+plan's "insert-only DB grant".
+
+**The sink.** `audit.emit(action, **fields)` routes to a hook if one is set --
+the existing test suites set a list-collecting hook and so never touch the table
+-- otherwise to `record_event`, which builds the row. `record_event` splits the
+fields: a `.delete` action files the payload as `before` (the row being removed),
+everything else as `after` (the row as written). `_json_safe` coerces the factual
+payload so a value that is not JSON-native cannot make the audit write itself
+fail. `audit.record(actor=, action=, target=, before=, after=, request_id=)`
+fills the actor and request id from the context vars when the caller does not
+pass them, so a model `save()` -- which receives no request -- still records who
+and which request caused it.
+
+**Redaction.** `is_secret` Setting rows never expose their plaintext to the audit
+table: the payload records `value` as the redaction marker and `is_secret: True`,
+so a secret change is still visible as an event without the secret itself in the
+log. The gate test asserts the plaintext does not appear anywhere in `before` or
+`after`.
+
+**The context vars.** `bind_request(request_id, request)` returns the set tokens
+and `unbind_request(tokens)` resets them, and the middleware does the bind/unbind
+in a `try/finally` so the context is unbound even when the view raises -- a
+leaked binding would mis-attribute the next request's writes. `current_actor()`
+resolves `request.user` lazily and treats an anonymous user as no actor, so an
+unauthenticated request records `actor=None` rather than erroring.
+
+**The request id.** Inbound `X-Request-ID` is sanitised (`_clean`: strip
+XML-invalid control characters, truncate to 64) before it is stored and echoed,
+so a hostile header cannot inject a newline into the response or overrun the
+column; a request without the header gets a fresh 32-char `uuid4().hex`.
+
+**Auth wiring.** Login and logout are configuration-adjacent events the plan
+names explicitly, so the two auth signals write `auth.login` / `auth.logout`
+rows with the user as actor and the username as target.
+
+**The admin.** `AuditRecordAdmin` is read-only: `has_add_permission`,
+`has_change_permission`, and `has_delete_permission` all return `False`, so the
+operator can inspect history but not edit or erase it through the UI.
+
+**Verification.** `ruff check .` clean; `makemigrations --check --dry-run` clean;
+`manage.py check` no issues; `pytest core/tests/test_audit.py` -> **14 passed**
+(write records exactly one row; delete records `before`; a rejected config read
+is recorded; an existing row cannot be saved; a row cannot be deleted; bulk
+update refused; bulk delete refused; secret plaintext never in `before`/`after`;
+middleware echoes the inbound header and stores `request_id` + actor; a fresh
+32-char id when none sent; context unbound after the response; header sanitised;
+login and logout each leave a row; the admin is read-only); full suite `pytest`
+-> **700 passed** (14 gate tests this phase).
+
+---
+
 ## How to run the reference
 
 ```bash

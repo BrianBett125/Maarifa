@@ -41,6 +41,12 @@ db.sqlite3-journal
 /staticfiles/
 /media/
 
+# --- Celery ---
+# `celery beat` writes its schedule state next to the working directory. It is
+# local runtime state, not source, and it contains binary WAL segments.
+celerybeat-schedule
+celerybeat-schedule-*
+
 # --- Test / tool caches ---
 .pytest_cache/
 .coverage

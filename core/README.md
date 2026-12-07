@@ -18,6 +18,7 @@ migration history. Models arrive in the phases that own them:
 | 9b | Workflow engine (`workflow_for`), guard evaluator, entity FKs |
 | 10 | `Permission` / `Role` / `RoleAssignment`, `has()` / `policy_for()` |
 | 11 | `NotificationTemplate` / `ScheduleConfig`, `render_notification()`, beat loader |
+| 12 | `AuditRecord` (append-only), `core.audit` persistence, `RequestIDMiddleware`, login/logout wiring |
 
 Runtime access to configuration goes through one read path so every caller sees
 the same precedence, caching, and validation:
@@ -86,13 +87,36 @@ that raises only when beat starts is prevented at the source. Both models seed
 their later-release rows inactive (`0011_seed_notifications_schedules`), the same
 shape Phase 8 uses for flags.
 
+Every one of those writes leaves an immutable trace (Phase 12). `AuditRecord` is
+an append-only table: its `save` on an existing row raises `AuditRecordImmutable`,
+its `delete` raises, and the manager's `update`/`delete` raise as well, so no
+application code path can rewrite or remove a row (the admin is registered
+read-only). `core.audit.emit` is the sink every model already calls; with no
+override registered it persists one row, mapping a write's fields to `after` and
+a delete's to `before`, and naming the target from the event's `key`/`name`/
+`codename`. A secret's plaintext never reaches the row: `Setting` redacts a
+secret to `is_secret` before it emits, and a gate test pins that. `RequestIDMiddleware`
+gives each request a correlation id -- honouring an inbound `X-Request-ID` -- and
+binds it plus the request to the audit context, so a write made while handling a
+request records `actor` and `request_id` with no per-view wiring; login and
+logout are wired the same way from Django's `user_logged_in`/`user_logged_out`
+signals. Outside a request the request id is empty and the actor is `None`.
+
+A production database can harden this further by granting the application role
+`INSERT` (and `SELECT`) only on `core_auditrecord`, so even a future migration
+that forgets the rule cannot rewrite history. That grant is environment-specific
+and is not part of the migration; the code-level guards above are the part the
+test suite asserts.
+
 ## Layout
 
-- `apps.py` — `CoreConfig`, the app configuration.
+- `apps.py` — `CoreConfig`, the app configuration; `ready()` connects the
+  login/logout audit receivers.
 - `models.py` — `Setting`, `FeatureFlag`, the `WorkflowDefinition` /
   `WorkflowState` / `WorkflowTransition` workflow models, the `Permission` /
-  `Role` / `RoleAssignment` authorization models, and the `NotificationTemplate`
-  / `ScheduleConfig` message-and-cadence models.
+  `Role` / `RoleAssignment` authorization models, the `NotificationTemplate`
+  / `ScheduleConfig` message-and-cadence models, and the append-only
+  `AuditRecord`.
 - `values.py` — value typing, coercion, and key/cache-key rules; no ORM, so the
   write path (`models`) and the read path (`config`) share one definition.
 - `flags.py` — feature-flag rollout validation, deterministic per-user
@@ -119,11 +143,18 @@ shape Phase 8 uses for flags.
   `transition`), the authorization read path (`has`, `has_role`, `policy_for`),
   and the notification read path (`notification_template`,
   `render_notification`).
-- `audit.py` — the config audit sink Phase 12 wires to `AuditRecord`.
+- `audit.py` — the audit sink: the persisting `emit` sink, the `record` helper,
+  the request-scoped context (request id and actor), and `set_audit_hook` for a
+  test or a later phase to swap the sink.
+- `middleware.py` — `RequestIDMiddleware`, which correlates a request, binds it
+  to `core.audit`, and echoes `X-Request-ID`.
+- `signals.py` — the `user_logged_in` / `user_logged_out` receivers that audit
+  login and logout.
 - `admin.py` — the `Setting`, `FeatureFlag`, workflow, RBAC, notification-template,
-  and schedule admins with write-time validation.
+  and schedule admins with write-time validation, plus the read-only
+  `AuditRecord` admin.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
 - `migrations/` — schema; `0001_initial.py` is an empty anchor, then the
-  `Setting`, `FeatureFlag`, workflow, RBAC, notification-template, and
-  schedule-config tables and their seed data.
+  `Setting`, `FeatureFlag`, workflow, RBAC, notification-template,
+  schedule-config, and audit-record tables and their seed data.
 - `tests/` — gate tests.
