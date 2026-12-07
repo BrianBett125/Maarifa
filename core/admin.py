@@ -4,7 +4,9 @@ Phase 7a registers ``Setting`` with a form that validates a value against its
 ``value_type`` before the row is saved, so a bad value is rejected at write time
 with a clear error instead of landing in the database and failing later at read.
 Phase 8 adds ``FeatureFlag``, Phase 9a the workflow models, and Phase 10 the RBAC
-models (``Permission``/``Role``/``RoleAssignment``).
+models (``Permission``/``Role``/``RoleAssignment``). Phase 11 adds
+``NotificationTemplate`` and ``ScheduleConfig``; Phase 12 adds ``AuditRecord``,
+registered read-only because the trail is append-only.
 
 Secret rows are handled here so the plaintext never round-trips through the
 browser: the field is rendered as a password input, the stored token is never
@@ -19,6 +21,7 @@ from django.db.models import Count
 
 from .crypto import encrypt
 from .models import (
+    AuditRecord,
     FeatureFlag,
     NotificationTemplate,
     Permission,
@@ -501,3 +504,38 @@ class WorkflowTransitionAdmin(admin.ModelAdmin):
         if request.user.is_authenticated:
             obj.updated_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(AuditRecord)
+class AuditRecordAdmin(admin.ModelAdmin):
+    """A read-only window onto the audit trail (Phase 12).
+
+    The table is append-only, so the admin offers no add, change, or delete:
+    ``has_*_permission`` returns ``False`` for all three, so the buttons and the
+    bulk ``delete_selected`` action never render and a hand-crafted request is
+    rejected too.
+    """
+
+    list_display = ('created_at', 'action', 'target', 'actor', 'request_id')
+    list_filter = ('action',)
+    search_fields = ('action', 'target', 'request_id')
+    list_select_related = ('actor',)
+    date_hierarchy = 'created_at'
+    readonly_fields = (
+        'created_at',
+        'actor',
+        'action',
+        'target',
+        'before',
+        'after',
+        'request_id',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
