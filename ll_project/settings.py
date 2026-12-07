@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'core',
     'learning_logs',
     'accounts',
+    'theme',
 
     # third party apps.
     'django_bootstrap5',
