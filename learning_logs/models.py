@@ -1,3 +1,6 @@
+import os
+from uuid import uuid4
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -92,5 +95,57 @@ class Entry(models.Model):
     def __str__(self):
         """Return a simple string representing the entry."""
         return f"{self.body_markdown[:50]}..."
+
+
+def attachment_upload_to(instance, filename):
+    """Where an attachment's bytes are stored (Phase 16).
+
+    The stored name is a UUID plus the original extension, never the user's
+    filename: an uploaded name can carry path separators or ``..`` and must never
+    reach the storage backend as a path. The human-readable name is kept
+    separately in ``original_name`` and used only in the download's
+    ``Content-Disposition``. Nesting under the entry id keeps one entry's files
+    together and makes an orphaned directory obvious.
+    """
+    extension = os.path.splitext(filename)[1].lower()
+    return f'attachments/{instance.entry_id}/{uuid4().hex}{extension}'
+
+
+class Attachment(models.Model):
+    """A file attached to an entry (plan §1.4, Phase 16).
+
+    The bytes live on the configured object storage (Phase 4: the filesystem
+    locally, an S3-compatible bucket when configured); this row holds the
+    metadata that makes them a first-class part of an entry. An attachment is
+    reachable only through its entry, which is owned by one user, so ownership
+    is enforced the same way as everywhere else: the views scope every lookup
+    through ``entry__topic__owner``.
+
+    ``content_type`` and ``size`` are the values the upload policy judged, stored
+    so a later read (a listing, a download's ``Content-Type``) does not have to
+    re-stat the file. ``checksum`` is the SHA-256 of the bytes, recorded at
+    upload time; Phase 17's scanner confirms it off the request path.
+    """
+
+    entry = models.ForeignKey(
+        Entry, on_delete=models.CASCADE, related_name='attachments'
+    )
+    file = models.FileField(upload_to=attachment_upload_to)
+    # The name the user uploaded under, shown in a listing and offered on
+    # download. Never the stored name (see ``attachment_upload_to``).
+    original_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=255)
+    size = models.PositiveBigIntegerField(help_text='Size in bytes.')
+    checksum = models.CharField(
+        max_length=64, blank=True, help_text='SHA-256 hex digest of the file bytes.'
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['uploaded_at', 'id']
+
+    def __str__(self):
+        """Return the name the file was uploaded under."""
+        return self.original_name
 
 # Create your models here.
