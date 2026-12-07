@@ -1227,6 +1227,95 @@ login and logout each leave a row; the admin is read-only); full suite `pytest`
 
 ---
 
+## 21. Phase 13 — Markdown pipeline (render + sanitize) (2026-12-07)
+
+Goal (plan Phase 13, §1.4, decision 2): entry bodies render as sanitized HTML from
+Markdown, server-side, with the library choice recorded. Decision 2 recommends
+server-rendered Markdown (`markdown` + `nh3`/`bleach`) over a JS editor (P4:
+simplest, testable, matches the no-JS-framework posture). This phase builds the
+pipeline and its `Setting`; Phase 14 stores entries as Markdown, Phase 15 builds
+the editor UI.
+
+**Added.** `core/rendering.py` (new): the pure pipeline -- `MarkdownFlavor`
+(`commonmark` / `gfm`), `DEFAULT_FLAVOR`, `validate_flavor`, `sanitize_html`, and
+`render`. `core/config.py` adds `MARKDOWN_FLAVOR_KEY`, `markdown_flavor()`, and
+`render_markdown()` (the read path). `core/migrations/0013_seed_editor_markdown_flavor.py`
+(seed `editor.markdown_flavor` = `gfm`). `requirements.txt` adds `Markdown==3.11.4`,
+`nh3==0.3.8`, `Pygments==2.21.0`. Tests: `core/tests/test_markdown.py` (new, 28
+gate tests) and `evals/markdown/` (new): the corpus golden set (13 input/golden
+pairs + 2 structural checks) with `regenerate_golden.py`.
+
+**The library.** `markdown` (Python-Markdown) parses; `nh3` (Rust `ammonia`)
+sanitizes. Pygments is Markdown's `codehilite` backend, so fenced code is
+highlighted server-side with no client JS. Verified first-hand by a throwaway
+probe before writing the module, not assumed from docs: Python-Markdown passes
+raw HTML through verbatim (`<script>` in the source reaches the output unchanged),
+so **the sanitizer is not optional** -- rendering user Markdown without it is a
+stored-XSS hole. `nh3.clean` with a fixed `tags` allowlist drops the tag and, with
+`clean_content_tags={'script', 'style'}`, the subtree too (so `alert(1)` does not
+leak out as text), strips `javascript:`/`data:` URLs, and adds
+`rel="noopener noreferrer"` to a surviving link.
+
+**`core/rendering.py` (pure).** `MarkdownFlavor` is a `TextChoices`: `commonmark`
+(no extensions) and `gfm` (`extra`, `sane_lists`, `nl2br`, `codehilite`). A flavor
+is a fixed enum, not a free-form extension list -- a caller that could name
+arbitrary extensions could reach Python-Markdown's config, and adding a flavor is
+a code change while selecting one is a `Setting` edit. `render(text, flavor)` parses
+then calls `sanitize_html`; `None` and `''` render to `''`; a non-string is coerced
+with `str`; an unknown flavor raises `ValueError` so a bad explicit write fails
+loudly. The module is deterministic and ORM-free -- the same `(text, flavor)`
+always yields the same bytes -- so the storage write path (Phase 14), the data
+migration that backfills `body_html`, and the tests share one renderer, and the
+data migration can call it without importing a model.
+
+**The allowlist.** `_ALLOWED_TAGS` covers every tag the renderer emits plus common
+text formatting. Images are deliberately absent: a Markdown `![]()` is attachment
+territory (Phase 16) and an arbitrary `<img>` is a tracking-pixel and
+mixed-content vector. `id` and `name` are never allowed (DOM-clobbering vectors),
+so an `attr_list` that sets one has it stripped. `class` is allowed only on the
+tags the renderer and Pygments emit, so a highlighted block keeps
+`class="highlight"` and its token spans while arbitrary classes are dropped.
+`url_relative='pass_through'` (nh3's spelling -- `pass-through` raises) keeps a
+relative link without anchoring it.
+
+**The read path.** `config.markdown_flavor()` reads the `editor.markdown_flavor`
+`Setting`; a value that is not a known flavor is a misconfiguration, so it is
+audited (`setting.read.invalid`) and the default is returned -- a render path must
+not 500 the page a user is reading over a bad flavor name. `config.render_markdown(
+text, flavor=None)` resolves the flavor (the `Setting` unless the caller passes
+one, which the Phase 14 data migration does explicitly) and delegates to the pure
+`render`. Flipping the `Setting` row changes the rendered output with no deploy,
+which is the P0 proof.
+
+**The corpus eval.** `evals/markdown/` freezes a golden set: each `corpus/*.md` is
+rendered with GFM and compared byte-for-byte to `golden/*.html`, so any change to
+the parser, the flavor's extensions, or the allowlist shows up as a reviewable
+diff rather than passing silently. The gate tests assert the invariants (XSS inert,
+deterministic); the eval asserts the exact bytes (the lane that answers "did the
+output move?"). `regenerate_golden.py` rebuilds the set after a deliberate change.
+A new `eval` marker (registered in `pytest.ini` for `--strict-markers`) separates
+the lane: `pytest -m eval`.
+
+**The seed.** Migration `0013` seeds `editor.markdown_flavor` = `'gfm'` at global
+scope with `update_or_create` and a `RunPython` reverse, the same shape as the
+Phase 7b/8/11 seeds, so a fresh database and an empty row behave identically.
+
+**Verification.** `ruff check .` clean; `makemigrations --check --dry-run` clean;
+`pytest core/tests/test_markdown.py` -> **28 passed** (10 parametrized XSS
+payloads inert; script content dropped not unwrapped; `javascript:` URL stripped
+with the link text kept; a safe link keeps its href and gains `rel`; the raw-HTML
+passthrough premise; determinism twice and across calls; emphasis/code conversion;
+empty/`None` -> `''`; non-string coerced; GFM renders a table while commonmark
+leaves it as text; GFM highlights a fence while commonmark leaves a plain code
+block; an unknown flavor raises from the pure renderer; the default when no row;
+changing the `Setting` changes the output; an unknown flavor falls back and is
+audited; an explicit flavor overrides the `Setting`); `pytest evals/markdown -m
+eval` -> **15 passed** (13 golden cases + a non-empty-corpus guard + a
+no-orphan-golden guard); full suite `pytest` -> **743 passed** (28 gate + 15 eval
+this phase).
+
+---
+
 ## How to run the reference
 
 ```bash

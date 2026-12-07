@@ -119,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 11 &nbsp;·&nbsp; **Next:** Phase 12 (AuditRecord, append-only + wiring) &nbsp;·&nbsp; **Tests:** 686 passing
+**Completed:** Phase 13 &nbsp;·&nbsp; **Next:** Phase 14 (Entry schema migration) &nbsp;·&nbsp; **Tests:** 743 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -136,8 +136,10 @@ that lands.
 | 9b | Workflow engine (`workflow_for`), guards, entity FKs | ✅ Done |
 | 10 | RBAC models and `has()` | ✅ Done |
 | 11 | `NotificationTemplate` and `ScheduleConfig` | ✅ Done |
-| 12 | `AuditRecord`, append-only + wiring | ⬜ Next |
-| 13–24 | Markdown, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
+| 12 | `AuditRecord`, append-only + wiring | ✅ Done |
+| 13 | Markdown render + sanitize pipeline (`render_markdown()`) | ✅ Done |
+| 14 | Entry schema migration (`text` → `body_markdown`) | ⬜ Next |
+| 15–24 | Entry editor UI, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 
 The full, dated audit of every phase (what changed, what was tested, what was
 deferred) lives in [reference-inventory.md](reference-inventory.md).
@@ -223,19 +225,27 @@ Maarifa/ (repository checkout directory)
 ├── core/                      # database-driven configuration engine
 │   ├── README.md              # the engine's own guide
 │   ├── apps.py
-│   ├── models.py              # Setting, FeatureFlag, workflow models (RBAC lands later)
+│   ├── models.py              # config, workflow, RBAC, notification, schedule, audit models
 │   ├── values.py              # value typing, coercion, key and cache-key rules
 │   ├── flags.py               # feature-flag validation, bucketing, evaluation
 │   ├── workflows.py           # workflow entity choices and guard validation
+│   ├── rbac.py                # authorization choices and pure scope logic
+│   ├── notifications.py       # template grammar, validation, and rendering
+│   ├── schedules.py           # crontab fields, validation, expression formatting
+│   ├── rendering.py           # Markdown -> sanitized HTML pipeline (Phase 13)
 │   ├── crypto.py              # Fernet encryption for `is_secret` rows
-│   ├── config.py              # typed, scoped, cached accessor
-│   ├── audit.py               # config audit sink (wired in Phase 12)
-│   ├── admin.py               # the Setting, FeatureFlag, and workflow admins
+│   ├── config.py              # typed, scoped, cached accessor + every read path
+│   ├── audit.py               # append-only audit sink (wired in Phase 12)
+│   ├── middleware.py          # request-id correlation, bound to the audit context
+│   ├── signals.py             # login/logout audit receivers
+│   ├── admin.py               # the Setting, FeatureFlag, workflow, RBAC, and audit admins
 │   ├── urls.py
-│   ├── migrations/            # 0001 anchor through 0007 (models and seeds)
-│   └── tests/
+│   ├── migrations/            # 0001 anchor through 0013 (models and seeds)
+│   └── tests/                 # gate tests
 ├── reference/
 │   └── screenshots/           # visual baseline + capture-manifest.json
+├── evals/                     # eval lane (corpus golden sets); `pytest -m eval`
+│   └── markdown/              # Markdown golden set: corpus/*.md -> golden/*.html
 └── tests/                     # project-level configuration tests
     ├── test_production_settings.py
     ├── test_database_config.py

@@ -39,13 +39,18 @@ Phase 11 adds ``notification_template`` and ``render_notification``: the read pa
 that resolves a ``NotificationTemplate`` row (cached, cleared by every template
 write) and renders it against a context, so editing the wording changes the next
 message with no deploy. An inactive template is treated as unconfigured.
+
+Phase 13 adds ``render_markdown``: the read path that renders a Markdown body to
+sanitized HTML with the flavor the ``editor.markdown_flavor`` ``Setting`` names,
+so an operator switches between the baseline and GitHub-flavored pipelines with
+no deploy. The pure renderer lives in ``core.rendering``.
 """
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.cache import cache
 from django.db.models import Q
 
-from . import flags, notifications, rbac, workflows
+from . import flags, notifications, rbac, rendering, workflows
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
 from .models import (
@@ -743,3 +748,53 @@ def render_notification(key, context=None):
         body=row['body'],
         context=context or {},
     )
+
+
+# ---------------------------------------------------------------------------
+# Markdown rendering (Phase 13)
+# ---------------------------------------------------------------------------
+
+# The Setting that selects the Markdown flavor. Named here so the read path and
+# the seed migration cannot disagree about the key.
+MARKDOWN_FLAVOR_KEY = 'editor.markdown_flavor'
+
+
+def markdown_flavor():
+    """The configured Markdown flavor, or the default when none is set.
+
+    Reads the ``editor.markdown_flavor`` ``Setting`` through the same accessor as
+    every other value. An unset row yields the built-in default; a value that is
+    not a known flavor is a misconfiguration, so it is audited and the default is
+    used -- a render path must not 500 the page a user is reading over a bad
+    flavor name.
+    """
+    configured = settings.get(
+        MARKDOWN_FLAVOR_KEY, default=rendering.DEFAULT_FLAVOR.value
+    )
+    try:
+        return rendering.validate_flavor(configured)
+    except ValueError as exc:
+        audit_emit(
+            'setting.read.invalid',
+            key=MARKDOWN_FLAVOR_KEY,
+            scope=str(ScopeType.GLOBAL),
+            error=str(exc),
+        )
+        return rendering.DEFAULT_FLAVOR.value
+
+
+def render_markdown(text, flavor=None):
+    """Render Markdown ``text`` to sanitized HTML (plan §1.4, Phase 13).
+
+    The read-path entry point for turning a Markdown body into display HTML, the
+    counterpart to ``render_notification``. With no ``flavor`` it uses the
+    ``editor.markdown_flavor`` ``Setting`` (see :func:`markdown_flavor`), so an
+    operator selects the pipeline with no deploy. A caller may pass an explicit
+    ``MarkdownFlavor`` or its value to override the Setting -- the data migration
+    that backfills ``body_html`` does exactly this.
+
+    The parsing and sanitizing happen in the pure ``core.rendering.render``; this
+    function only resolves the configuration.
+    """
+    resolved = flavor if flavor is not None else markdown_flavor()
+    return rendering.render(text, resolved)
