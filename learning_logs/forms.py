@@ -14,7 +14,14 @@ class TopicForm(forms.ModelForm):
 class EntryForm(forms.ModelForm):
     class Meta:
         model = Entry
-        fields = ['text']
-        labels = {'text': ''}
-        widgets = {'text': forms.Textarea(attrs={'cols':80, 'aria-label': 'Entry text'})}
+        # ``body_markdown`` is the authoring field: the raw Markdown the author
+        # types. ``body_html`` is derived by ``Entry.save`` and is never edited
+        # directly, so it is not a form field.
+        fields = ['body_markdown']
+        labels = {'body_markdown': ''}
+        widgets = {
+            'body_markdown': forms.Textarea(
+                attrs={'cols': 80, 'aria-label': 'Entry text'}
+            )
+        }
 

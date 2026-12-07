@@ -87,16 +87,16 @@ def test_new_entry_post_creates_an_entry_in_the_topic(client, user, topic):
     client.force_login(user)
     response = client.post(
         reverse('learning_logs:new_entry', args=[topic.id]),
-        {'text': 'Learned about en passant.'},
+        {'body_markdown': 'Learned about en passant.'},
     )
     assert response.status_code == 302
     assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
-    assert Entry.objects.get(text='Learned about en passant.').topic == topic
+    assert Entry.objects.get(body_markdown='Learned about en passant.').topic == topic
 
 
 def test_new_entry_requires_text(client, user, topic):
     client.force_login(user)
-    response = client.post(reverse('learning_logs:new_entry', args=[topic.id]), {'text': ''})
+    response = client.post(reverse('learning_logs:new_entry', args=[topic.id]), {'body_markdown': ''})
     assert response.status_code == 200
     assert Entry.objects.count() == 0
     assert 'This field is required' in response.content.decode()
@@ -104,7 +104,7 @@ def test_new_entry_requires_text(client, user, topic):
 
 def test_new_entry_appears_on_the_topic_page(client, user, topic):
     client.force_login(user)
-    client.post(reverse('learning_logs:new_entry', args=[topic.id]), {'text': 'Visible entry.'})
+    client.post(reverse('learning_logs:new_entry', args=[topic.id]), {'body_markdown': 'Visible entry.'})
     html = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
     assert 'Visible entry.' in html
 
@@ -121,10 +121,10 @@ def test_user_cannot_post_an_entry_into_another_users_topic(client, user, other_
     client.force_login(user)
     response = client.post(
         reverse('learning_logs:new_entry', args=[other_topic.id]),
-        {'text': 'Injected'},
+        {'body_markdown': 'Injected'},
     )
     assert response.status_code == 404
-    assert Entry.objects.filter(text='Injected').count() == 0
+    assert Entry.objects.filter(body_markdown='Injected').count() == 0
     assert other_topic.entry_set.count() == 0
 
 
@@ -138,7 +138,7 @@ def test_new_entry_with_an_unknown_topic_returns_404_not_500(client, user):
 
 
 def test_owner_can_open_the_edit_form_prefilled(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Original text.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Original text.')
     client.force_login(user)
     response = client.get(reverse('learning_logs:edit_entry', args=[entry.id]))
     html = response.content.decode()
@@ -149,38 +149,38 @@ def test_owner_can_open_the_edit_form_prefilled(client, user, topic):
 
 
 def test_edit_entry_post_updates_the_entry(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Before.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Before.')
     client.force_login(user)
-    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'text': 'After.'})
+    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'body_markdown': 'After.'})
     assert response.status_code == 302
     assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
     entry.refresh_from_db()
-    assert entry.text == 'After.'
+    assert entry.body_markdown == 'After.'
 
 
 def test_edit_entry_requires_text(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Keep me.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Keep me.')
     client.force_login(user)
-    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'text': ''})
+    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'body_markdown': ''})
     assert response.status_code == 200
     entry.refresh_from_db()
-    assert entry.text == 'Keep me.'
+    assert entry.body_markdown == 'Keep me.'
 
 
 def test_edit_entry_cannot_reassign_the_topic(client, user, topic, other_topic):
-    entry = Entry.objects.create(topic=topic, text='Mine.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Mine.')
     client.force_login(user)
     client.post(
         reverse('learning_logs:edit_entry', args=[entry.id]),
-        {'text': 'Still mine.', 'topic': other_topic.id},
+        {'body_markdown': 'Still mine.', 'topic': other_topic.id},
     )
     entry.refresh_from_db()
     assert entry.topic == topic
-    assert entry.text == 'Still mine.'
+    assert entry.body_markdown == 'Still mine.'
 
 
 def test_user_cannot_open_another_users_entry_for_edit(client, user, other_topic):
-    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    other_entry = Entry.objects.create(topic=other_topic, body_markdown='Bob secret.')
     client.force_login(user)
     response = client.get(reverse('learning_logs:edit_entry', args=[other_entry.id]))
     assert response.status_code == 404
@@ -188,15 +188,15 @@ def test_user_cannot_open_another_users_entry_for_edit(client, user, other_topic
 
 
 def test_user_cannot_post_to_another_users_entry(client, user, other_topic):
-    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    other_entry = Entry.objects.create(topic=other_topic, body_markdown='Bob secret.')
     client.force_login(user)
     response = client.post(
         reverse('learning_logs:edit_entry', args=[other_entry.id]),
-        {'text': 'Hijacked'},
+        {'body_markdown': 'Hijacked'},
     )
     assert response.status_code == 404
     other_entry.refresh_from_db()
-    assert other_entry.text == 'Bob secret.'
+    assert other_entry.body_markdown == 'Bob secret.'
 
 
 def test_edit_entry_with_an_unknown_id_returns_404_not_500(client, user):
@@ -209,14 +209,14 @@ def test_edit_entry_with_an_unknown_id_returns_404_not_500(client, user):
 
 
 def test_topic_page_links_to_delete_entry(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Removable.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Removable.')
     client.force_login(user)
     html = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
     assert f'href="{reverse("learning_logs:delete_entry", args=[entry.id])}"' in html
 
 
 def test_delete_entry_confirmation_page_performs_no_write(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Keep me.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Keep me.')
     client.force_login(user)
     response = client.get(reverse('learning_logs:delete_entry', args=[entry.id]))
     html = response.content.decode()
@@ -229,8 +229,8 @@ def test_delete_entry_confirmation_page_performs_no_write(client, user, topic):
 
 
 def test_delete_entry_post_deletes_only_that_entry(client, user, topic):
-    entry = Entry.objects.create(topic=topic, text='Goes away.')
-    kept = Entry.objects.create(topic=topic, text='Stays.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Goes away.')
+    kept = Entry.objects.create(topic=topic, body_markdown='Stays.')
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_entry', args=[entry.id]))
     assert response.status_code == 302
@@ -242,7 +242,7 @@ def test_delete_entry_post_deletes_only_that_entry(client, user, topic):
 
 
 def test_user_cannot_open_another_users_entry_delete_form(client, user, other_topic):
-    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    other_entry = Entry.objects.create(topic=other_topic, body_markdown='Bob secret.')
     client.force_login(user)
     response = client.get(reverse('learning_logs:delete_entry', args=[other_entry.id]))
     assert response.status_code == 404
@@ -251,7 +251,7 @@ def test_user_cannot_open_another_users_entry_delete_form(client, user, other_to
 
 
 def test_user_cannot_post_delete_to_another_users_entry(client, user, other_topic):
-    other_entry = Entry.objects.create(topic=other_topic, text='Bob secret.')
+    other_entry = Entry.objects.create(topic=other_topic, body_markdown='Bob secret.')
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_entry', args=[other_entry.id]))
     assert response.status_code == 404

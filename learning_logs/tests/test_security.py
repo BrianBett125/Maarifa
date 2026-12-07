@@ -12,10 +12,15 @@ Two invariants are pinned here.
   rejects a token-less POST with 403 and changes nothing, and accepts one
   carrying the token the page issued. Delete ``CsrfViewMiddleware`` and the 403
   cases fail.
-* Escaping. Text a user stores (topic titles, entry bodies) is rendered through
-  Django's autoescaping, so ``<``, ``>``, ``"`` and ``'`` arrive as entities and
-  the raw markup never reaches the browser. Turn autoescaping off and the
-  raw-payload assertions fail.
+* Escaping. A topic title is plain text, rendered through Django's
+  autoescaping, so ``<``, ``>``, ``"`` and ``'`` arrive as entities and the raw
+  markup never reaches the browser. Turn autoescaping off and the raw-payload
+  assertions fail.
+* Sanitizing. An entry body is Markdown. Phase 14 renders it to HTML on save
+  through the Phase 13 pipeline (``core.rendering``), which drops scripts and
+  disallowed tags, so a markup payload is neither escaped-as-text nor passed
+  through: it is stripped. The page therefore contains no executable construct
+  from the payload.
 """
 
 import pytest
@@ -44,7 +49,7 @@ def topic(user):
 
 @pytest.fixture
 def entry(topic):
-    return Entry.objects.create(topic=topic, text='Learned about en passant.')
+    return Entry.objects.create(topic=topic, body_markdown='Learned about en passant.')
 
 
 def _csrf_client():
@@ -86,10 +91,10 @@ def test_new_entry_post_without_a_csrf_token_is_rejected(user, topic):
     client = _csrf_client()
     client.force_login(user)
     response = client.post(
-        reverse('learning_logs:new_entry', args=[topic.id]), {'text': 'Forged'}
+        reverse('learning_logs:new_entry', args=[topic.id]), {'body_markdown': 'Forged'}
     )
     assert response.status_code == 403
-    assert Entry.objects.filter(text='Forged').count() == 0
+    assert Entry.objects.filter(body_markdown='Forged').count() == 0
 
 
 def test_new_entry_post_with_the_issued_csrf_token_creates_the_entry(user, topic):
@@ -98,21 +103,21 @@ def test_new_entry_post_with_the_issued_csrf_token_creates_the_entry(user, topic
     url = reverse('learning_logs:new_entry', args=[topic.id])
     token = _issued_token(client, url)
     response = client.post(
-        url, {'text': 'First move', 'csrfmiddlewaretoken': token}
+        url, {'body_markdown': 'First move', 'csrfmiddlewaretoken': token}
     )
     assert response.status_code == 302
-    assert Entry.objects.filter(text='First move', topic=topic).exists()
+    assert Entry.objects.filter(body_markdown='First move', topic=topic).exists()
 
 
 def test_edit_entry_post_without_a_csrf_token_is_rejected(user, entry):
     client = _csrf_client()
     client.force_login(user)
     response = client.post(
-        reverse('learning_logs:edit_entry', args=[entry.id]), {'text': 'Forged'}
+        reverse('learning_logs:edit_entry', args=[entry.id]), {'body_markdown': 'Forged'}
     )
     assert response.status_code == 403
     entry.refresh_from_db()
-    assert entry.text == 'Learned about en passant.'
+    assert entry.body_markdown == 'Learned about en passant.'
 
 
 def test_edit_entry_post_with_the_issued_csrf_token_saves_the_change(user, entry):
@@ -121,11 +126,11 @@ def test_edit_entry_post_with_the_issued_csrf_token_saves_the_change(user, entry
     url = reverse('learning_logs:edit_entry', args=[entry.id])
     token = _issued_token(client, url)
     response = client.post(
-        url, {'text': 'Learned the pin.', 'csrfmiddlewaretoken': token}
+        url, {'body_markdown': 'Learned the pin.', 'csrfmiddlewaretoken': token}
     )
     assert response.status_code == 302
     entry.refresh_from_db()
-    assert entry.text == 'Learned the pin.'
+    assert entry.body_markdown == 'Learned the pin.'
 
 
 def test_edit_topic_post_without_a_csrf_token_is_rejected(user, topic):
@@ -217,15 +222,21 @@ def test_topic_title_is_escaped_on_the_topic_page(client, user, payload):
 
 
 @pytest.mark.parametrize('payload', XSS_PAYLOADS)
-def test_entry_text_is_escaped_on_the_topic_page(client, user, payload):
-    # Entry text renders through |linebreaks, which escapes before it wraps the
-    # text in <p>/<br> tags, so the payload must still arrive as entities.
+def test_entry_body_is_sanitized_on_the_topic_page(client, user, payload):
+    # An entry body is Markdown rendered to HTML and sanitized before storage
+    # (Phase 13/14), so a markup payload is stripped rather than escaped-as-text.
     topic = Topic.objects.create(text='Chess', owner=user)
-    Entry.objects.create(topic=topic, text=payload)
+    entry = Entry.objects.create(topic=topic, body_markdown=payload)
+    # The stored render carries no executable construct. (The page's own
+    # Bootstrap scripts mean a page-wide "<script" check would be meaningless,
+    # so the assertion is on the render this entry stores.)
+    lowered = entry.body_html.lower()
+    for dangerous in ('<script', 'onerror=', 'onload=', 'javascript:'):
+        assert dangerous not in lowered
+    # And the raw payload never reaches the page.
     client.force_login(user)
     html = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
     assert payload not in html
-    assert escape(payload) in html
 
 
 def test_stored_text_is_not_re_evaluated_as_template_code(client, user):

@@ -24,8 +24,8 @@
           <a href="{% url 'learning_logs:delete_entry' entry.id %}">
             delete entry</a></small>
       </h4>
-      <!-- Card body with entry text -->
-      <div class="card-body">{{ entry.text|linebreaks }}</div>
+      <!-- Card body with the entry's sanitized Markdown render. -->
+      <div class="card-body">{{ entry.body_html|safe }}</div>
     </div>
   {% empty %}
     <p>There are no entries for this topic yet.</p>

@@ -30,13 +30,15 @@ def topic(user):
 
 @pytest.fixture
 def entry(topic):
-    return Entry.objects.create(topic=topic, text='Learned about en passant.')
+    return Entry.objects.create(topic=topic, body_markdown='Learned about en passant.')
 
 
-def _control(html):
+def _control(html, field_id='id_text'):
     """Return the opening tag of the rendered text control (input or textarea)."""
-    match = re.search(r'<(?:input|textarea)\b[^>]*\bid="id_text"[^>]*>', html)
-    assert match, 'the page did not render a control with id="id_text"'
+    match = re.search(
+        rf'<(?:input|textarea)\b[^>]*\bid="{field_id}"[^>]*>', html
+    )
+    assert match, f'the page did not render a control with id="{field_id}"'
     return match.group(0)
 
 
@@ -52,8 +54,8 @@ def test_new_entry_field_is_named_without_a_visible_label(client, user, topic):
     html = client.get(
         reverse('learning_logs:new_entry', args=[topic.id])
     ).content.decode()
-    assert 'aria-label="Entry text"' in _control(html)
-    assert 'for="id_text"' not in html
+    assert 'aria-label="Entry text"' in _control(html, 'id_body_markdown')
+    assert 'for="id_body_markdown"' not in html
 
 
 def test_edit_entry_field_is_named_without_a_visible_label(client, user, entry):
@@ -61,8 +63,8 @@ def test_edit_entry_field_is_named_without_a_visible_label(client, user, entry):
     html = client.get(
         reverse('learning_logs:edit_entry', args=[entry.id])
     ).content.decode()
-    assert 'aria-label="Entry text"' in _control(html)
-    assert 'for="id_text"' not in html
+    assert 'aria-label="Entry text"' in _control(html, 'id_body_markdown')
+    assert 'for="id_body_markdown"' not in html
 
 
 def test_edit_topic_field_is_named_without_a_visible_label(client, user, topic):

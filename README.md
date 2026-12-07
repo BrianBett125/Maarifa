@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-686%20passing-brightgreen" alt="686 tests passing">
+  <img src="https://img.shields.io/badge/tests-754%20passing-brightgreen" alt="754 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -119,7 +119,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 13 &nbsp;·&nbsp; **Next:** Phase 14 (Entry schema migration) &nbsp;·&nbsp; **Tests:** 743 passing
+**Completed:** Phase 14 &nbsp;·&nbsp; **Next:** Phase 15 (Markdown entry editor) &nbsp;·&nbsp; **Tests:** 754 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -138,8 +138,9 @@ that lands.
 | 11 | `NotificationTemplate` and `ScheduleConfig` | ✅ Done |
 | 12 | `AuditRecord`, append-only + wiring | ✅ Done |
 | 13 | Markdown render + sanitize pipeline (`render_markdown()`) | ✅ Done |
-| 14 | Entry schema migration (`text` → `body_markdown`) | ⬜ Next |
-| 15–24 | Entry editor UI, attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
+| 14 | Entry schema migration (`text` → `body_markdown`, derived `body_html`) | ✅ Done |
+| 15 | Markdown entry editor UI + preview | ⬜ Next |
+| 16–24 | Attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 
 The full, dated audit of every phase (what changed, what was tested, what was
 deferred) lives in [reference-inventory.md](reference-inventory.md).
@@ -156,7 +157,8 @@ instead of local literals.
 * [`core/`](core/README.md) — the database-driven configuration engine
   (`Setting`, typed/scoped/cached accessor, secret encryption; feature flags and
   the workflow models and admin are live; RBAC lands here later).
-* [`learning_logs/`](learning_logs) — topics and entries, owner-scoped.
+* [`learning_logs/`](learning_logs) — topics and entries, owner-scoped. An entry
+  body is authored as Markdown and stored with its sanitized render (`body_html`).
 * [`accounts/`](accounts) — registration and authentication.
 * [`ll_project/`](ll_project) — project settings, root URLconf, Celery app,
   and health probes.
@@ -207,7 +209,7 @@ Maarifa/ (repository checkout directory)
 │   ├── urls.py
 │   ├── wsgi.py
 │   └── asgi.py
-├── learning_logs/             # topics and entries
+├── learning_logs/             # topics and entries (entry bodies: Markdown -> sanitized body_html)
 │   ├── migrations/
 │   ├── templates/learning_logs/
 │   ├── tests/

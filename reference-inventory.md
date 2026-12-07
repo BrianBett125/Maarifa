@@ -1316,6 +1316,100 @@ this phase).
 
 ---
 
+## 22. Phase 14 — Entry schema: `text` → `body_markdown` + derived `body_html` (2026-12-08)
+
+Goal (plan Phase 14, §1.4): make an entry body Markdown at rest. Phase 13 built the
+render pipeline; this phase stores entries through it. The reference's `Entry.text`
+was a plain `TextField` rendered with `|linebreaks`; it becomes `body_markdown`
+(the author's source) plus `body_html` (the sanitized render, written on every
+save) and `updated_at`. Phase 15 builds the editor UI on top.
+
+**Renamed, not dropped.** `Entry.text` is renamed to `body_markdown`
+(`RenameField`), so every existing entry keeps its body with no copy step. That is
+a deliberate choice over drop-and-add: the field is a rename, not a new field, and
+the reference data survives.
+
+**Added.** `learning_logs/models.py`: `Entry.body_markdown` (renamed `text`),
+`Entry.body_html = TextField(blank=True, editable=False)`, `Entry.updated_at =
+DateTimeField(auto_now=True)`, and an `Entry.save` override that sets
+`self.body_html = render_markdown(self.body_markdown)` before `super().save` and
+widens `update_fields` to include `body_html` so a partial save cannot leave a
+stale render. `learning_logs/forms.py`: `EntryForm` now edits `body_markdown`
+(the label stays empty and the widget keeps its `aria-label`, so nothing moves on
+screen). `learning_logs/templates/learning_logs/topic.html` and
+`delete_entry.html`: render `{{ entry.body_html|safe }}` in place of
+`{{ entry.text|linebreaks }}`. Migrations:
+`0005_entry_body_markdown.py` (RenameField + AddField `body_html` + AddField
+`updated_at`) and `0006_backfill_entry_body_html.py` (RunPython backfill and its
+reverse). Tests: `learning_logs/tests/test_entry_markdown.py` (new, 11 gate
+tests).
+
+**Why the render is stored, not computed per request.** The render is
+deterministic (Phase 13), so storing it means a topic page does not parse
+Markdown on every view, and the exact bytes a reader saw can be diffed later. The
+cost is the classic derived-column hazard -- the stored render drifting from its
+source -- which the `save` override closes for every `save()`-routed write: a
+full save, or a partial save whose `update_fields` names `body_markdown`,
+recomputes `body_html` and (on the partial path) adds it to the same
+`update_fields`, so the two columns land together. A partial save that does *not*
+name `body_markdown` deliberately leaves the stored render alone rather than
+deriving HTML from an in-memory body the same save is not writing. A cold critic
+probe (`/tmp/phase14-critique/attack.py`, run under `manage.py shell`, results
+below) tried the six write shapes; the three `save()`-routed ones are consistent
+and two inherent Django bypasses remain.
+
+**The one boundary, stated plainly.** A write that never calls `save()` --
+`QuerySet.update(**)` or `bulk_create` -- leaves `body_html` untouched, because
+Django fires no hook there. Neither appears anywhere in the application code, so
+no supported path can drift; the Phase 15 editor saves through the model, and the
+Phase 14 backfill sets `body_html` itself. Closing it fully would need a database
+trigger or a generated column, which is more machinery than this app's write
+volume justifies. This is the documented limit of the derived column, not a
+silent one.
+
+**`editable=False`, and the only `|safe` on the model.** `body_html` is not a form
+field, so a POST cannot set it and an author cannot paste HTML behind the
+sanitizer. Because it only ever holds the Phase 13 render of the author's Markdown,
+it is the one entry field a template marks `|safe`; the source (`body_markdown`)
+is never rendered raw. The security suite proves the integration: a markup payload
+stored as a body lands inert (`<script`, `onerror=`, `onload=`, `javascript:` all
+absent from the stored render), which is strictly stronger than the escaping the
+old `|linebreaks` path provided -- the payload is stripped, not shown as entities.
+
+**The backfill.** `0006` renders each row's existing `body_markdown` and writes
+`body_html`. It calls the pure `core.rendering.render` with the flavor pinned to
+GFM rather than `core.config.render_markdown`: the migration must not depend on the
+`editor.markdown_flavor` `Setting` row or the cache, must not go through
+`Entry.save` (whose override imports the configuration engine mid-migration), and
+must be deterministic regardless of any operator override in force at migration
+time. The reverse clears `body_html`. The migration is applied on every test run
+(pytest builds the database from scratch), and a gate test calls the backfill
+function directly against a row whose `body_html` was blanked, which is the exact
+state `0005` leaves a pre-Phase-14 row in.
+
+**Consumers updated.** Every reader of the old field moved with it: the two
+templates, `EntryForm`, and four test modules (`test_entry_views`,
+`test_models`, `test_security`, `test_accessibility`, plus `test_topic_views`
+which creates entries). `test_accessibility` follows the field's new id
+(`id_body_markdown`); the accessible name is unchanged ("Entry text"), so the
+Phase 8 fix still holds. `Topic` is untouched -- only the entry body is Markdown.
+
+**Verification.** `ruff check learning_logs core` clean; `makemigrations --check
+--dry-run` -> "No changes detected"; `pytest learning_logs` -> **135 passed**
+(124 before, +11 new); full suite `pytest` -> **754 passed** (743 before, +11).
+The cold critic probe (`/tmp/phase14-critique/attack.py`) drove six write shapes
+under `manage.py shell` (rolled back): `create()`, `save(update_fields=
+['body_markdown'])`, `save(update_fields=['date_added'])`, and
+`save(update_fields=[])` all leave `body_markdown` and `body_html` in step; the
+`QuerySet.update` and `bulk_create` bypasses do not, which is the documented
+boundary above. The first run of the probe caught a real drift bug -- the original
+override widened `update_fields` on *every* partial save, so
+`save(update_fields=['date_added'])` wrote HTML derived from an unsaved body while
+the row kept the old markdown -- which the override now avoids by recomputing only
+when `body_markdown` is being written.
+
+---
+
 ## How to run the reference
 
 ```bash
