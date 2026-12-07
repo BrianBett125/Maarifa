@@ -51,22 +51,22 @@ def test_topic_date_added_is_automatic(topic):
 
 
 def test_entry_str_truncates_long_text_to_50_chars(topic):
-    entry = Entry.objects.create(topic=topic, text='x' * 80)
+    entry = Entry.objects.create(topic=topic, body_markdown='x' * 80)
     assert str(entry) == f"{'x' * 50}..."
 
 
 def test_entry_str_appends_ellipsis_to_short_text(topic):
-    entry = Entry.objects.create(topic=topic, text='short note')
+    entry = Entry.objects.create(topic=topic, body_markdown='short note')
     assert str(entry) == 'short note...'
 
 
 def test_entry_str_does_not_split_text_at_exactly_50_chars(topic):
-    entry = Entry.objects.create(topic=topic, text='y' * 50)
+    entry = Entry.objects.create(topic=topic, body_markdown='y' * 50)
     assert str(entry) == f"{'y' * 50}..."
 
 
 def test_entry_str_truncates_at_51_chars(topic):
-    entry = Entry.objects.create(topic=topic, text='y' * 51)
+    entry = Entry.objects.create(topic=topic, body_markdown='y' * 51)
     assert str(entry) == f"{'y' * 50}..."
 
 
@@ -77,13 +77,13 @@ def test_entry_str_is_defined_on_the_class():
 
 
 def test_entry_belongs_to_topic(topic):
-    entry = Entry.objects.create(topic=topic, text='Learned about models.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Learned about models.')
     assert entry.topic == topic
     assert entry in topic.entry_set.all()
 
 
 def test_entry_requires_text(topic):
-    entry = Entry(topic=topic, text='')
+    entry = Entry(topic=topic, body_markdown='')
     with pytest.raises(ValidationError):
         entry.full_clean()
 
@@ -93,7 +93,7 @@ def test_entry_verbose_name_plural_is_entries():
 
 
 def test_entry_date_added_is_automatic(topic):
-    entry = Entry.objects.create(topic=topic, text='Timestamped.')
+    entry = Entry.objects.create(topic=topic, body_markdown='Timestamped.')
     assert entry.date_added is not None
 
 
@@ -101,8 +101,8 @@ def test_entry_date_added_is_automatic(topic):
 
 
 def test_deleting_topic_cascades_to_entries(topic):
-    Entry.objects.create(topic=topic, text='One')
-    Entry.objects.create(topic=topic, text='Two')
+    Entry.objects.create(topic=topic, body_markdown='One')
+    Entry.objects.create(topic=topic, body_markdown='Two')
     topic.delete()
     assert Entry.objects.count() == 0
 

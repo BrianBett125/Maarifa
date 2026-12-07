@@ -138,7 +138,7 @@ def test_topics_list_orders_oldest_first(client, user):
 
 
 def test_owner_sees_the_topic_heading_and_its_entries(client, user, topic):
-    Entry.objects.create(topic=topic, text='Learned about openings.')
+    Entry.objects.create(topic=topic, body_markdown='Learned about openings.')
     client.force_login(user)
     response = client.get(reverse('learning_logs:topic', args=[topic.id]))
     html = response.content.decode()
@@ -295,15 +295,15 @@ def test_delete_topic_confirmation_page_performs_no_write(client, user, topic):
 
 
 def test_delete_topic_confirmation_counts_its_entries(client, user, topic):
-    Entry.objects.create(topic=topic, text='One.')
-    Entry.objects.create(topic=topic, text='Two.')
+    Entry.objects.create(topic=topic, body_markdown='One.')
+    Entry.objects.create(topic=topic, body_markdown='Two.')
     client.force_login(user)
     html = client.get(reverse('learning_logs:delete_topic', args=[topic.id])).content.decode()
     assert '2 entries' in html
 
 
 def test_delete_topic_post_deletes_the_topic_and_its_entries(client, user, topic):
-    Entry.objects.create(topic=topic, text='Goes with the topic.')
+    Entry.objects.create(topic=topic, body_markdown='Goes with the topic.')
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_topic', args=[topic.id]))
     assert response.status_code == 302

@@ -10,7 +10,7 @@
 
   <p>Delete this entry? This cannot be undone.</p>
 
-  <blockquote class="blockquote">{{ entry.text|linebreaks }}</blockquote>
+  <blockquote class="blockquote">{{ entry.body_html|safe }}</blockquote>
 
   <form action="{% url 'learning_logs:delete_entry' entry.id %}" method='post'>
     {% csrf_token %}
