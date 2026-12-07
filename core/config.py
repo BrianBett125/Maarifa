@@ -44,13 +44,19 @@ Phase 13 adds ``render_markdown``: the read path that renders a Markdown body to
 sanitized HTML with the flavor the ``editor.markdown_flavor`` ``Setting`` names,
 so an operator switches between the baseline and GitHub-flavored pipelines with
 no deploy. The pure renderer lives in ``core.rendering``.
+
+Phase 16 adds ``allowed_media_types`` and ``max_upload_bytes``: the read path for
+the two ``media.*`` ``Setting`` rows that bound an entry attachment -- the
+allow-list of content types and the size ceiling -- so an operator raises the
+limit or narrows the types with no deploy. The pure policy lives in
+``core.media``.
 """
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.cache import cache
 from django.db.models import Q
 
-from . import flags, notifications, rbac, rendering, workflows
+from . import flags, media, notifications, rbac, rendering, workflows
 from .audit import emit as audit_emit
 from .crypto import SecretDecryptionError, decrypt
 from .models import (
@@ -798,3 +804,60 @@ def render_markdown(text, flavor=None):
     """
     resolved = flavor if flavor is not None else markdown_flavor()
     return rendering.render(text, resolved)
+
+
+# ---------------------------------------------------------------------------
+# Media attachment policy (Phase 16)
+# ---------------------------------------------------------------------------
+
+# The Settings that bound an entry attachment. Named here so the read path, the
+# upload view, and the seed migrations cannot disagree about a key.
+MEDIA_ALLOWED_TYPES_KEY = 'media.allowed_types'
+MEDIA_MAX_UPLOAD_MB_KEY = 'media.max_upload_mb'
+
+
+def allowed_media_types():
+    """The configured content-type allow-list, or the default when unset (Phase 16).
+
+    Reads the ``media.allowed_types`` ``Setting`` through the same accessor as
+    every other value and returns a frozenset of bare content types (see
+    ``core.media.normalized_allowed``). An unset row yields the built-in default;
+    a malformed value is a misconfiguration, so it is audited and the default is
+    used -- the upload path must not 500 a user's request over an operator typo,
+    and the default is the curated safe list, not "allow everything".
+    """
+    configured = settings.get(MEDIA_ALLOWED_TYPES_KEY, default=None)
+    if configured is None:
+        return media.DEFAULT_ALLOWED_TYPES
+    try:
+        return media.normalized_allowed(configured)
+    except ValueError as exc:
+        audit_emit(
+            'setting.read.invalid',
+            key=MEDIA_ALLOWED_TYPES_KEY,
+            scope=str(ScopeType.GLOBAL),
+            error=str(exc),
+        )
+        return media.DEFAULT_ALLOWED_TYPES
+
+
+def max_upload_bytes():
+    """The configured upload ceiling in bytes, or the default when unset (Phase 16).
+
+    Reads the ``media.max_upload_mb`` ``Setting`` (seeded by Phase 7a). A value
+    that is not a whole number of megabytes is a misconfiguration: it is audited
+    and the built-in default applies, matching ``allowed_media_types``.
+    """
+    configured = settings.get(
+        MEDIA_MAX_UPLOAD_MB_KEY, default=media.DEFAULT_MAX_UPLOAD_MB
+    )
+    try:
+        return media.max_bytes(configured)
+    except (TypeError, ValueError) as exc:
+        audit_emit(
+            'setting.read.invalid',
+            key=MEDIA_MAX_UPLOAD_MB_KEY,
+            scope=str(ScopeType.GLOBAL),
+            error=str(exc),
+        )
+        return media.max_bytes(media.DEFAULT_MAX_UPLOAD_MB)

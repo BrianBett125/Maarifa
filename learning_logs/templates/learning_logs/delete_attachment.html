@@ -1,0 +1,19 @@
+{% extends "learning_logs/base.html" %}
+
+{% block page_header %}
+  <h1>Delete attachment</h1>
+{% endblock page_header %}
+
+{% block content %}
+
+  <p><a href="{% url 'learning_logs:topic' topic.id %}">{{ topic }}</a></p>
+
+  <p>Delete <strong>{{ attachment.original_name }}</strong>? This cannot be undone.</p>
+
+  <form action="{% url 'learning_logs:delete_attachment' attachment.id %}" method='post'>
+    {% csrf_token %}
+    <button name="submit">Delete attachment</button>
+    <a href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
+  </form>
+
+{% endblock content %}

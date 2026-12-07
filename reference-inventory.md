@@ -1489,6 +1489,78 @@ in 0.26 s.
 
 ---
 
+## 24. Phase 16 — Attachments: upload, validation, owner-scoped storage (2026-12-08)
+
+Goal (plan Phase 16, §1.4): images, PDFs, and documents attach to entries under
+operator-set limits. The limits are `Setting` rows, not constants, so an operator
+raises the ceiling or narrows the allowed types from the admin with no deploy --
+which is the phase's acceptance criterion, not a nicety.
+
+**The policy is pure, the read path is one place.** `core/media.py` holds the
+deterministic upload policy: `normalize_content_type`, `normalized_allowed`,
+`is_allowed_type`, `max_bytes`, `check_upload`, and `checksum`, with
+`DisallowedType`/`UploadTooLarge` and the `DEFAULT_ALLOWED_TYPES` /
+`DEFAULT_MAX_UPLOAD_MB` constants. It reads no configuration and touches no ORM,
+so every branch is exhaustively testable. `core/config.py` gains the read path --
+`allowed_media_types()` and `max_upload_bytes()` -- which resolves the two
+`media.*` rows through the same typed, cached accessor as every other value and
+hands the resolved values to the policy. A malformed row is audited
+(`setting.read.invalid`) and degrades to the curated default, never to "allow
+everything". This mirrors the Phase 13 split (`core.rendering` pure,
+`render_markdown` the read path).
+
+**The model and storage.** `learning_logs.models.Attachment` (migration
+`0007_attachment`) is the plan's §1.4 row: `entry` FK, `file`, `original_name`,
+`content_type`, `size`, `checksum`, `uploaded_at`. Bytes go to the Phase 4
+storage backend; `attachment_upload_to` stores each file under
+`attachments/<entry_id>/<uuid><ext>`, never the user's filename, so a crafted
+name can never reach the backend as a path. The human name lives only in
+`original_name` and only in the download's `Content-Disposition`.
+
+**The views, owner-scoped and flag-gated.** `learning_logs/views.py` adds
+`upload_attachment` (`@login_required @_attachments_required @require_POST`),
+`serve_attachment`, and `delete_attachment`. Every lookup is scoped through
+`entry__topic__owner`, so a cross-user id and a nonexistent id both 404 and write
+nothing. `serve_attachment` streams the bytes through the view (not the media
+URL), so ownership is checked on every read, and answers 404 -- not 500 -- when a
+row's bytes are gone. The `attachments` flag (seeded off in
+`core/migrations/0005_seed_feature_flags.py`) gates the whole capability; the
+`_attachments_required` decorator runs before `require_POST`, so with the flag off
+every method of every route 404s and the route's existence is not observable.
+`AttachmentForm.clean_file` surfaces a policy rejection as an inline field error,
+so the topic page re-renders the error on the entry that produced it, and the
+per-entry list plus upload form live in `topic.html` behind the flag.
+
+**Config seeded.** `media.max_upload_mb` was seeded by Phase 7a and the
+`attachments` flag by Phase 8; this phase seeds the missing half,
+`media.allowed_types`, in `core/migrations/0014_seed_media_allowed_types.py`. A
+gate test pins the seeded row against `core.media.DEFAULT_ALLOWED_TYPES` so the
+migration and the constant cannot drift.
+
+**The critic pass and what it found.** Medium-task protocol: one cold,
+adversarial critic with no part in building it (`/tmp/phase16-critique/`). Verdict
+**PASS_WITH_FINDINGS** -- all five frozen acceptance criteria independently
+reproduced (a disallowed type stores zero bytes, checked at the storage backend;
+the exact-ceiling boundary; 60 MB rejected at the default and accepted after
+raising `media.max_upload_mb` to 70, end to end through the view; owner scoping on
+all three routes; the checksum rewind proven against the on-disk bytes with 120 KB
+random round-trips). Two MINOR findings were fixed: **B-1**, with the flag off a
+`GET` to the upload route returned 405 (require_POST ran before the flag check),
+now 404 via the decorator; **J-2**, a row whose bytes had drifted out of storage
+raised 500, now 404. Two were noted and not changed: **J-1**, the type gate judges
+the client-declared content type (the plan defers real content validation to Phase
+17's scanner), and a NIT about the `file` field's default `max_length=100` versus
+`original_name`'s 255, which cannot bite because the stored name is a ~69-char
+UUID path, never the original name.
+
+**Verification.** `ruff check learning_logs core evals` clean; `makemigrations
+--check --dry-run` -> "No changes detected"; `pytest core/tests/test_media.py
+learning_logs/tests/test_attachments.py` -> **58 passed**; `pytest
+evals/attachments -m eval` -> **22 passed**; the full suite `pytest` -> **880
+passed** (Phase 16 adds 80 tests: 58 gate + 22 eval).
+
+---
+
 ## How to run the reference
 
 ```bash

@@ -24,5 +24,11 @@ urlpatterns = [
         path('delete_entry/<int:entry_id>/', views.delete_entry, name='delete_entry'),
         # endpoint that renders Markdown to sanitized HTML for the editor preview
         path('preview/', views.preview_markdown, name='preview_markdown'),
+        # attach a file to an entry (Phase 16)
+        path('upload_attachment/<int:entry_id>/', views.upload_attachment, name='upload_attachment'),
+        # download an attachment's bytes (Phase 16)
+        path('serve_attachment/<int:attachment_id>/', views.serve_attachment, name='serve_attachment'),
+        # delete an attachment (Phase 16)
+        path('delete_attachment/<int:attachment_id>/', views.delete_attachment, name='delete_attachment'),
 ]
 

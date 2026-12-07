@@ -1,13 +1,17 @@
-from django.http import Http404, JsonResponse
+import os
+from functools import wraps
+
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
 from core.config import feature_enabled, render_markdown
+from core.media import checksum, normalize_content_type
 from core.rendering import RenderInputTooLarge
 
-from .forms import EntryForm, TopicForm
-from .models import Entry, Topic
+from .forms import AttachmentForm, EntryForm, TopicForm
+from .models import Attachment, Entry, Topic
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -16,10 +20,41 @@ from .models import Entry, Topic
 # and an operator turns it on from the admin with no deploy.
 RICH_EDITOR_FLAG = 'rich_editor'
 
+# The Phase 16 feature flag that gates attachments. Seeded off in the same
+# migration, so the whole capability (the upload form, the list, and the three
+# routes) ships dark and an operator turns it on from the admin with no deploy.
+ATTACHMENTS_FLAG = 'attachments'
+
 
 def _rich_editor_enabled(request):
     """Whether the Markdown editor UI is on for this request's user (Phase 15)."""
     return feature_enabled(RICH_EDITOR_FLAG, user=request.user)
+
+
+def _attachments_enabled(request):
+    """Whether entry attachments are on for this request's user (Phase 16)."""
+    return feature_enabled(ATTACHMENTS_FLAG, user=request.user)
+
+
+def _attachments_required(view):
+    """404 unless the ``attachments`` flag is on for this request's user (Phase 16).
+
+    Applied as a decorator rather than an inline check so it runs *before*
+    ``require_POST`` on the upload route. With the flag off, a ``GET`` to the
+    upload route must 404 like the other two routes, not fall through to the
+    method check and answer 405 -- the flag controls the capability, and
+    withdrawing it must not leave the route's existence observable. The order is
+    ``login_required`` (anonymous redirects to login) then this (flag off 404s)
+    then ``require_POST`` (flag on, wrong method 405s).
+    """
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not _attachments_enabled(request):
+            raise Http404('attachments is not enabled')
+        return view(request, *args, **kwargs)
+
+    return wrapped
 
 
 def index(request):
@@ -39,9 +74,25 @@ def topic(request, topic_id):
     # Scope the lookup to the owner: another user's topic and a nonexistent id
     # both 404, so the view never confirms that someone else's topic exists.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
-    entries = topic.entry_set.order_by('-date_added')
-    context = {'topic': topic, 'entries': entries}
-    return render(request, 'learning_logs/topic.html', context)
+    return render(request, 'learning_logs/topic.html', _topic_context(topic, request))
+
+
+def _topic_context(topic, request, *, attachment_form=None, attachment_form_entry=None):
+    """The topic page context, shared by its view and the failed-upload re-render.
+
+    ``prefetch_related('attachments')`` keeps the per-entry attachment list one
+    query for the whole page rather than one per entry. The two attachment keys
+    are threaded only by :func:`upload_attachment`, which re-renders this page
+    with a bound form so a rejected upload shows its error inline on the entry
+    that produced it -- the same place the user made the mistake.
+    """
+    return {
+        'topic': topic,
+        'entries': topic.entry_set.prefetch_related('attachments').order_by('-date_added'),
+        'attachments_enabled': _attachments_enabled(request),
+        'attachment_form': attachment_form,
+        'attachment_form_entry': attachment_form_entry,
+    }
 
 @login_required
 def new_topic(request):
@@ -211,4 +262,118 @@ def preview_markdown(request):
     except RenderInputTooLarge as exc:
         return JsonResponse({'error': str(exc)}, status=413)
     return JsonResponse({'html': html})
+
+
+def _apply_upload_metadata(attachment, uploaded):
+    """Record the uploaded file's own facts on ``attachment`` (Phase 16).
+
+    The four values the model needs beyond ``entry`` all come from the upload
+    itself: the human name (stripped to its basename so a crafted name cannot
+    carry a path), the declared content type (normalized to the form the policy
+    compared), the byte size, and the SHA-256 of the bytes. Computing them here,
+    once the file has passed the form, keeps persistence and policy apart: the
+    form decides whether a file is allowed, this records what it is.
+
+    ``checksum`` reads the stream and rewinds it, so the storage write that
+    follows still sees the whole file.
+    """
+    attachment.original_name = os.path.basename(uploaded.name)
+    attachment.content_type = normalize_content_type(uploaded.content_type or '')
+    attachment.size = uploaded.size
+    attachment.checksum = checksum(uploaded)
+
+
+@login_required
+@_attachments_required
+@require_POST
+def upload_attachment(request, entry_id):
+    """Attach an uploaded file to one of the user's entries (Phase 16).
+
+    Owner-scoped like every other entry route: the entry is looked up through
+    ``entry.topic__owner``, so attaching to another user's entry -- or to an id
+    that does not exist -- is a 404 that writes nothing. The ``attachments`` flag
+    is enforced by ``_attachments_required``, which runs before ``require_POST``:
+    with the flag off the route 404s for every method, and the same switch both
+    hides the form and withdraws the capability.
+
+    The file is validated by :class:`AttachmentForm`, which resolves the two
+    ``media.*`` Settings and applies the pure ``core.media`` policy: a type
+    outside ``media.allowed_types`` or a size over ``media.max_upload_mb`` is an
+    inline field error, the topic page re-renders (200), and nothing is stored.
+    A valid file is persisted and the user returns to the topic.
+    """
+    entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+
+    form = AttachmentForm(request.POST, request.FILES)
+    if form.is_valid():
+        attachment = form.save(commit=False)
+        attachment.entry = entry
+        _apply_upload_metadata(attachment, form.cleaned_data['file'])
+        attachment.save()
+        return redirect('learning_logs:topic', topic_id=entry.topic_id)
+
+    context = _topic_context(
+        entry.topic,
+        request,
+        attachment_form=form,
+        attachment_form_entry=entry,
+    )
+    return render(request, 'learning_logs/topic.html', context)
+
+
+@login_required
+@_attachments_required
+def serve_attachment(request, attachment_id):
+    """Stream an attachment's bytes to its owner (Phase 16).
+
+    The file is served through this view rather than by exposing the media URL,
+    so ownership is checked on every read: the attachment is looked up through
+    ``entry__topic__owner``, so another user's file and a nonexistent id both
+    404. The response is a download (``as_attachment``) carrying the original
+    name, and its type is the one the upload policy recorded -- never re-derived
+    from the stored path. Gated by the same ``attachments`` flag as the upload,
+    so turning the feature off withdraws reading as well as writing.
+
+    A row whose bytes are gone (an out-of-band storage deletion, a bucket
+    object removed by lifecycle policy) answers 404 rather than letting the
+    storage backend's ``FileNotFoundError`` surface as a 500.
+    """
+    attachment = get_object_or_404(
+        Attachment, id=attachment_id, entry__topic__owner=request.user
+    )
+    try:
+        handle = attachment.file.open('rb')
+    except FileNotFoundError as exc:
+        raise Http404('attachment file is missing from storage') from exc
+    return FileResponse(
+        handle,
+        content_type=attachment.content_type or 'application/octet-stream',
+        as_attachment=True,
+        filename=attachment.original_name,
+    )
+
+
+@login_required
+@_attachments_required
+def delete_attachment(request, attachment_id):
+    """Remove one of the user's attachments, with its stored file (Phase 16).
+
+    POST-only, matching the topic and entry deletes: the GET renders a
+    confirmation and performs no write. Ownership is scoped through the entry's
+    topic. The stored bytes are removed before the row so a failure to delete the
+    file surfaces while the row still names it, rather than leaving bytes the
+    database no longer points at.
+    """
+    attachment = get_object_or_404(
+        Attachment, id=attachment_id, entry__topic__owner=request.user
+    )
+
+    if request.method == 'POST':
+        topic_id = attachment.entry.topic_id
+        attachment.file.delete(save=False)
+        attachment.delete()
+        return redirect('learning_logs:topic', topic_id=topic_id)
+
+    context = {'attachment': attachment, 'topic': attachment.entry.topic}
+    return render(request, 'learning_logs/delete_attachment.html', context)
 

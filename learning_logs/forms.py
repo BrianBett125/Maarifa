@@ -1,8 +1,9 @@
 from django import forms
 
-from core import rendering
+from core import media, rendering
+from core.config import allowed_media_types, max_upload_bytes
 
-from .models import Topic, Entry
+from .models import Attachment, Topic, Entry
 
 class TopicForm(forms.ModelForm):
     class Meta:
@@ -44,4 +45,46 @@ class EntryForm(forms.ModelForm):
         except rendering.RenderInputTooLarge as exc:
             raise forms.ValidationError(str(exc)) from exc
         return value
+
+
+class AttachmentForm(forms.ModelForm):
+    """Validate an uploaded file against the operator-set media policy (Phase 16).
+
+    The enforcement lives in the pure ``core.media`` policy; this form only
+    resolves the two ``Setting`` values through ``core.config`` (so an operator
+    raising ``media.max_upload_mb`` or narrowing ``media.allowed_types`` changes
+    what is accepted with no code change) and surfaces a policy rejection as the
+    same inline field error any other bad input produces. Only ``file`` is a form
+    field: ``entry`` and the recorded metadata are set by the view once the file
+    has passed.
+    """
+
+    class Meta:
+        model = Attachment
+        fields = ['file']
+        labels = {'file': ''}
+        widgets = {
+            'file': forms.ClearableFileInput(attrs={'aria-label': 'Attach a file'})
+        }
+
+    def clean_file(self):
+        """Reject a file the media policy does not allow.
+
+        ``check_upload`` raises ``DisallowedType`` or ``UploadTooLarge`` -- both
+        ``ValueError`` -- whose message already reads as a user-facing sentence.
+        Without this check the rejection would have no defined home: the view
+        would have to special-case it, and the type/size rules would live in two
+        places. Here they live once, in ``core.media``.
+        """
+        uploaded = self.cleaned_data['file']
+        try:
+            media.check_upload(
+                getattr(uploaded, 'content_type', '') or '',
+                uploaded.size,
+                allowed_media_types(),
+                max_upload_bytes(),
+            )
+        except media.UploadPolicyError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return uploaded
 

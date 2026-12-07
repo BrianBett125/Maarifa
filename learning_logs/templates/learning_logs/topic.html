@@ -25,7 +25,40 @@
             delete entry</a></small>
       </h4>
       <!-- Card body with the entry's sanitized Markdown render. -->
-      <div class="card-body">{{ entry.body_html|safe }}</div>
+      <div class="card-body">
+        {{ entry.body_html|safe }}
+
+        {% if attachments_enabled %}
+          <!-- Per-entry attachment list: name, size, download, delete. -->
+          <ul class="list-unstyled mb-2" aria-label="Attachments for this entry">
+            {% for attachment in entry.attachments.all %}
+              <li>
+                <a href="{% url 'learning_logs:serve_attachment' attachment.id %}">{{ attachment.original_name }}</a>
+                <small class="text-muted">({{ attachment.size|filesizeformat }})</small>
+                &middot;
+                <a href="{% url 'learning_logs:delete_attachment' attachment.id %}">delete</a>
+              </li>
+            {% endfor %}
+          </ul>
+
+          <!-- Upload form. Each entry posts to its own upload route so the file is
+               filed under the entry the user is looking at. multipart is required
+               for the file field to arrive in request.FILES. -->
+          <form action="{% url 'learning_logs:upload_attachment' entry.id %}"
+                method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% if attachment_form_entry == entry %}
+              <!-- Re-render of a rejected upload: the bound widget carries the
+                   policy error (type or size) inline on the entry that produced it. -->
+              {{ attachment_form.file }}
+              {{ attachment_form.file.errors }}
+            {% else %}
+              <input type="file" name="file" aria-label="Attach a file">
+            {% endif %}
+            <button name="submit">Attach</button>
+          </form>
+        {% endif %}
+      </div>
     </div>
   {% empty %}
     <p>There are no entries for this topic yet.</p>

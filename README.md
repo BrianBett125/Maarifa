@@ -12,7 +12,7 @@
   </a>
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-798%20passing-brightgreen" alt="798 tests passing">
+  <img src="https://img.shields.io/badge/tests-880%20passing-brightgreen" alt="880 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
 </p>
 
@@ -121,7 +121,7 @@ the living record of where the build stands; it is updated with every phase
 that lands.
 
 **Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 15 &nbsp;·&nbsp; **Next:** Phase 16 (Attachments) &nbsp;·&nbsp; **Tests:** 798 passing
+**Completed:** Phase 16 (Attachments) &nbsp;·&nbsp; **Next:** Phase 17 (Attachment post-processing) &nbsp;·&nbsp; **Tests:** 880 passing
 
 | Phase | Deliverable | Status |
 | ----- | ----------- | ------ |
@@ -142,7 +142,8 @@ that lands.
 | 13 | Markdown render + sanitize pipeline (`render_markdown()`) | ✅ Done |
 | 14 | Entry schema migration (`text` → `body_markdown`, derived `body_html`) | ✅ Done |
 | 15 | Markdown entry editor UI + preview | ✅ Done |
-| 16–24 | Attachments, versions, search, links, collections, RBAC sweep | ⬜ Planned |
+| 16 | Attachments (upload, validation, owner-scoped storage) | ✅ Done |
+| 17–24 | Thumbnails/scan, versions, search, links, collections, RBAC sweep | ⬜ Planned |
 
 The full, dated audit of every phase (what changed, what was tested, what was
 deferred) lives in [reference-inventory.md](reference-inventory.md).
