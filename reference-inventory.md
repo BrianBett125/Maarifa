@@ -1410,6 +1410,85 @@ when `body_markdown` is being written.
 
 ---
 
+## 23. Phase 15 — Markdown entry editor: preview pane + highlighting (2026-12-08)
+
+Goal (plan Phase 15, §1.4): the entry editor. Phase 14 made a body Markdown at
+rest; this phase gives the author a way to write it -- a live preview beside the
+textarea, syntax-highlighted code blocks, and a `rich_editor` feature flag so the
+richer UI ships dark. Plan Markdown Decision 2 fixes the approach: **server-rendered
+Markdown, no JS editor framework.** The preview is not a second client-side
+renderer that could drift from what is stored; it is the same server pipeline the
+save path runs, called over a small endpoint.
+
+**The parity contract.** `learning_logs/views.py` adds `preview_markdown`, a
+`@login_required` `@require_POST` view that renders the submitted `body_markdown`
+through `core.config.render_markdown` and returns `{"html": ...}`. `Entry.save`
+(Phase 14) calls that same function, so the preview and the stored `body_html` are
+the same bytes. Two tests pin it: a gate test (`test_preview_matches_what_saving_stores`)
+and the corpus eval below. The preview is gated by the `rich_editor` flag -- off,
+the endpoint 404s, so the flag controls the capability, not only whether the pane
+is drawn. `_rich_editor_enabled(request)` is shared by the view that renders the
+form and the endpoint. Accepted order of decorators: an anonymous request of any
+method redirects to login (`login_required` first), a signed-in `GET` is 405
+(`require_POST`), and only a signed-in `POST` with the flag on renders.
+
+**The UI.** `learning_logs/templates/learning_logs/_markdown_editor.html` is
+included by `new_entry.html` and `edit_entry.html` (before the submit button, so
+the pane sits with the field). With the flag off it renders nothing and the plain
+textarea the app has always shown is the whole editor. With it on, a debounced
+(400 ms) script posts the textarea to the endpoint and assigns the sanitized HTML
+to the pane. The HTML is sanitized server-side before it leaves, which is what
+makes the `innerHTML` assignment safe. `learning_logs/urls.py` adds the `preview/`
+route; `base.html` links a committed Pygments stylesheet
+(`learning_logs/static/learning_logs/pygments.css`, generated from Pygments'
+`default` style for the `highlight` css class the renderer emits), and a gate test
+asserts the shipped file equals what Pygments generates so a version bump surfaces
+as a diff.
+
+**Accessibility.** The pane is a labelled `role="region"`
+(`aria-labelledby` the visible "Preview" heading) and is deliberately **not** a
+live region: the whole `innerHTML` is replaced on every debounced render, so
+`aria-live` there would re-announce the entire preview on each keystroke pause. A
+separate visually-hidden `role="status"` node carries short, infrequent messages
+(a render error, or that a render succeeded after one), announced only on a state
+transition so a burst of successful renders stays silent.
+
+**The critic pass and the blocker it found.** This phase ran the medium-task
+protocol: one cold, adversarial critic with no part in building it
+(`/tmp/phase15-critique/`). Verdict **PASS_WITH_FINDINGS**: the four frozen
+acceptance criteria were independently reproduced (parity byte-for-byte over the
+corpus, an XSS payload battery fully inert, correct gating, GET/POST/CSRF/auth
+status codes), but the critic found a blocker -- **rendering is unbounded and
+quadratic**. Python-Markdown's inline-emphasis pass is quadratic in the emphasis
+marker count, so `preview_markdown` and `Entry.save` would render attacker- or
+user-shaped Markdown with no cap; the critic measured 150 KB of `*a*` at ~90 s of
+CPU. That is a cheap denial-of-service through one authenticated POST, and a UX
+trap for a user pasting emphasis-heavy prose.
+
+**The fix, in one place.** `core/rendering.py` gains a "Rendering bounds" gate:
+`MAX_RENDER_CHARS = 64 * 1024`, `MAX_EMPHASIS_MARKERS = 8000`,
+`class RenderInputTooLarge(ValueError)`, and `check_renderable(text)`. `render`
+calls `check_renderable` before parsing, so **every** caller -- the entry save
+path, the Phase 14 backfill migration, and the Phase 15 endpoint -- is bounded by
+the same rule and none of them has to remember it. The endpoint answers an
+over-bound body with **413** and a JSON `error`; `EntryForm.clean_body_markdown`
+calls the same `check_renderable` and surfaces it as an inline field error, so the
+save path re-renders the form (200) instead of raising inside `save()` (500). The
+other five findings -- the `aria-live` flood, a CSRF token read from the wrong
+form's `querySelector`, a stale preview with no request sequencing, a missing
+empty/error state, and a docstring that misstated the GET status -- are fixed; the
+script now scopes the token to its own form, aborts a superseded fetch, and shows
+an empty-state hint.
+
+**Verification.** `ruff check learning_logs core evals` clean; `makemigrations
+--check --dry-run` -> "No changes detected"; `pytest learning_logs core evals` ->
+**698 passed**; the full suite `pytest` -> **798 passed** (754 before, +44). The
+bound was re-measured directly: the critic's 150 KB `*a*` payload, ~90 s before,
+now raises `RenderInputTooLarge` in 0.0000 s, while a realistic 22 KB entry renders
+in 0.26 s.
+
+---
+
 ## How to run the reference
 
 ```bash

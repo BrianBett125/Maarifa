@@ -130,7 +130,15 @@ fenced code, Pygments-highlighted code) pipelines with no deploy. The pure
 `render` raises on an unknown flavor -- a bad explicit write fails loudly -- while
 the read path audits (`setting.read.invalid`) and falls back to the default, so a
 misconfigured row never 500s a page. The data migration that backfills
-`body_html` (Phase 14) calls this same pipeline.
+`body_html` (Phase 14) calls this same pipeline. The pipeline is bounded:
+`render` first runs `check_renderable`, which rejects a body past
+`MAX_RENDER_CHARS` (64 KB) or `MAX_EMPHASIS_MARKERS` (8000) with
+`RenderInputTooLarge`. Without it, Python-Markdown's inline-emphasis pass is
+quadratic in the marker count, so an attacker-shaped body (150 KB of `*a*` is
+about 90 seconds of CPU) is a cheap way to pin a worker through `Entry.save` or
+the Phase 15 preview endpoint. The bound lives in `render`, so every caller
+inherits it; the preview endpoint answers an over-bound body with 413 and the
+entry form surfaces it as a field error.
 
 ## Layout
 
@@ -159,9 +167,11 @@ misconfigured row never 500s a page. The data migration that backfills
 - `schedules.py` — the crontab field names and ranges, the cadence validator
   (`validate_crontab`), and the expression formatter (`cron_expression`); no ORM,
   the counterpart of `flags.py` for job cadence.
-- `rendering.py` — the Markdown flavor choices, the sanitizer allowlist, and the
-  pure `render` / `sanitize_html` / `validate_flavor` pipeline; no ORM, the
-  counterpart of `flags.py` for entry bodies.
+- `rendering.py` — the Markdown flavor choices, the sanitizer allowlist, the
+  rendering bounds (`MAX_RENDER_CHARS`, `MAX_EMPHASIS_MARKERS`,
+  `check_renderable`, `RenderInputTooLarge`), and the pure `render` /
+  `sanitize_html` / `validate_flavor` pipeline; no ORM, the counterpart of
+  `flags.py` for entry bodies.
 - `beat.py` — `load_beat_schedule`, the Celery-beat loader that reads enabled
   `ScheduleConfig` rows; called by `ll_project.celery`.
 - `crypto.py` — Fernet encryption for `is_secret` rows.

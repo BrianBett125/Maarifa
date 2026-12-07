@@ -1,7 +1,26 @@
+from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Topic, Entry
-from .forms import TopicForm,EntryForm
+from django.views.decorators.http import require_POST
+
+from core.config import feature_enabled, render_markdown
+from core.rendering import RenderInputTooLarge
+
+from .forms import EntryForm, TopicForm
+from .models import Entry, Topic
+
+# The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
+# and the endpoint behind it). It is seeded off in
+# ``core/migrations/0005_seed_feature_flags.py``; with it off the entry form is
+# the plain textarea the app has always shown, so the richer editor ships dark
+# and an operator turns it on from the admin with no deploy.
+RICH_EDITOR_FLAG = 'rich_editor'
+
+
+def _rich_editor_enabled(request):
+    """Whether the Markdown editor UI is on for this request's user (Phase 15)."""
+    return feature_enabled(RICH_EDITOR_FLAG, user=request.user)
+
 
 def index(request):
     """the homepage for learning_logs."""
@@ -62,7 +81,11 @@ def new_entry(request, topic_id):
             return redirect('learning_logs:topic', topic_id=topic_id)
 
     # Display a blank or invalid form.
-    context = {'topic': topic, 'form': form}
+    context = {
+        'topic': topic,
+        'form': form,
+        'rich_editor': _rich_editor_enabled(request),
+    }
     return render(request, 'learning_logs/new_entry.html', context)
 
 @login_required
@@ -83,7 +106,12 @@ def edit_entry(request, entry_id):
             form.save()
             return redirect('learning_logs:topic', topic_id=topic.id)
 
-    context = {'entry': entry, 'topic': topic, 'form': form}
+    context = {
+        'entry': entry,
+        'topic': topic,
+        'form': form,
+        'rich_editor': _rich_editor_enabled(request),
+    }
     return render(request, 'learning_logs/edit_entry.html', context)
 
 @login_required
@@ -147,4 +175,40 @@ def delete_entry(request, entry_id):
 
     context = {'entry': entry, 'topic': topic}
     return render(request, 'learning_logs/delete_entry.html', context)
+
+@login_required
+@require_POST
+def preview_markdown(request):
+    """Render submitted Markdown to sanitized HTML for the editor preview (Phase 15).
+
+    The preview pane posts the entry textarea here and injects the response, so
+    what the author sees while writing is what ``Entry.save`` will store: both
+    paths run ``core.config.render_markdown``, which resolves the same
+    ``editor.markdown_flavor`` ``Setting`` and applies the same Phase 13
+    sanitizer. That shared read path is what makes the preview and the stored
+    ``body_html`` the same bytes rather than two renderers that can drift.
+
+    Only a signed-in ``POST`` reaches the flag check. ``login_required`` runs
+    first, so an anonymous request of any method redirects to login; then
+    ``require_POST`` rejects a signed-in ``GET`` with 405; only then is the
+    ``rich_editor`` flag read, and with it off the request 404s. The flag
+    therefore controls the capability, not merely whether the pane is drawn.
+
+    A body past the Phase 13 rendering bounds (:class:`RenderInputTooLarge`) is
+    rejected with 413 and a JSON ``error``, not a 500 -- the endpoint is the one
+    place an unauthenticated-in-body but attacker-shaped payload could otherwise
+    pin a worker (see ``core.rendering``'s "Rendering bounds").
+
+    Returns ``200`` with ``{"html": ...}``. The HTML is sanitized before it
+    leaves the server, which is what makes it safe for the client to assign to
+    ``innerHTML``.
+    """
+    if not _rich_editor_enabled(request):
+        raise Http404('rich_editor is not enabled')
+    markdown = request.POST.get('body_markdown', '')
+    try:
+        html = render_markdown(markdown)
+    except RenderInputTooLarge as exc:
+        return JsonResponse({'error': str(exc)}, status=413)
+    return JsonResponse({'html': html})
 
