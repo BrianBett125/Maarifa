@@ -19,6 +19,7 @@ migration history. Models arrive in the phases that own them:
 | 10 | `Permission` / `Role` / `RoleAssignment`, `has()` / `policy_for()` |
 | 11 | `NotificationTemplate` / `ScheduleConfig`, `render_notification()`, beat loader |
 | 12 | `AuditRecord` (append-only), `core.audit` persistence, `RequestIDMiddleware`, login/logout wiring |
+| 13 | `core.rendering` (Markdown to sanitized HTML), `render_markdown()`, `editor.markdown_flavor` Setting |
 
 Runtime access to configuration goes through one read path so every caller sees
 the same precedence, caching, and validation:
@@ -108,6 +109,29 @@ that forgets the rule cannot rewrite history. That grant is environment-specific
 and is not part of the migration; the code-level guards above are the part the
 test suite asserts.
 
+Entry bodies are Markdown, rendered to HTML safely (Phase 13). `core.rendering`
+is the one pipeline: `render(text, flavor)` parses Markdown with a named flavor's
+extensions and passes the result through `sanitize_html`, and `sanitize_html` is
+the sanitizer on its own so a caller holding HTML can clean it without
+re-parsing. The sanitizer is not optional -- Python-Markdown passes raw HTML
+through verbatim, so `render` without it is a stored-XSS hole -- and `nh3` is
+what closes it: everything outside a fixed allowlist is stripped,
+`javascript:`/`data:` URLs are dropped, the subtree of `<script>`/`<style>` is
+removed rather than unwrapped, and a surviving link gains
+`rel="noopener noreferrer"`. Images are deliberately not in the allowlist (a
+Markdown `![]()` is Phase 16's attachment territory; an arbitrary `<img>` is a
+tracking-pixel and mixed-content vector), and `id`/`name` are never allowed so an
+`attr_list` cannot clobber the DOM. The pipeline is deterministic, so a rendered
+body can be cached and re-derived identically. `config.render_markdown(text,
+flavor=None)` is the read path: with no explicit flavor it uses the
+`editor.markdown_flavor` `Setting` (`config.markdown_flavor()`), so an operator
+switches between the baseline (`commonmark`) and GitHub-flavored (`gfm`: tables,
+fenced code, Pygments-highlighted code) pipelines with no deploy. The pure
+`render` raises on an unknown flavor -- a bad explicit write fails loudly -- while
+the read path audits (`setting.read.invalid`) and falls back to the default, so a
+misconfigured row never 500s a page. The data migration that backfills
+`body_html` (Phase 14) calls this same pipeline.
+
 ## Layout
 
 - `apps.py` — `CoreConfig`, the app configuration; `ready()` connects the
@@ -135,14 +159,17 @@ test suite asserts.
 - `schedules.py` — the crontab field names and ranges, the cadence validator
   (`validate_crontab`), and the expression formatter (`cron_expression`); no ORM,
   the counterpart of `flags.py` for job cadence.
+- `rendering.py` — the Markdown flavor choices, the sanitizer allowlist, and the
+  pure `render` / `sanitize_html` / `validate_flavor` pipeline; no ORM, the
+  counterpart of `flags.py` for entry bodies.
 - `beat.py` — `load_beat_schedule`, the Celery-beat loader that reads enabled
   `ScheduleConfig` rows; called by `ll_project.celery`.
 - `crypto.py` — Fernet encryption for `is_secret` rows.
 - `config.py` — the typed, scoped, cached accessor (`settings.get`), the flag
   read path (`feature_enabled`), the workflow read path (`workflow_for`,
   `transition`), the authorization read path (`has`, `has_role`, `policy_for`),
-  and the notification read path (`notification_template`,
-  `render_notification`).
+  the notification read path (`notification_template`, `render_notification`),
+  and the Markdown read path (`markdown_flavor`, `render_markdown`).
 - `audit.py` — the audit sink: the persisting `emit` sink, the `record` helper,
   the request-scoped context (request id and actor), and `set_audit_hook` for a
   test or a later phase to swap the sink.
@@ -156,5 +183,14 @@ test suite asserts.
 - `urls.py` — the app's URLconf, mounted at `/core/`.
 - `migrations/` — schema; `0001_initial.py` is an empty anchor, then the
   `Setting`, `FeatureFlag`, workflow, RBAC, notification-template,
-  schedule-config, and audit-record tables and their seed data.
-- `tests/` — gate tests.
+  schedule-config, and audit-record tables and their seed data (including the
+  `editor.markdown_flavor` Setting).
+- `tests/` — gate tests. The Markdown golden set lives in `evals/markdown/`.
+
+## Tests and evals
+
+Gate tests live in `core/tests/` and run on every commit. The Markdown corpus
+eval lives in `evals/markdown/` (Phase 13): a frozen input-to-sanitized-HTML
+golden set that fails on any byte change to the rendered output, so a parser,
+extension, or allowlist change is reviewed rather than silent. Gate and eval
+share one runner; select the eval lane with `pytest -m eval`.

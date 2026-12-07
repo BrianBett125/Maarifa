@@ -14,6 +14,15 @@ boto3==1.40.59
 # infrastructure (SETTINGS_ENCRYPTION_KEY), never a Setting itself.
 cryptography==51.0.0
 
+# Markdown rendering pipeline (Phase 13). Markdown parses the source; nh3
+# sanitizes the resulting HTML against a fixed allowlist, so raw HTML a user
+# wrote (Python-Markdown passes it through) cannot survive as executable markup.
+# Pygments is Markdown's ``codehilite`` backend, which highlights fenced code
+# blocks server-side; Phase 15 ships the matching stylesheet.
+Markdown==3.11.4
+nh3==0.3.8
+Pygments==2.21.0
+
 # Testing
 pytest==9.2.0
 pytest-django==4.14.0
