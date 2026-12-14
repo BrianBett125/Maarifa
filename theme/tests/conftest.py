@@ -300,3 +300,43 @@ def topic_capture_page(page, request):
         request=req,
     )
     return _serve_theme_page(page, html)
+
+
+@pytest.fixture(params=('new', 'edit', 'invalid'))
+def entry_editor_page(page, request):
+    """The real Markdown authoring form in its clean and validation states."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    from learning_logs.forms import EntryForm
+
+    req = RequestFactory().get('/new_entry/1/')
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    topic = SimpleNamespace(id=1, text='Learning systems')
+    entry = SimpleNamespace(id=2, topic=topic)
+    form = (
+        EntryForm(data={'body_markdown': ''})
+        if request.param == 'invalid'
+        else EntryForm(initial={'body_markdown': 'A note with **Markdown**.'})
+    )
+    if request.param == 'invalid':
+        form.is_valid()
+    template_name = (
+        'learning_logs/edit_entry.html' if request.param == 'edit'
+        else 'learning_logs/new_entry.html'
+    )
+    html = render_to_string(
+        template_name,
+        {
+            'topic': topic,
+            'entry': entry,
+            'form': form,
+            'rich_editor': True,
+            'user': user,
+            'request': req,
+            'messages': [],
+        },
+        request=req,
+    )
+    return _serve_theme_page(page, html)

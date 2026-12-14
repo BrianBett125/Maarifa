@@ -184,6 +184,50 @@ def test_topic_page_shows_the_upload_form_when_the_flag_is_on(client, user, entr
     assert 'Attach a file' in html
     assert reverse('learning_logs:upload_attachment', args=[entry.id]) in html
     assert 'multipart/form-data' in html
+    assert 'accept="application/msword,application/pdf' in html
+    assert 'Maximum size: 10.0' in html
+
+
+def test_upload_control_reflects_operator_media_settings(client, user, entry):
+    enable_attachments()
+    Setting.objects.update_or_create(
+        key='media.allowed_types',
+        scope_type=ScopeType.GLOBAL,
+        scope_id=None,
+        defaults={'value': ['image/png'], 'value_type': ValueType.JSON},
+    )
+    set_max_upload_mb(2)
+    cache.clear()
+    client.force_login(user)
+
+    html = client.get(
+        reverse('learning_logs:topic', args=[entry.topic_id])
+    ).content.decode()
+
+    assert 'accept="image/png"' in html
+    assert 'Allowed: image/png.' in html
+    assert 'Maximum size: 2.0' in html
+    assert 'application/pdf' not in html
+
+
+def test_upload_policy_rejection_is_inline_and_accessibly_described(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+
+    response = client.post(
+        reverse('learning_logs:upload_attachment', args=[entry.id]),
+        {'file': SimpleUploadedFile('notes.exe', b'not allowed', content_type='application/x-msdownload')},
+    )
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'File not attached.' in html
+    assert 'Files of type &#x27;application/x-msdownload&#x27; are not allowed.' in html
+    assert 'role="alert"' in html
+    assert 'aria-invalid="true"' in html
+    assert 'aria-describedby="id_file-help id_file-error"' in html
+    assert 'Maximum size: 10.0' in html
+    assert not Attachment.objects.filter(entry=entry).exists()
 
 
 # --- Upload is POST-only ----------------------------------------------------

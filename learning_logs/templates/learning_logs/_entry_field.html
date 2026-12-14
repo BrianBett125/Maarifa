@@ -1,0 +1,10 @@
+{% load maarifa %}
+{# Keep the authoring field visually quiet while exposing its accessible name. #}
+<div class="mf-field">
+  {{ field|field_control }}
+  {% if field.errors %}
+    <div class="mf-field-error" id="{{ field.auto_id }}-error">
+      {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+</div>

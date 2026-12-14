@@ -187,7 +187,7 @@ The brief lists a React stack (React, Vite, shadcn/ui, TanStack Query, Zustand, 
 | CSS architecture | **3 layers: tokens → base → components** (plain CSS, no preprocessor) | Native CSS custom properties + `@layer` do what Sass did here, with zero tooling. | Sass/Less — an extra build step for nothing. |
 | Icons | **Lucide SVGs vendored into a sprite + `<use>`** | Lucide is the brief's icon set; shipping the SVGs keeps "no JS dependency" and tree-shakes to only the icons used. | `lucide` npm JS runtime — a build step and a JS dependency for static icons. |
 | JS | **Vanilla ES modules, "islands" only** | Matches the one existing island; P4. | Alpine (~15 KB, adds a dependency for little), React/Vue, Stimulus (Rails-shaped). |
-| Interactivity for progressive enhancement | **Defer HTMX; adopt only if a screen needs a partial update and justify it then** | HTMX fits Django well, but it is a dependency and nothing today needs it. The attachments re-render is the first candidate; decide at Phase F8. | Adopting HTMX now "because it's the Django way". |
+| Interactivity for progressive enhancement | **Defer HTMX; adopt only if a screen needs a partial update and justify it then** | HTMX fits Django well, but it is a dependency. F8 reviewed the attachment re-render and kept full-page POST/response: this is a low-frequency, single-form action, and the normal server render already returns the inline validation state. | Adopting HTMX now "because it's the Django way". |
 | Server state / data fetching | **None (full-page requests)** | The server renders; there is no client cache to manage. | TanStack Query — needs an API. |
 | Client state | **None (Django session + request context)** | The only "state" is the logged-in user and the current page. | Zustand/Redux — no client store needed. |
 | Routing | **Django URLconf** | Already routed. | React Router / TanStack Router — SPA concept. |
@@ -882,7 +882,7 @@ Twelve phases, sequential. Each phase is independently shippable and leaves the 
 
 - **Objective:** the authoring surface from §6.8, including the flag-gated preview and attachments.
 - **Prerequisites:** F7.
-- **Tasks:** style `new_entry`/`edit_entry`; move the preview island to `theme/.../editor.js` and keep its abort/debounce/live-region behavior; style the attachment list and upload with the policy hint (`allowed_media_types` → `accept`, `max_upload_bytes` → hint text); style the inline policy-rejection alert; **decide the HTMX question** (§4.1) for the attachment re-render — adopt only if justified, else keep full-page.
+- **Tasks:** style `new_entry`/`edit_entry`; move the preview island to `theme/.../editor.js` and keep its abort/debounce/live-region behavior; style the attachment list and upload with the policy hint (`allowed_media_types` → `accept`, `max_upload_bytes` → hint text); style the inline policy-rejection alert; **decision:** keep the attachment re-render full-page (§4.1).
 - **Files:** `new_entry.html`, `edit_entry.html`, `delete_entry.html`, `delete_attachment.html`, `topic.html` (attachment area), `theme/static/theme/js/editor.js`.
 - **Backend dependencies:** `preview_markdown`, `upload_attachment`, `serve_attachment`, `delete_attachment`, `allowed_media_types`, `max_upload_bytes` (exist).
 - **Acceptance criteria:** preview renders sanitized HTML; oversize → 413 message; disallowed type → inline message naming the policy; attachments download with original filename.
@@ -963,7 +963,7 @@ These are the only places where the UI needs something the backend does not yet 
 | D1 | Palette reconciliation (keep forest/sage vs adopt navy/slate/teal) | Keep forest root, add slate structure + teal accent (§3.2) |
 | D2 | Move Bootstrap off CDN to a locally served copy | Yes — removes a render-blocking third-party request |
 | D3 | Adopt `ManifestStaticFilesStorage` (hashed assets) | Yes — better caching; needs `collectstatic` discipline |
-| D4 | HTMX for partial updates | Defer; decide at F8 only if the attachment re-render justifies it |
+| D4 | HTMX for partial updates | Defer; F8 kept the attachment re-render full-page because the upload is infrequent and server validation already returns its inline state |
 | D5 | The transition view (11.2 #1) | Add the small POST view (F9) |
 | D6 | Inter as the typeface (vs Bootstrap's system stack) | Yes — brand decision, self-hosted |
 | D7 | Dark theme scope (everywhere vs reading/operator surfaces only) | Reading + operator surfaces first, expand later |

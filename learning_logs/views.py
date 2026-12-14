@@ -8,12 +8,15 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.template.defaultfilters import filesizeformat
 from django.views.decorators.http import require_POST
 
 from core.config import (
     TransitionNotAllowed,
     WorkflowError,
     feature_enabled,
+    allowed_media_types,
+    max_upload_bytes,
     policy_for,
     render_markdown,
     transition,
@@ -162,12 +165,24 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     with a bound form so a rejected upload shows its error inline on the entry
     that produced it -- the same place the user made the mistake.
     """
+    attachments_enabled = _attachments_enabled(request)
+    media_types = sorted(allowed_media_types()) if attachments_enabled else ()
+    upload_limit = max_upload_bytes() if attachments_enabled else None
+    attachment_policy_hint = None
+    if attachments_enabled:
+        attachment_policy_hint = (
+            f'Allowed: {", ".join(media_types)}. '
+            f'Maximum size: {filesizeformat(upload_limit)}.'
+        )
     return {
         'topic': topic,
         'entries': topic.entry_set.select_related('workflow_state')
         .prefetch_related('attachments')
         .order_by('-date_added'),
-        'attachments_enabled': _attachments_enabled(request),
+        'attachments_enabled': attachments_enabled,
+        'attachment_allowed_types': media_types,
+        'attachment_max_upload_bytes': upload_limit,
+        'attachment_policy_hint': attachment_policy_hint,
         'attachment_form': attachment_form,
         'attachment_form_entry': attachment_form_entry,
     }

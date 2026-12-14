@@ -1,4 +1,5 @@
 from django import forms
+from django.template.defaultfilters import filesizeformat
 
 from core import media, rendering
 from core.config import allowed_media_types, max_upload_bytes
@@ -66,6 +67,17 @@ class AttachmentForm(forms.ModelForm):
         widgets = {
             'file': forms.ClearableFileInput(attrs={'aria-label': 'Attach a file'})
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        media_types = sorted(allowed_media_types())
+        self.fields['file'].widget.attrs['accept'] = ','.join(
+            media_types
+        )
+        self.fields['file'].help_text = (
+            f'Allowed: {", ".join(media_types)}. '
+            f'Maximum size: {filesizeformat(max_upload_bytes())}.'
+        )
 
     def clean_file(self):
         """Reject a file the media policy does not allow.

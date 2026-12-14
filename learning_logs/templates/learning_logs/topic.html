@@ -70,10 +70,24 @@
                 method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {% if attachment_form_entry == entry %}
-              {{ attachment_form.file }}
-              {{ attachment_form.file.errors }}
+              {% if attachment_form.file.errors %}
+                <div class="mf-upload-error" id="{{ attachment_form.file.auto_id }}-error" role="alert" aria-live="assertive">
+                  <strong>File not attached.</strong>
+                  {% for error in attachment_form.file.errors %}<p>{{ error }}</p>{% endfor %}
+                  <p>{{ attachment_policy_hint }}</p>
+                </div>
+              {% endif %}
+              <div class="mf-attachment-upload__control">
+                <label class="visually-hidden" for="{{ attachment_form.file.id_for_label }}">Attach a file</label>
+                {{ attachment_form.file|field_control }}
+                <p class="mf-field-hint" id="{{ attachment_form.file.auto_id }}-help">{{ attachment_form.file.help_text }}</p>
+              </div>
             {% else %}
-              <input type="file" name="file" aria-label="Attach a file">
+              <div class="mf-attachment-upload__control">
+                <label class="visually-hidden" for="attachment-file-{{ entry.id }}">Attach a file</label>
+                <input id="attachment-file-{{ entry.id }}" type="file" name="file" accept="{{ attachment_allowed_types|join:"," }}" aria-describedby="attachment-policy-{{ entry.id }}">
+                <p class="mf-field-hint" id="attachment-policy-{{ entry.id }}">{{ attachment_policy_hint }}</p>
+              </div>
             {% endif %}
             <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" name="submit">Attach file</button>
           </form>

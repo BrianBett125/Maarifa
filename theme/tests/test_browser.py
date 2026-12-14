@@ -295,6 +295,11 @@ def test_topic_capture_surfaces_have_no_axe_violations(topic_capture_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+def test_entry_editor_surfaces_have_no_axe_violations(entry_editor_page, axe):
+    results = axe.run(entry_editor_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
 def test_topic_delete_confirmation_focuses_the_page_heading(topic_capture_page):
     heading = topic_capture_page.locator('#delete-topic-heading')
     if heading.count():

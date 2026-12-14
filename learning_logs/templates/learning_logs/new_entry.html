@@ -1,4 +1,5 @@
 {% extends "learning_logs/base.html" %}
+{% load maarifa %}
 
 {% block title %}New entry · {{ topic.text }} | Maarifa{% endblock title %}
 
@@ -10,7 +11,7 @@
   <section class="mf-card mf-form-card" aria-label="New entry form">
     <form class="mf-form" action="{% url 'learning_logs:new_entry' topic.id %}" method="post">
       {% csrf_token %}
-      {{ form.as_div }}
+      {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
       {% include "learning_logs/_markdown_editor.html" %}
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Save entry</button>
