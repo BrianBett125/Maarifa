@@ -38,13 +38,13 @@ AUTHORED_CSS = (
     'utilities.css',
 )
 
-# The CSS budget was 30 KB while the authored stylesheets only carried tokens,
-# the base elements, and the app shell (Phases F1-F5). Phase F6-F9 grew them to
-# the whole learner surface (hero, toolbar, tables, cards, forms, editor,
-# lifecycle controls), which the original figure was never sized for. The budget
-# is a regression guard, not a target: it is re-derived from the shipped size
-# with headroom, not used to trim the design to fit. See frontend.md §8.3.
-CSS_BUDGET_BYTES = 48 * 1024
+# The 48 KiB gate covered tokens, components, and the learner surfaces through
+# F10. F11 adds the authenticated navigation rail/drawer, responsive shell,
+# page composition, and built-in password-flow screens without another runtime.
+# Re-derive the regression ceiling at 60 KiB, leaving roughly 11% headroom over
+# the measured 55,300-byte stylesheet set. The budget is not a target; it keeps
+# future growth visible while preserving the no-bundler architecture.
+CSS_BUDGET_BYTES = 60 * 1024
 JS_BUDGET_BYTES = 20 * 1024
 
 

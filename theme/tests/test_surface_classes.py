@@ -44,6 +44,11 @@ F6_TEMPLATES = (
     Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'topics.html',
 )
 
+SHELL_TEMPLATES = (
+    THEME_DIR / 'templates' / 'theme' / 'base.html',
+    THEME_DIR / 'templates' / 'theme' / 'components' / 'nav.html',
+)
+
 
 def _mf_classes_used(templates) -> set[str]:
     """Every ``mf-*`` token the given templates put in a ``class`` attribute."""
@@ -80,6 +85,10 @@ def test_the_f5_surfaces_use_only_design_system_classes():
 
 def test_the_f6_surfaces_use_only_design_system_classes():
     _assert_only_defined_classes(F6_TEMPLATES)
+
+
+def test_the_shared_shell_uses_only_design_system_classes():
+    _assert_only_defined_classes(SHELL_TEMPLATES)
 
 
 F7_TEMPLATES = tuple(

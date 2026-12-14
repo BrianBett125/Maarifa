@@ -742,6 +742,17 @@
     margin-inline: auto;
   }
 
+  .mf-auth-card { padding: clamp(var(--mf-space-4), 5vw, var(--mf-space-6)); }
+  .mf-auth-card .mf-card__header { display: block; }
+  .mf-auth-card__eyebrow {
+    margin: 0 0 var(--mf-space-2);
+    color: var(--mf-color-accent);
+    font-size: var(--mf-text-xs);
+    font-weight: var(--mf-weight-semibold);
+    letter-spacing: 0.08em;
+  }
+  .mf-auth-card__description { margin: 0; color: var(--mf-color-text-muted); font-size: var(--mf-text-sm); }
+
   .mf-confirm-card > :last-child { margin-bottom: 0; }
 
   .mf-confirm-card > .mf-form__actions { margin-top: var(--mf-space-5); }
@@ -929,23 +940,21 @@
 
   /* --- Hero (F6 shell, §6.1) --- */
 
-  /* The landing panel: a brand-coloured block on the page background, one
-     centered column of at most 45rem (~720px, §6.1). It reads off tokens, so
-     the dark theme is the same rule: brand ink and the inverse pair swap
-     together and the panel stays legible. */
+  /* Wide editorial introduction: the real product benefits sit beside the
+     call to action, using only the existing product copy. */
   .mf-hero {
-    max-width: 45rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr);
+    align-items: center;
+    min-height: min(68vh, 44rem);
+    gap: var(--mf-space-7);
+    max-width: var(--mf-content-max);
     margin-inline: auto;
-    padding: var(--mf-space-7) var(--mf-space-5);
+    padding: clamp(var(--mf-space-5), 6vw, var(--mf-space-8));
+    border: 1px solid var(--mf-color-border);
     border-radius: var(--mf-radius-lg);
-    background-color: var(--mf-color-brand);
-    background-image: radial-gradient(
-      130% 130% at 50% 0%,
-      rgba(255, 255, 255, 0.08),
-      rgba(255, 255, 255, 0) 62%
-    );
-    color: var(--mf-color-text-inverse);
-    text-align: center;
+    background: var(--mf-color-surface);
+    box-shadow: var(--mf-shadow-sm);
   }
 
   /* The brand mark is inlined (`theme/components/brand_mark.html`) so its
@@ -957,28 +966,49 @@
   }
 
   .mf-hero__mark {
-    width: 3.5rem;
-    height: 3.5rem;
-    margin: 0 auto var(--mf-space-4);
-    color: var(--mf-color-text-inverse);
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 0 var(--mf-space-4);
+    color: var(--mf-color-brand);
   }
 
-  /* The base layer gives every heading `--mf-color-text`, which on the
-     brand-filled panel is the wrong ink (dark on dark in the light theme). The
-     title restates the panel's inverse ink so it stays legible in both themes. */
+  .mf-hero__content { min-width: 0; }
+
+  .mf-hero__eyebrow,
+  .mf-hero__workflow-eyebrow {
+    margin: 0 0 var(--mf-space-2);
+    color: var(--mf-color-accent);
+    font-size: var(--mf-text-xs);
+    font-weight: var(--mf-weight-semibold);
+    letter-spacing: 0.08em;
+  }
+
+  .mf-hero__workflow {
+    padding: var(--mf-space-5);
+    border: 1px solid var(--mf-color-border);
+    border-inline-start: 3px solid var(--mf-color-brand);
+    border-radius: var(--mf-radius-lg);
+    background: var(--mf-color-surface-sunken);
+  }
+
+  .mf-hero__workflow-title {
+    max-width: 24rem;
+    margin-bottom: var(--mf-space-4);
+    font-size: var(--mf-text-2xl);
+    line-height: var(--mf-leading-2xl);
+  }
+
   .mf-hero__title {
     margin: 0 0 var(--mf-space-2);
-    color: var(--mf-color-text-inverse);
+    color: var(--mf-color-text);
     font-size: clamp(var(--mf-text-2xl), 6vw, var(--mf-text-4xl));
     font-weight: var(--mf-weight-bold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: -0.03em;
   }
 
-  /* Secondary hero copy is the inverse ink at reduced strength rather than a
-     separate colour token, so it holds on both the light and dark panel. */
   .mf-hero__tagline {
     margin: 0 0 var(--mf-space-4);
+    color: var(--mf-color-brand);
     font-size: var(--mf-text-lg);
     font-weight: var(--mf-weight-medium);
     opacity: 0.9;
@@ -986,52 +1016,57 @@
 
   .mf-hero__lead {
     max-width: 34rem;
-    margin: 0 auto var(--mf-space-6);
-    opacity: 0.88;
+    margin: 0 0 var(--mf-space-5);
+    color: var(--mf-color-text-muted);
   }
 
   .mf-hero__points {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--mf-space-4);
-    max-width: 40rem;
-    margin: 0 auto var(--mf-space-6);
+    gap: var(--mf-space-2);
+    margin: 0;
     padding: 0;
     list-style: none;
-    text-align: left;
   }
 
   .mf-hero__point {
     display: flex;
-    align-items: flex-start;
-    gap: var(--mf-space-2);
+    align-items: center;
+    gap: var(--mf-space-3);
+    min-height: 3rem;
+    padding-block: var(--mf-space-2);
+    border-bottom: 1px solid var(--mf-color-border);
     font-size: var(--mf-text-sm);
   }
 
-  /* The point icons take the panel's inverse ink too: `--mf-color-sage` is a
-     fixed #c5d7ad, which is the dark theme's brand fill, so a sage icon on the
-     dark panel would be invisible. */
+  .mf-hero__point:last-child { border-bottom: 0; }
+
   .mf-hero__point-icon {
-    margin-top: 0.1em;
-    color: var(--mf-color-text-inverse);
+    color: var(--mf-color-accent);
   }
 
   .mf-hero__actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: var(--mf-space-3);
+    margin-top: var(--mf-space-5);
   }
 
-  /* The hero type steps down and the value points stack at `sm` (§6.1). */
-  @media (max-width: 575.98px) {
+  .mf-body--public > #main-content.container {
+    width: calc(100% - 3rem);
+    max-width: var(--mf-content-max);
+    padding-inline: 0;
+  }
+
+  @media (max-width: 767.98px) {
     .mf-hero {
-      padding: var(--mf-space-6) var(--mf-space-4);
+      grid-template-columns: 1fr;
+      min-height: 0;
+      gap: var(--mf-space-5);
+      padding: var(--mf-space-5);
     }
 
-    .mf-hero__points {
-      grid-template-columns: 1fr;
-    }
+    .mf-hero__workflow { padding: var(--mf-space-4); }
+    .mf-body--public > #main-content.container { width: calc(100% - 1.5rem); }
   }
 
   /* --- Toolbar (F6, §6.4) --- */
@@ -1178,16 +1213,22 @@
     pointer-events: none;
   }
 
-  /* --- Masthead skin (§5.9) --- */
+  /* --- Application navigation --- */
 
-  /* Bootstrap keeps the responsive mechanics; these rules are the Maarifa skin
-     and outrank Bootstrap, so they win without `!important`. */
   .mf-nav {
-    background-color: var(--mf-color-surface);
-    border-bottom: 1px solid var(--mf-color-border);
+    position: relative;
+    z-index: var(--mf-z-nav);
   }
 
-  .mf-nav__brand {
+  .mf-nav--public {
+    min-height: var(--mf-topbar-height);
+    background: var(--mf-color-surface);
+    border-bottom: 1px solid var(--mf-color-border);
+    box-shadow: var(--mf-shadow-xs);
+  }
+
+  .mf-nav__brand,
+  .mf-sidebar__brand {
     display: inline-flex;
     align-items: center;
     gap: var(--mf-space-2);
@@ -1196,11 +1237,13 @@
     text-decoration: none;
   }
 
-  .mf-nav__brand:hover {
+  .mf-nav__brand:hover,
+  .mf-sidebar__brand:hover {
     color: var(--mf-color-accent);
   }
 
-  .mf-nav__mark {
+  .mf-nav__mark,
+  .mf-sidebar__mark {
     display: block;
     width: 2rem;
     height: 2rem;
@@ -1225,21 +1268,203 @@
     font-weight: var(--mf-weight-medium);
   }
 
-  .mf-nav__user {
+  .mf-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: calc(var(--mf-z-nav) + 1);
+    display: flex;
+    width: var(--mf-sidebar-width);
+    flex-direction: column;
+    padding: var(--mf-space-4) var(--mf-space-3);
+    border-right: 1px solid var(--mf-color-border);
+    background: var(--mf-color-surface);
+    transition: transform var(--mf-dur-base) var(--mf-ease);
+  }
+
+  .mf-sidebar__brand {
+    min-height: 44px;
+    padding-inline: var(--mf-space-2);
+    font-size: var(--mf-text-lg);
+  }
+
+  .mf-sidebar__section {
+    margin: var(--mf-space-6) var(--mf-space-2) var(--mf-space-2);
     color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-xs);
+    font-weight: var(--mf-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mf-sidebar__links {
+    display: grid;
+    gap: var(--mf-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mf-sidebar__link,
+  .mf-sidebar__logout {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: var(--mf-space-3);
+    padding: var(--mf-space-2) var(--mf-space-3);
+    border: 0;
+    border-radius: var(--mf-radius-md);
+    background: transparent;
+    color: var(--mf-color-text-muted);
+    font: inherit;
+    font-size: var(--mf-text-sm);
+    font-weight: var(--mf-weight-medium);
+    text-align: left;
+    text-decoration: none;
+    transition: background-color var(--mf-dur-fast) var(--mf-ease), color var(--mf-dur-fast) var(--mf-ease);
+  }
+
+  .mf-sidebar__link .mf-icon,
+  .mf-sidebar__logout .mf-icon { width: 1.125rem; height: 1.125rem; }
+
+  .mf-sidebar__link:hover,
+  .mf-sidebar__logout:hover {
+    background: var(--mf-color-surface-sunken);
+    color: var(--mf-color-text);
+  }
+
+  .mf-sidebar__link[aria-current="page"] {
+    background: var(--mf-color-accent-soft);
+    color: var(--mf-color-brand-hover);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-sidebar__account {
+    display: grid;
+    gap: var(--mf-space-2);
+    margin-top: auto;
+    padding: var(--mf-space-3) var(--mf-space-1) 0;
+    border-top: 1px solid var(--mf-color-border);
+  }
+
+  .mf-sidebar__identity { display: flex; align-items: center; gap: var(--mf-space-2); padding-inline: var(--mf-space-2); }
+
+  .mf-sidebar__avatar {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: var(--mf-radius-full);
+    background: var(--mf-color-accent-soft);
+    color: var(--mf-color-brand-hover);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-sidebar__greeting { margin: 0; color: var(--mf-color-text); font-size: var(--mf-text-sm); font-weight: var(--mf-weight-medium); }
+  .mf-sidebar__account-label { margin: 0; color: var(--mf-color-text-muted); font-size: var(--mf-text-xs); }
+  .mf-sidebar__account form { margin: 0; }
+  .mf-sidebar__logout { width: 100%; cursor: pointer; }
+  .mf-sidebar__account-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: var(--mf-space-2);
+    color: var(--mf-color-accent);
     font-size: var(--mf-text-sm);
   }
+
+  .mf-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--mf-z-nav);
+    display: flex;
+    min-height: var(--mf-topbar-height);
+    align-items: center;
+    gap: var(--mf-space-3);
+    margin-inline-start: var(--mf-sidebar-width);
+    padding-inline: clamp(var(--mf-space-4), 4vw, var(--mf-space-7));
+    border-bottom: 1px solid var(--mf-color-border);
+    background: color-mix(in srgb, var(--mf-color-surface) 96%, transparent);
+    box-shadow: var(--mf-shadow-xs);
+  }
+
+  .mf-topbar__context { display: grid; gap: 1px; }
+  .mf-topbar__eyebrow { color: var(--mf-color-text-muted); font-size: var(--mf-text-xs); font-weight: var(--mf-weight-semibold); letter-spacing: 0.08em; }
+  .mf-topbar__title { color: var(--mf-color-text); font-size: var(--mf-text-sm); font-weight: var(--mf-weight-medium); }
+
+  .mf-nav-toggle {
+    display: none;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    place-items: center;
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-md);
+    background: var(--mf-color-surface);
+    color: var(--mf-color-text);
+  }
+
+  .mf-nav-backdrop { display: none; }
 
   .mf-nav__brand,
   .mf-nav__link,
   .mf-alert__dismiss,
-  .mf-nav__toggler {
-    min-height: 44px;
-  }
+  .mf-nav__toggler { min-height: 44px; }
 
   .mf-alert__dismiss,
-  .mf-nav__toggler {
-    min-width: 44px;
+  .mf-nav__toggler { min-width: 44px; }
+
+  .mf-body--workspace > #main-content {
+    width: calc(100% - var(--mf-sidebar-width));
+    max-width: var(--mf-content-max);
+    margin: 0 auto 0 var(--mf-sidebar-width);
+    padding: var(--mf-space-6) clamp(var(--mf-space-4), 4vw, var(--mf-space-7));
+  }
+  .mf-body--workspace > .mf-footer {
+    width: calc(100% - var(--mf-sidebar-width));
+    margin-inline-start: var(--mf-sidebar-width);
+  }
+  .mf-body--workspace.mf-nav-open { overflow: hidden; }
+
+  @media (max-width: 991.98px) {
+    .mf-topbar { margin-inline-start: 0; padding-inline: var(--mf-space-3); }
+    .mf-sidebar {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      width: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--mf-color-border);
+    }
+    .mf-workspace-nav[data-nav-enhanced="true"] .mf-sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: calc(var(--mf-z-nav) + 2);
+      width: var(--mf-sidebar-width);
+      border-right: 1px solid var(--mf-color-border);
+      border-bottom: 0;
+      transform: translateX(-105%);
+    }
+    .mf-workspace-nav[data-nav-enhanced="true"] .mf-nav-toggle { display: grid; }
+    .mf-workspace-nav[data-nav-enhanced="true"].is-open .mf-sidebar { transform: translateX(0); }
+    .mf-workspace-nav[data-nav-enhanced="true"] .mf-nav-backdrop:not([hidden]) {
+      position: fixed;
+      inset: 0;
+      z-index: calc(var(--mf-z-nav) + 1);
+      display: block;
+      border: 0;
+      background: var(--mf-color-overlay);
+    }
+    .mf-body--workspace > #main-content {
+      width: 100%;
+      margin-inline: 0;
+      padding: var(--mf-space-5) var(--mf-space-3);
+    }
+    .mf-body--workspace > .mf-footer { width: 100%; margin-inline-start: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mf-sidebar { transition-duration: 1ms; }
   }
 
   /* --- Footer (F4 shell) --- */

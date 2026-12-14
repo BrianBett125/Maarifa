@@ -24,6 +24,7 @@ import pytest
 from django.conf import settings
 from django.template.loader import render_to_string
 from django.test import override_settings
+from django.urls import resolve
 
 TEST_TEMPLATES_DIR = Path(__file__).parent / 'templates'
 THEME_STATIC_ROOT = Path(settings.BASE_DIR) / 'theme' / 'static'
@@ -189,6 +190,7 @@ def home_page(page):
     from django.test import RequestFactory
 
     request = RequestFactory().get('/')
+    request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=False, username='')
     html = render_to_string(
         'learning_logs/index.html', {'user': user}, request=request
@@ -206,6 +208,7 @@ def app_shell_page(page):
     from django.test import RequestFactory
 
     request = RequestFactory().get('/')
+    request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=False, username='')
     messages = [Message(level=25, message='Saved.')]  # INFO=20, SUCCESS=25
     shell_template = (
@@ -250,6 +253,7 @@ def table_page(page):
     ]
     paginator = Paginator(topics, 20)
     request = RequestFactory().get('/topics/')
+    request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
     html = render_to_string(
         'learning_logs/topics.html',
@@ -276,6 +280,7 @@ def topic_capture_page(page, request):
     from learning_logs.forms import TopicForm
 
     req = RequestFactory().get('/new_topic/')
+    req.resolver_match = resolve(req.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
     topic = SimpleNamespace(
         id=1,
@@ -320,6 +325,7 @@ def entry_editor_page(page, request):
     from learning_logs.forms import EntryForm
 
     req = RequestFactory().get('/new_entry/1/')
+    req.resolver_match = resolve(req.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
     topic = SimpleNamespace(id=1, text='Learning systems')
     entry = SimpleNamespace(id=2, topic=topic)
@@ -381,6 +387,7 @@ def topic_lifecycle_page(page, monkeypatch):
         attachments=SimpleNamespace(all=lambda: ()),
     )
     request = RequestFactory().get('/topics/1/')
+    request.resolver_match = resolve(request.path_info)
     html = render_to_string(
         'learning_logs/topic.html',
         {
@@ -407,6 +414,7 @@ def entry_editor_visual_page(page):
     from learning_logs.forms import EntryForm
 
     request = RequestFactory().get('/new_entry/1/')
+    request.resolver_match = resolve(request.path_info)
     topic = SimpleNamespace(id=1, text='Learning systems')
     user = SimpleNamespace(is_authenticated=True, username='learner')
     html = render_to_string(

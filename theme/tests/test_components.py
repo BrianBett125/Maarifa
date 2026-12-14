@@ -290,7 +290,9 @@ def test_nav_renders_auth_states_and_aria_current():
         {
             'user': SimpleNamespace(is_authenticated=True, username='alice'),
             'request': SimpleNamespace(
-                resolver_match=SimpleNamespace(url_name='topics')
+                resolver_match=SimpleNamespace(
+                    namespace='learning_logs', url_name='topics'
+                )
             ),
             'csrf_token': 'tok-auth',
         },
@@ -299,6 +301,28 @@ def test_nav_renders_auth_states_and_aria_current():
     assert 'method="post"' in auth_html
     assert 'value="tok-auth"' in auth_html
     assert 'aria-current="page"' in auth_html
+
+
+def test_workspace_navigation_keeps_topics_active_on_nested_routes():
+    from types import SimpleNamespace
+
+    html = render_to_string(
+        'theme/components/nav.html',
+        {
+            'user': SimpleNamespace(is_authenticated=True, username='alice'),
+            'request': SimpleNamespace(
+                resolver_match=SimpleNamespace(
+                    namespace='learning_logs', url_name='topic'
+                )
+            ),
+            'csrf_token': 'tok',
+        },
+    )
+    assert 'href="/topics/"' in html
+    assert 'aria-current="page"' in html
+    assert 'href="/accounts/password_change/"' in html
+    assert 'file-text' in html
+    assert 'book-open' in html
 
 
 def test_base_shell_places_skip_link_first_and_loads_main_js():

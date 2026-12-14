@@ -40,7 +40,7 @@
 
   {% block head %}{% endblock head %}
 </head>
-<body>
+<body class="{% if user.is_authenticated %}mf-body--workspace{% else %}mf-body--public{% endif %}">
   {% block body %}
     <a class="mf-skip-link" href="#main-content">Skip to main content</a>
 

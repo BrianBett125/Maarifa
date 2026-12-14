@@ -28,9 +28,11 @@
       </div>
     {% endif %}
 
-    <div class="mf-card">
+    <div class="mf-card mf-auth-card">
       <div class="mf-card__header">
+        <p class="mf-auth-card__eyebrow">YOUR LEARNING SPACE</p>
         <h1 class="mf-card__title">Log in</h1>
+        <p class="mf-auth-card__description">Pick up where your curiosity left off.</p>
       </div>
 
       <form action="{% url 'accounts:login' %}" method="post">
@@ -49,6 +51,9 @@
 
       <p class="mf-card__meta">
         No account yet? <a href="{% url 'accounts:register' %}">Register</a>.
+      </p>
+      <p class="mf-card__meta">
+        Forgot your password? <a href="{% url 'accounts:password_reset' %}">Reset it</a>.
       </p>
     </div>
 

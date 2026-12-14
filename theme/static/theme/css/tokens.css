@@ -71,6 +71,11 @@
     --mf-space-4: 1rem;     --mf-space-5: 1.5rem;   --mf-space-6: 2rem;
     --mf-space-7: 3rem;     --mf-space-8: 4rem;
 
+    /* App-shell dimensions */
+    --mf-sidebar-width: 16rem;
+    --mf-topbar-height: 4.25rem;
+    --mf-content-max: 88rem;
+
     /* Radius (§5.4) */
     --mf-radius-sm:   4px;
     --mf-radius-md:   8px;
@@ -105,8 +110,8 @@
 
     --mf-color-brand:            #c5d7ad;
     --mf-color-brand-hover:      #d6e2c6;
-    --mf-color-accent:           #7dd3fc;
-    --mf-color-accent-hover:     #bae6fd;
+    --mf-color-accent:           #5eead4;
+    --mf-color-accent-hover:     #99f6e4;
     --mf-color-accent-soft:      #12283a;
     --mf-color-sage:             #c5d7ad;
     --mf-color-sage-muted:       #9cab8e;

@@ -1,71 +1,97 @@
 {% comment %}
-Shared masthead navigation (frontend.md §5.9, Phase F4).
-Uses Bootstrap's responsive collapse mechanics (`navbar-expand-md`) skinned
-with Maarifa's `.mf-nav` tokens so it wins without `!important`.
+Shared application navigation.
 
-Parameters (pass with `only`):
-  user        current request user
-  csrf_token  Django CSRF token (needed for the logout POST form)
-  request     current HttpRequest (optional; used for aria-current="page")
+Authenticated learners get a compact workspace rail with the two real
+destinations plus account/logout controls. Anonymous visitors get a responsive
+public masthead. No account switcher or notification controls are shown because
+the application has no such routes or data sources.
 {% endcomment %}
-<nav class="navbar navbar-expand-md mf-nav mb-4" aria-label="Primary" data-nav-root>
-  <div class="container">
-    <a class="navbar-brand mf-nav__brand" href="{% url 'learning_logs:index' %}">
-      {% include "theme/components/brand_mark.html" with extra_class="mf-nav__mark" only %}
-      <span>Maarifa</span>
-    </a>
+{% if user.is_authenticated %}
+  <div class="mf-workspace-nav" data-nav-root>
+    <nav class="mf-sidebar" id="workspace-navigation" aria-label="Primary navigation" data-nav-sidebar>
+      <a class="mf-sidebar__brand" href="{% url 'learning_logs:index' %}">
+        {% include "theme/components/brand_mark.html" with extra_class="mf-sidebar__mark" only %}
+        <span>Maarifa</span>
+      </a>
 
-    <button class="navbar-toggler mf-nav__toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarCollapse"
-            aria-controls="navbarCollapse"
-            aria-expanded="false"
-            aria-label="Toggle navigation">
-      {% include "theme/components/icon.html" with name="menu" extra_class="mf-icon--lg" only %}
-    </button>
-
-    <div class="collapse navbar-collapse" id="navbarCollapse">
-      <ul class="navbar-nav me-auto mb-2 mb-md-0">
-        <li class="nav-item">
-          <a class="nav-link mf-nav__link"
-             href="{% url 'learning_logs:topics' %}"
-             {% if request.resolver_match.url_name == 'topics' %}aria-current="page"{% endif %}>
-            Topics
+      <p class="mf-sidebar__section">Learning space</p>
+      <ul class="mf-sidebar__links">
+        <li>
+          <a class="mf-sidebar__link" href="{% url 'learning_logs:index' %}"
+             {% if request.resolver_match.url_name == 'index' %}aria-current="page"{% endif %}>
+            {% include "theme/components/icon.html" with name="file-text" only %}
+            <span>Home</span>
+          </a>
+        </li>
+        <li>
+          <a class="mf-sidebar__link" href="{% url 'learning_logs:topics' %}"
+             {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' %}aria-current="page"{% endif %}>
+            {% include "theme/components/icon.html" with name="book-open" only %}
+            <span>Topics</span>
           </a>
         </li>
       </ul>
 
-      <ul class="navbar-nav ms-auto mb-2 mb-md-0 align-items-md-center gap-md-2">
-        {% if user.is_authenticated %}
-          <li class="nav-item">
-            <span class="navbar-text mf-nav__user me-2">Hello, {{ user.username }}.</span>
-          </li>
-          <li class="nav-item">
-            <form action="{% url 'accounts:logout' %}" method="post" class="d-inline">
-              {% csrf_token %}
-              <button type="submit" name="submit" class="mf-btn mf-btn--secondary">
-                Log out
-              </button>
-            </form>
-          </li>
-        {% else %}
-          <li class="nav-item">
-            <a class="nav-link mf-nav__link"
-               href="{% url 'accounts:register' %}"
-               {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>
-              Register
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link mf-nav__link"
-               href="{% url 'accounts:login' %}"
-               {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>
-              Log in
-            </a>
-          </li>
-        {% endif %}
-      </ul>
-    </div>
+      <div class="mf-sidebar__account">
+        <div class="mf-sidebar__identity">
+          <span class="mf-sidebar__avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+          <div>
+            <p class="mf-sidebar__greeting">Hello, {{ user.username }}.</p>
+            <p class="mf-sidebar__account-label">Your learning space</p>
+          </div>
+        </div>
+        <a class="mf-sidebar__account-link" href="{% url 'accounts:password_change' %}">Change password</a>
+        <form action="{% url 'accounts:logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" name="submit" class="mf-sidebar__logout">
+            {% include "theme/components/icon.html" with name="log-out" only %}
+            <span>Log out</span>
+          </button>
+        </form>
+      </div>
+    </nav>
+
+    <button class="mf-nav-backdrop" type="button" aria-label="Close navigation" data-nav-backdrop hidden></button>
+    <header class="mf-topbar">
+      <button class="mf-nav-toggle" type="button" aria-controls="workspace-navigation"
+              aria-expanded="false" aria-label="Open navigation" data-nav-toggle>
+        {% include "theme/components/icon.html" with name="menu" extra_class="mf-icon--lg" only %}
+      </button>
+      <div class="mf-topbar__context">
+        <span class="mf-topbar__eyebrow">LEARNING WORKSPACE</span>
+        <span class="mf-topbar__title">Personal knowledge base</span>
+      </div>
+    </header>
   </div>
-</nav>
+{% else %}
+  <nav class="navbar navbar-expand-md mf-nav mf-nav--public mb-4" aria-label="Primary" data-nav-root>
+    <div class="container">
+      <a class="navbar-brand mf-nav__brand" href="{% url 'learning_logs:index' %}">
+        {% include "theme/components/brand_mark.html" with extra_class="mf-nav__mark" only %}
+        <span>Maarifa</span>
+      </a>
+
+      <button class="navbar-toggler mf-nav__toggler" type="button"
+              data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+              aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+        {% include "theme/components/icon.html" with name="menu" extra_class="mf-icon--lg" only %}
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarCollapse">
+        <ul class="navbar-nav ms-auto mb-2 mb-md-0 align-items-md-center gap-md-2">
+          <li class="nav-item">
+            <a class="nav-link mf-nav__link" href="{% url 'learning_logs:topics' %}">Topics</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link mf-nav__link" href="{% url 'accounts:register' %}"
+              {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Register</a>
+          </li>
+          <li class="nav-item">
+            <a class="mf-btn mf-btn--secondary" href="{% url 'accounts:login' %}"
+               {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Log in</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+{% endif %}

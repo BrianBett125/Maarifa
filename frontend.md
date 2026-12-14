@@ -497,7 +497,7 @@ Sizes: default and `.mf-btn--sm`. Every button has default / hover / active / fo
 - **Cards** (`.mf-card`): surface + border + `--mf-shadow-sm` + `--mf-radius-lg` + `--mf-space-5` padding. The entry card in [topic.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/topic.html) becomes `.mf-card`.
 - **Modals** (`.mf-modal`): a `<dialog>` element (native, focus-trapping, `Esc`-closable) — not a JS library. Docs: [MDN `<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog). Confirmations for destructive POSTs use this.
 - **Notifications** (`.mf-toast` + inline `.mf-alert`): Django messages, styled. `base.html` gains the `messages` block it lacks today (the framework is installed — `settings.py` has `django.contrib.messages` and the message context processor — but no template renders it yet).
-- **Navigation**: a top masthead (brand + primary nav + user menu). At `md` and below it collapses to a mobile pattern. For dense operator screens (Phase F11), a left rail variant is specified. The current navbar in [base.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/base.html) is `navbar-light bg-light`; it is rebuilt as `.mf-nav`.
+- **Navigation**: anonymous visitors use a compact masthead; authenticated learners use a desktop rail with the real Home and Topics destinations, account password change, and POST logout. Tablet/mobile uses an accessible drawer with backdrop, Escape close, focus return, and a no-JS list fallback. No search/profile/notification controls are rendered without routes or data.
 
 ### 5.10 Status indicators and the lifecycle
 
@@ -728,7 +728,7 @@ Reference: [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/). Non-negotiables:
 
 Even though this is server-rendered, the standards are concrete and testable:
 
-- **CSS/JS budget**: tokens+base+components+utilities ≤ **48 KB** uncompressed CSS; total JS ≤ **20 KB** uncompressed (the preview island is <3 KB today). Measure in CI. The CSS figure was raised from 30 KB at Phase F6: 30 KB sized tokens + base + the app shell (F1-F5), but the authored stylesheets now carry the whole learner surface (hero, toolbar, tables, cards, forms, editor, lifecycle controls). The budget is a regression guard re-derived from the shipped size with headroom, not a target to trim the design against. Authored CSS ships uncompressed at ~44 KB, gzipped far smaller; vendored Bootstrap is out of the count.
+- **CSS/JS budget**: tokens+base+components+utilities ≤ **60 KB** uncompressed CSS; total JS ≤ **20 KB** uncompressed. Measure in CI. The previous 48 KB gate covered the learner surfaces through F10. F11 adds the authenticated rail/drawer, responsive shell, and built-in password-flow screens; the 60 KB ceiling leaves roughly 11% headroom over the measured 55.3 KB authored CSS. It remains a regression guard, not a target to trim the design against; vendored Bootstrap is out of the count.
 - **Fonts**: one family, `woff2`, subset, `font-display: swap`, preloaded with `rel="preload"`.
 - **Icons**: sprite only, only-used icons; SVG `<use>` is cached with the CSS.
 - **Caching**: `whitenoise` serves hashed static files with long `Cache-Control`; fingerprint assets with Django's `ManifestStaticFilesStorage` (already available via `staticfiles`). **UNVERIFIED** whether that storage backend is configured today; enabling it is a settings change to confirm.
@@ -770,7 +770,7 @@ Recommended a11y/e2e tooling, Python-first to avoid a second runtime: **Playwrig
 - Responsive: no horizontal scroll at 320px; primary actions reachable within one screen at 320×568. CI runs the responsive marker as a dedicated browser lane.
 - Visual regression: six stable snapshots cover public home (desktop/mobile), topics (desktop/mobile), topic detail (mobile), and entry authoring (desktop). The browser comparison allows ≤0.5% changed pixels and mean RGB channel delta ≤1.0; refreshed references require visual review.
 - Keyboard: the scripted tab-order test confirms the skip-link is first; toast dismissal also verifies focus returns to main content.
-- Performance: CSS ≤ 48 KB, JS ≤ 20 KB, one font family, zero third-party render-blocking requests.
+- Performance: CSS ≤ 60 KB, JS ≤ 20 KB, one font family, zero third-party render-blocking requests.
 - Coverage: every new view path and template component has at least one test; the journey tests in §7 run end-to-end.
 
 ### 9.3 Where the tests live

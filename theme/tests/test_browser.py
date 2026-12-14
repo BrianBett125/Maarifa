@@ -25,7 +25,7 @@ pytestmark = pytest.mark.browser
 # The accent token value from theme/static/theme/css/tokens.css, as the browser
 # reports a computed background-color: the light value, then the dark override.
 ACCENT_RGB = 'rgb(14, 116, 144)'
-DARK_ACCENT_RGB = 'rgb(125, 211, 252)'
+DARK_ACCENT_RGB = 'rgb(94, 234, 212)'
 
 
 def test_test_page_has_no_axe_violations(theme_test_page, axe):
@@ -183,8 +183,7 @@ def _contrast_ratio(foreground, background):
 
 # Walks up from an element to the first ancestor with a painted background, and
 # returns that background with the element's own ink: the ratio the browser
-# actually composites. Needing no axe rule means it also covers the hero's
-# gradient panel, which axe can only mark "incomplete".
+# actually composites.
 #
 # Ink is read from what the element actually paints. A text or icon element
 # paints with `color`, but an SVG shape paints with its `stroke` (or `fill`
@@ -230,13 +229,9 @@ _EFFECTIVE_INK = """
     ],
 )
 def test_home_hero_ink_meets_contrast(home_page, theme, selector):
-    """§6.1's hero is a brand-filled panel, so every ink that lands on it must
-    keep WCAG 2.2 AA contrast in both themes. Several tokens fail this by
-    construction: the base layer gives each heading ``--mf-color-text`` (wrong on
-    a coloured panel), ``--mf-color-sage`` is the dark theme's own brand fill, so
-    a sage icon on the dark panel would be invisible, and the brand mark used to
-    be an ``<img>`` whose file hard-codes sage, which no theme can override. The
-    masthead mark is checked here too: it shares the asset and the same failure.
+    """The public page's hero and navigation identity stay legible in both
+    themes. The hero surface, mark, headings, and icons all resolve through
+    semantic tokens rather than the old hard-coded mark colour.
     """
     home_page.evaluate(
         "theme => document.documentElement.setAttribute('data-theme', theme)",
@@ -285,6 +280,30 @@ def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width)
         assert display == 'flex', 'topic row did not collapse into the mobile card layout'
     else:
         assert display == 'table-cell', 'desktop topic row should remain a table'
+
+
+@pytest.mark.parametrize('width', [375, 768, 991])
+@pytest.mark.responsive
+def test_workspace_drawer_opens_closes_and_returns_focus(table_page, width):
+    table_page.set_viewport_size({'width': width, 'height': 812})
+    toggle = table_page.locator('[data-nav-toggle]')
+    sidebar = table_page.locator('#workspace-navigation')
+    backdrop = table_page.locator('[data-nav-backdrop]')
+
+    assert toggle.get_attribute('aria-expanded') == 'false'
+    assert sidebar.get_attribute('aria-hidden') == 'true'
+    toggle.click()
+    assert toggle.get_attribute('aria-expanded') == 'true'
+    assert sidebar.get_attribute('aria-hidden') == 'false'
+    assert backdrop.is_visible()
+
+    table_page.keyboard.press('Escape')
+    assert toggle.get_attribute('aria-expanded') == 'false'
+    assert table_page.evaluate('() => document.activeElement === document.querySelector("[data-nav-toggle]")')
+
+    toggle.click()
+    backdrop.click(position={'x': 370, 'y': 400})
+    assert toggle.get_attribute('aria-expanded') == 'false'
 
 
 def test_topics_index_template_has_no_axe_violations(table_page, axe):
