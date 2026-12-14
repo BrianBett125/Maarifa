@@ -58,21 +58,42 @@ def test_home_page_renders_index_via_base(client):
 
 
 def test_home_page_renders_maarifa_hero(client):
+    # The hero is now the design system's `.mf-hero` (frontend.md §6.1), not the
+    # legacy `.maarifa-hero` Bootstrap block. The heading is title-case in the
+    # DOM and uppercased by CSS, so the assertion reads the markup, not the
+    # rendered case; the value points and the CTA are the design system's too.
     html = home_html(client)
     assert '<title>Maarifa | Learn. Reflect. Understand. Grow.</title>' in html
-    assert '<h1>MAARIFA</h1>' in html
+    assert 'class="mf-hero"' in html
+    assert 'class="mf-hero__title"' in html
+    assert '>Maarifa</h1>' in html
     assert 'Learn. Reflect. Understand. Grow.' in html
     assert 'Your personal universe of knowledge.' in html
-    assert 'class="lead mx-auto mb-4"' in html
     assert "Organize the topics you're exploring" in html
-    assert 'btn btn-primary btn-lg' in html
-    assert 'learning_logs/maarifa-mark.svg' in html
+    assert 'mf-hero__points' in html
+    assert 'mf-btn--lg' in html
+    # The hero mark is inlined from the shared include so its stroke can follow
+    # the theme (an `<img>` would carry the file's hard-coded sage stroke, which
+    # vanishes on the dark panel). The standalone `.svg` is only the favicon now.
+    assert 'class="mf-mark mf-hero__mark"' in html
     assert 'learning_logs/maarifa.css' in html
 
 
 def test_home_page_call_to_action_points_at_registration(client):
     html = home_html(client)
-    assert f'href="{reverse("accounts:register")}">Start learning &raquo;</a>' in html
+    assert f'href="{reverse("accounts:register")}"' in html
+    assert 'Start learning' in html
+
+
+def test_home_page_renders_no_unparsed_template_syntax(client):
+    # A multi-line `{# ... #}` is not a comment to Django: the tag regex has no
+    # re.DOTALL, so the braces print literally -- and once per iteration when
+    # they sit inside a `{% for %}`. Nothing unparsed may reach the browser.
+    html = home_html(client)
+    for marker in ('{#', '{%', '{{'):
+        assert marker not in html, (
+            f'unparsed template syntax {marker!r} leaked into the rendered page'
+        )
 
 
 # --- Responsive layout -----------------------------------------------------

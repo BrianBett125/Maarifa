@@ -71,7 +71,7 @@ def test_new_entry_page_links_back_to_the_topic(client, user, topic):
     response = client.get(reverse('learning_logs:new_entry', args=[topic.id]))
     html = response.content.decode()
     assert response.status_code == 200
-    assert 'Add a new entry:' in html
+    assert 'Capture a new idea' in html
     assert f'href="{reverse("learning_logs:topic", args=[topic.id])}"' in html
     assert 'csrfmiddlewaretoken' in html
 
@@ -143,7 +143,7 @@ def test_owner_can_open_the_edit_form_prefilled(client, user, topic):
     response = client.get(reverse('learning_logs:edit_entry', args=[entry.id]))
     html = response.content.decode()
     assert response.status_code == 200
-    assert 'Edit entry:' in html
+    assert 'Edit entry' in html
     assert 'Original text.' in html
     assert f'href="{reverse("learning_logs:topic", args=[topic.id])}"' in html
 
@@ -262,3 +262,25 @@ def test_delete_entry_with_an_unknown_id_returns_404_not_500(client, user):
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_entry', args=[999999]))
     assert response.status_code == 404
+
+
+def test_entry_lifecycle_is_owner_scoped_and_uses_the_configured_transition(
+    client, user, topic, other_topic
+):
+    entry = Entry.objects.create(topic=topic, body_markdown='A note.')
+    other_entry = Entry.objects.create(topic=other_topic, body_markdown='Private.')
+    client.force_login(user)
+
+    route = reverse(
+        'learning_logs:transition_workflow', args=['entry', entry.id]
+    )
+    assert client.post(route, {'to_state': 'In progress'}).status_code == 302
+    entry.refresh_from_db()
+    assert entry.workflow_state.name == 'In progress'
+
+    other_route = reverse(
+        'learning_logs:transition_workflow', args=['entry', other_entry.id]
+    )
+    assert client.post(other_route, {'to_state': 'In progress'}).status_code == 404
+    other_entry.refresh_from_db()
+    assert other_entry.workflow_state is None

@@ -1,19 +1,18 @@
 {% extends "learning_logs/base.html" %}
 
 {% block page_header %}
-  <h1>Delete attachment</h1>
+  {% include "theme/components/page_header.html" with title="Remove attachment" subtitle=topic.text only %}
 {% endblock page_header %}
 
 {% block content %}
-
-  <p><a href="{% url 'learning_logs:topic' topic.id %}">{{ topic }}</a></p>
-
-  <p>Delete <strong>{{ attachment.original_name }}</strong>? This cannot be undone.</p>
-
-  <form action="{% url 'learning_logs:delete_attachment' attachment.id %}" method='post'>
-    {% csrf_token %}
-    <button name="submit">Delete attachment</button>
-    <a href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
-  </form>
-
+  <section class="mf-card mf-form-card mf-confirm-card" aria-labelledby="delete-attachment-title">
+    <p class="mf-alert mf-alert--danger">This action can't be undone.</p>
+    <h2 class="mf-card__title" id="delete-attachment-title">Remove “{{ attachment.original_name }}”?</h2>
+    <p>The file will be removed from this learning note.</p>
+    <form class="mf-form__actions" action="{% url 'learning_logs:delete_attachment' attachment.id %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="mf-btn mf-btn--danger" name="submit">Remove attachment</button>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">Keep attachment</a>
+    </form>
+  </section>
 {% endblock content %}

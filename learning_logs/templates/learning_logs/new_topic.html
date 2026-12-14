@@ -1,12 +1,20 @@
 {% extends "learning_logs/base.html" %}
 
+{% block title %}New topic | Maarifa{% endblock title %}
+
+{% block page_header %}
+  {% include "theme/components/page_header.html" with title="Create a topic" subtitle="Give your learning a place to grow." only %}
+{% endblock page_header %}
+
 {% block content %}
-  <p>Add a new topic:</p>
-
-  <form action="{% url 'learning_logs:new_topic' %}" method='post'>
-    {% csrf_token %}
-    {{ form.as_div }}
-    <button name="submit">Add topic</button>
-  </form>
-
+  <section class="mf-card mf-form-card" aria-label="New topic form">
+    <form class="mf-form" action="{% url 'learning_logs:new_topic' %}" method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <div class="mf-form__actions">
+        <button type="submit" class="mf-btn mf-btn--primary" name="submit">Create topic</button>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topics' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
 {% endblock content %}

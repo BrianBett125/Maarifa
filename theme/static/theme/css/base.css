@@ -19,7 +19,15 @@
     scroll-behavior: smooth;
   }
 
+  /* The shell is a column that fills the viewport, so a short page (the empty
+     topics list, a 404, a confirmation) still ends with the footer on the
+     bottom edge instead of leaving it stranded mid-screen. `100vh` rather than
+     `100dvh`: the dynamic unit resizes as a mobile URL bar hides and would
+     reflow the page on every scroll. */
   body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     margin: 0;
     background-color: var(--mf-color-bg);
     color: var(--mf-color-text);
@@ -29,6 +37,12 @@
     line-height: var(--mf-leading-base);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Main absorbs the slack a short page leaves, which is what holds the footer
+     down; a long page overflows it and the footer follows the content. */
+  body > main {
+    flex: 1 0 auto;
   }
 
   /* --- Typography (§5.3) --- */

@@ -653,7 +653,7 @@ Run it whenever the tests change and commit the result with them.
 The design system has its own deterministic gates, all run by the pytest lane:
 
 ```bash
-python bin/check_theme_budgets.py    # authored CSS <= 30 KiB, authored JS <= 20 KiB
+python bin/check_theme_budgets.py    # authored CSS <= 48 KiB, authored JS <= 20 KiB
 python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
 ```
 

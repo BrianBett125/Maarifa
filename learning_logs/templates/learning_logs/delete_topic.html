@@ -1,25 +1,20 @@
 {% extends "learning_logs/base.html" %}
 
 {% block page_header %}
-  <h1>Delete topic</h1>
+  {% include "theme/components/page_header.html" with title="Delete topic" subtitle="Review the impact before you continue." only %}
 {% endblock page_header %}
 
 {% block content %}
-
   {% with count=topic.entry_set.count %}
-    <p>
-      Delete the topic
-      <strong><a href="{% url 'learning_logs:topic' topic.id %}">{{ topic }}</a></strong>?
-      This also deletes its
-      {{ count }} entr{{ count|pluralize:"y,ies" }},
-      and cannot be undone.
-    </p>
+    <section class="mf-card mf-form-card mf-confirm-card" aria-labelledby="delete-topic-title">
+      <p class="mf-alert mf-alert--danger">Irreversible action</p>
+      <h2 class="mf-card__title" id="delete-topic-title">Delete “{{ topic.text }}”?</h2>
+      <p>This will permanently remove the topic and its {{ count }} entr{{ count|pluralize:"y,ies" }}. You can't undo this action.</p>
+      <form class="mf-form__actions" action="{% url 'learning_logs:delete_topic' topic.id %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="mf-btn mf-btn--danger" name="submit">Delete topic</button>
+        <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">Keep topic</a>
+      </form>
+    </section>
   {% endwith %}
-
-  <form action="{% url 'learning_logs:delete_topic' topic.id %}" method='post'>
-    {% csrf_token %}
-    <button name="submit">Delete topic</button>
-    <a href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
-  </form>
-
 {% endblock content %}

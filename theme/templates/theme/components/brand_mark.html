@@ -1,0 +1,30 @@
+{% comment %}
+The Maarifa brand mark, inlined so its stroke is `currentColor` (frontend.md
+§5.9 masthead, §6.1 hero).
+
+An `<img>` takes its colour from the file it points at, so the hard-coded sage
+stroke in `learning_logs/maarifa-mark.svg` could not follow the theme: the hero
+panel is brand-filled (dark ink in the light theme, light ink in the dark one)
+and sage is the dark theme's own brand fill, which made the mark vanish there.
+Inlining with `currentColor` lets each context set one colour and the mark
+follows. The standalone `.svg` stays for the favicon, which the browser chrome
+paints outside the document and so has no `currentColor` to inherit.
+
+Parameters (pass with `only`):
+  extra_class optional. Extra classes appended to the base `mf-mark`.
+
+The viewBox is the only intrinsic size; the caller sets the box, and the base
+`.mf-mark` rule makes it a block.
+{% endcomment %}
+<svg class="mf-mark{% if extra_class %} {{ extra_class }}{% endif %}"
+     viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+  <path d="M8 14.5c8.7-2.5 16.7-.7 24 5.2v31c-7.3-5.9-15.3-7.7-24-5.2v-31Z"
+        stroke="currentColor" stroke-width="3.5" stroke-linecap="round"
+        stroke-linejoin="round"/>
+  <path d="M56 14.5c-8.7-2.5-16.7-.7-24 5.2v31c5.1-4.1 10.5-6.3 16.3-6.6"
+        stroke="currentColor" stroke-width="3.5" stroke-linecap="round"
+        stroke-linejoin="round"/>
+  <path d="m40 31 5.2 5.2L57 24.5"
+        stroke="currentColor" stroke-width="3.5" stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>

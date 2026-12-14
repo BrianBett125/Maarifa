@@ -23,9 +23,11 @@ from datetime import datetime, timezone as dt_timezone
 
 import pytest
 from django.contrib.auth.models import User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from core.models import Role, RoleAssignment
+from core.models import Role, RoleAssignment, WorkflowState
 from learning_logs.models import Entry, Topic
 
 
@@ -112,11 +114,42 @@ def test_topics_list_links_to_each_topic_detail(client, user, topic):
     assert f'href="{reverse("learning_logs:topic", args=[topic.id])}"' in html
 
 
-def test_topics_list_shows_reference_empty_state(client, user):
+def test_topics_list_shows_empty_state_for_a_new_user(client, user):
+    # Phase F6 replaced the stock reference copy ("No topics have been added
+    # yet.") with the design system's empty state (frontend.md §6.4: `.mf-empty`
+    # with "Create your first topic"). The route to create one is unchanged.
     client.force_login(user)
     html = client.get(reverse('learning_logs:topics')).content.decode()
-    assert 'No topics have been added yet.' in html
+    assert 'class="mf-empty"' in html
+    assert 'Create your first topic' in html
     assert f'href="{reverse("learning_logs:new_topic")}"' in html
+    # §5.7: one primary action per screen. While the list is empty the empty
+    # state owns the primary CTA, so the header action is suppressed rather than
+    # rendering a second `.mf-btn--primary` beside it.
+    assert html.count('mf-btn--primary') == 1
+
+
+def test_topics_list_renders_no_unparsed_template_syntax(client, user, topic):
+    # A multi-line `{# ... #}` is not a comment to Django: the tag regex has no
+    # re.DOTALL, so the braces print literally -- and once per topic here, since
+    # the braces sat inside the `{% for %}`. Guard the rendered list against it.
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics')).content.decode()
+    for marker in ('{#', '{%', '{{'):
+        assert marker not in html, (
+            f'unparsed template syntax {marker!r} leaked into the rendered page'
+        )
+
+
+def test_topics_list_header_carries_one_primary_action_when_populated(client, user, topic):
+    # The mirror of the empty case: with a list on screen the header owns the
+    # primary "New topic" action and the empty state is gone, so the page still
+    # shows exactly one primary action (§5.7).
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics')).content.decode()
+    assert 'class="mf-empty"' not in html
+    assert 'New topic' in html
+    assert html.count('mf-btn--primary') == 1
 
 
 def test_topics_list_orders_oldest_first(client, user):
@@ -132,6 +165,150 @@ def test_topics_list_orders_oldest_first(client, user):
     client.force_login(user)
     html = client.get(reverse('learning_logs:topics')).content.decode()
     assert html.index('First') < html.index('Second')
+
+
+# --- Topics list: F6 status, counts, sorting, pagination --------------------
+
+
+def test_topics_list_shows_status_badge_entry_count_and_last_activity(client, user, topic):
+    # §6.4's per-row facts: lifecycle status, entry count, last updated. The
+    # badge always carries the state name as text, so status is not colour-only.
+    Entry.objects.create(topic=topic, body_markdown='One')
+    Entry.objects.create(topic=topic, body_markdown='Two')
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics')).content.decode()
+    assert 'mf-badge mf-badge--draft' in html
+    assert '>Draft<' in html
+    # Two entries are joined and counted in the view, not by a query per row.
+    assert 'data-numeric>2<' in html
+    # A topic with no entries still shows a date (its own date_added), never a
+    # blank cell: the annotation coalesces the two sources.
+    assert f'{topic.date_added:%Y}' in html
+
+
+def test_topics_list_renders_the_status_of_an_advanced_topic(client, user, topic):
+    mastered = WorkflowState.objects.get(workflow__key='topic', name='Mastered')
+    Topic.objects.filter(pk=topic.pk).update(workflow_state=mastered)
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics')).content.decode()
+    assert 'mf-badge--mastered' in html
+    assert '>Mastered<' in html
+
+
+def test_topics_list_sorts_by_most_recent_activity(client, user):
+    quiet = Topic.objects.create(text='Quiet', owner=user)
+    busy = Topic.objects.create(text='Busy', owner=user)
+    # Quiet is the newer topic by date_added, but Busy's entry is newer still, so
+    # `?sort=updated` (max entry updated_at, coalesced to date_added) puts Busy
+    # first. Forcing the dates keeps the assertion free of clock resolution.
+    Topic.objects.filter(pk=quiet.pk).update(
+        date_added=datetime(2021, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    Topic.objects.filter(pk=busy.pk).update(
+        date_added=datetime(2020, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    entry = Entry.objects.create(topic=busy, body_markdown='Recent')
+    Entry.objects.filter(pk=entry.pk).update(
+        updated_at=datetime(2025, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics'), {'sort': 'updated'}).content.decode()
+    assert html.index('Busy') < html.index('Quiet')
+
+
+def test_topics_list_sorts_by_lifecycle_status(client, user):
+    Topic.objects.create(text='Draftish', owner=user)
+    mastered = Topic.objects.create(text='Masteredish', owner=user)
+    state = WorkflowState.objects.get(workflow__key='topic', name='Mastered')
+    Topic.objects.filter(pk=mastered.pk).update(workflow_state=state)
+    client.force_login(user)
+    html = client.get(reverse('learning_logs:topics'), {'sort': 'status'}).content.decode()
+    # Draft sits at the top of the lifecycle and a null FK means Draft, so the
+    # unstarted topic sorts before the mastered one.
+    assert html.index('Draftish') < html.index('Masteredish')
+
+
+def test_topics_list_paginates_at_twenty_per_page(client, user):
+    for index in range(25):
+        Topic.objects.create(text=f'Topic {index:02d}', owner=user)
+    client.force_login(user)
+
+    first = client.get(reverse('learning_logs:topics')).content.decode()
+    assert first.count('<th scope="row"') == 20
+    assert 'Page 1 of 2' in first
+    # The pager's own link carries the current sort, so paging a sorted list
+    # does not silently drop back to the default order.
+    assert 'href="?page=2"' in first
+
+    second = client.get(reverse('learning_logs:topics'), {'page': 2}).content.decode()
+    assert second.count('<th scope="row"') == 5
+
+
+def test_topics_list_pagination_preserves_the_active_sort(client, user):
+    for index in range(25):
+        Topic.objects.create(text=f'Topic {index:02d}', owner=user)
+    client.force_login(user)
+    html = client.get(
+        reverse('learning_logs:topics'), {'sort': 'updated'}
+    ).content.decode()
+    assert 'href="?page=2&amp;sort=updated"' in html
+
+
+def test_topics_list_offers_a_way_back_to_the_default_order(client, user, topic):
+    # The column headers only sort *into* a column, so a user who clicked one had
+    # no way back to the default oldest-first list but to edit the URL. The
+    # toolbar draws the reset control only while a sort is active, and it points
+    # at the bare collection URL so `sort` (and the page it was on) drop together.
+    client.force_login(user)
+    url = reverse('learning_logs:topics')
+
+    default = client.get(url).content.decode()
+    assert 'Clear sort' not in default
+
+    sorted_html = client.get(url, {'sort': 'status'}).content.decode()
+    assert f'href="{url}">Clear sort</a>' in sorted_html
+
+
+def _topics_page_query_count(client) -> int:
+    """How many SQL queries one render of the topics index runs."""
+    with CaptureQueriesContext(connection) as captured:
+        client.get(reverse('learning_logs:topics'))
+    return len(captured)
+
+
+def test_topics_list_query_count_does_not_grow_with_the_list(client, user):
+    # Status, entry count, and last updated must not cost a query per row. The
+    # first request performs one-off config reads (the workflow machine, feature
+    # flags), so it is warmed first; the comparison is then purely about how the
+    # count changes with the number of rows.
+    client.force_login(user)
+    Topic.objects.create(text='Only', owner=user)
+    client.get(reverse('learning_logs:topics'))  # warm the caches
+    baseline = _topics_page_query_count(client)
+
+    for index in range(20):
+        topic = Topic.objects.create(text=f'Topic {index:02d}', owner=user)
+        Entry.objects.create(topic=topic, body_markdown='note')
+
+    # 21 topics now spill onto a second page; the page still runs the same number
+    # of queries as the one-row page, so nothing is being looked up per row.
+    assert _topics_page_query_count(client) == baseline
+
+
+def test_topics_list_unknown_sort_falls_back_to_the_default_order(client, user):
+    first = Topic.objects.create(text='Alpha', owner=user)
+    second = Topic.objects.create(text='Beta', owner=user)
+    Topic.objects.filter(pk=first.pk).update(
+        date_added=datetime(2020, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    Topic.objects.filter(pk=second.pk).update(
+        date_added=datetime(2021, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    client.force_login(user)
+    # An unrecognised `?sort=` is not an error and not an injection point; the
+    # view falls back to oldest-first.
+    html = client.get(reverse('learning_logs:topics'), {'sort': 'nonsense'}).content.decode()
+    assert html.index('Alpha') < html.index('Beta')
 
 
 # --- Topic detail (topic.html) ----------------------------------------------
@@ -152,7 +329,8 @@ def test_owner_sees_the_topic_heading_and_its_entries(client, user, topic):
 def test_topic_detail_shows_reference_empty_state(client, user, topic):
     client.force_login(user)
     html = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
-    assert 'There are no entries for this topic yet.' in html
+    assert 'class="mf-empty"' in html
+    assert 'Start with your first note' in html
 
 
 def test_user_cannot_open_another_users_topic(client, user, other_topic):
@@ -176,7 +354,8 @@ def test_new_topic_page_renders_the_form(client, user):
     response = client.get(reverse('learning_logs:new_topic'))
     html = response.content.decode()
     assert response.status_code == 200
-    assert 'Add a new topic:' in html
+    assert 'Create a topic' in html
+    assert 'mf-form-card' in html
     assert 'csrfmiddlewaretoken' in html
 
 
@@ -221,7 +400,7 @@ def test_owner_can_open_the_edit_topic_form_prefilled(client, user, topic):
     response = client.get(reverse('learning_logs:edit_topic', args=[topic.id]))
     html = response.content.decode()
     assert response.status_code == 200
-    assert 'Edit topic:' in html
+    assert 'Edit topic' in html
     assert 'Chess' in html
     assert 'csrfmiddlewaretoken' in html
     assert f'href="{reverse("learning_logs:topic", args=[topic.id])}"' in html
@@ -331,3 +510,51 @@ def test_delete_topic_with_an_unknown_id_returns_404_not_500(client, user):
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_topic', args=[999999]))
     assert response.status_code == 404
+
+
+def test_topic_lifecycle_transitions_follow_the_configured_workflow(client, user, topic):
+    client.force_login(user)
+    route = reverse(
+        'learning_logs:transition_workflow', args=['topic', topic.id]
+    )
+
+    page = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
+    assert 'Start' in page
+    assert client.post(route, {'to_state': 'In progress'}).status_code == 302
+    topic.refresh_from_db()
+    assert topic.workflow_state.name == 'In progress'
+
+    assert client.post(route, {'to_state': 'Reviewing'}).status_code == 302
+    topic.refresh_from_db()
+    assert topic.workflow_state.name == 'Reviewing'
+
+    # Send back follows the configured edge, then the review can complete.
+    assert client.post(route, {'to_state': 'In progress'}).status_code == 302
+    topic.refresh_from_db()
+    assert topic.workflow_state.name == 'In progress'
+    assert client.post(route, {'to_state': 'Reviewing'}).status_code == 302
+    assert client.post(route, {'to_state': 'Mastered'}).status_code == 302
+    topic.refresh_from_db()
+    assert topic.workflow_state.name == 'Mastered'
+    page = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
+    assert 'Mastered' in page
+
+
+def test_topic_lifecycle_rejects_unavailable_and_cross_owner_transitions(
+    client, user, topic, other_topic
+):
+    client.force_login(user)
+    route = reverse(
+        'learning_logs:transition_workflow', args=['topic', topic.id]
+    )
+    # A crafted POST cannot skip directly from Draft to Mastered.
+    client.post(route, {'to_state': 'Mastered'})
+    topic.refresh_from_db()
+    assert topic.workflow_state is None
+
+    other_route = reverse(
+        'learning_logs:transition_workflow', args=['topic', other_topic.id]
+    )
+    assert client.post(other_route, {'to_state': 'In progress'}).status_code == 404
+    other_topic.refresh_from_db()
+    assert other_topic.workflow_state is None

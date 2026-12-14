@@ -1,12 +1,24 @@
 import os
 from functools import wraps
 
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Max
+from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.views.decorators.http import require_POST
 
-from core.config import feature_enabled, render_markdown
+from core.config import (
+    TransitionNotAllowed,
+    WorkflowError,
+    feature_enabled,
+    policy_for,
+    render_markdown,
+    transition,
+    workflow_for,
+)
 from core.media import checksum, normalize_content_type
 from core.rendering import RenderInputTooLarge
 
@@ -61,11 +73,75 @@ def index(request):
     """the homepage for learning_logs."""
     return render(request, 'learning_logs/index.html')
 
+
+# How many topics one page of the index holds (frontend.md §6.4, Phase F6). The
+# list was unbounded; a page keeps the query and the render cost flat as an
+# account grows, and gives the index the pagination §6.4 asks for.
+TOPICS_PER_PAGE = 20
+
+# The sortable columns of the index and the ordering each `?sort=` value applies.
+# `text` and `status` sort up the lifecycle; `updated` puts the most recent
+# activity first. The default (no `?sort=`) is oldest-first, the order the list
+# has always used. `workflow_state__order` is that state's seeded display order
+# (Draft=0 ... Mastered=3); a topic whose workflow has not started has a null FK
+# that *means* Draft, and Postgres puts NULLs last on an ascending sort, so the
+# nulls-first modifier sends unstarted topics to the top where Draft belongs.
+_TOPIC_ORDERINGS = {
+    'text': ('text',),
+    'status': (F('workflow_state__order').asc(nulls_first=True), 'date_added'),
+    'updated': ('-last_activity', '-date_added'),
+}
+
+
 @login_required
 def topics(request):
-    """show all topics."""
-    topics = Topic.objects.filter(owner=request.user).order_by('date_added')
-    context = {'topics': topics}
+    """List the owner's topics with their lifecycle status and activity (§6.4).
+
+    Owner-scoped as before. Each row now carries the two facts §6.4 lists that
+    the plain list did not have -- how many entries the topic holds and when it
+    was last touched -- computed here rather than in the template, because a
+    per-row ``topic.entry_set.count()`` in a template is one query per row.
+    ``entry_count`` is an aggregate join; ``last_activity`` is the newest entry's
+    ``updated_at``, coalesced to the topic's own ``date_added`` so a topic with
+    no entries still has a date to show and never returns NULL.
+
+    The list is sorted by ``?sort=`` (default: oldest first) and paged
+    ``TOPICS_PER_PAGE`` at a time, so neither the query nor the render grows with
+    the number of topics. The page range is elided in the view (not the
+    template) so the pager stays a fixed width at any count.
+    """
+    topics = (
+        Topic.objects.filter(owner=request.user)
+        .select_related('workflow_state')
+        .annotate(
+            entry_count=Count('entry'),
+            last_activity=Coalesce(Max('entry__updated_at'), F('date_added')),
+        )
+    )
+
+    sort = request.GET.get('sort', '')
+    ordering = _TOPIC_ORDERINGS.get(sort)
+    if ordering is None:
+        # An unknown or absent `?sort=` is not an error; it falls back to the
+        # default order with `sort` cleared, so the template's header links and
+        # its sort label agree with what the view actually did.
+        sort = ''
+        topics = topics.order_by('date_added')
+    else:
+        topics = topics.order_by(*ordering)
+
+    paginator = Paginator(topics, TOPICS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    context = {
+        'page_obj': page_obj,
+        'page_range': list(
+            paginator.get_elided_page_range(
+                page_obj.number, on_each_side=2, on_ends=1
+            )
+        ),
+        'sort': sort,
+    }
     return render(request, 'learning_logs/topics.html', context)
 
 @login_required
@@ -88,7 +164,9 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     """
     return {
         'topic': topic,
-        'entries': topic.entry_set.prefetch_related('attachments').order_by('-date_added'),
+        'entries': topic.entry_set.select_related('workflow_state')
+        .prefetch_related('attachments')
+        .order_by('-date_added'),
         'attachments_enabled': _attachments_enabled(request),
         'attachment_form': attachment_form,
         'attachment_form_entry': attachment_form_entry,
@@ -319,6 +397,41 @@ def upload_attachment(request, entry_id):
         attachment_form_entry=entry,
     )
     return render(request, 'learning_logs/topic.html', context)
+
+
+@login_required
+@require_POST
+def transition_workflow(request, entity, object_id):
+    """Apply one configured lifecycle transition to an owned topic or entry."""
+    if entity == 'topic':
+        instance = get_object_or_404(Topic, id=object_id, owner=request.user)
+        return_to = redirect('learning_logs:topic', topic_id=instance.id)
+    elif entity == 'entry':
+        instance = get_object_or_404(
+            Entry.objects.select_related('topic'), id=object_id,
+            topic__owner=request.user,
+        )
+        return_to = redirect('learning_logs:topic', topic_id=instance.topic_id)
+    else:
+        raise Http404('Unknown workflow entity')
+
+    destination = request.POST.get('to_state', '')
+    try:
+        machine = workflow_for(entity)
+        current = instance.workflow_state.name if instance.workflow_state else None
+        allowed = machine.allowed(current, policy=policy_for(request.user))
+        if destination not in {edge.to_name for edge in allowed}:
+            raise TransitionNotAllowed('That transition is not available.')
+        decision = transition(
+            instance, destination, policy=policy_for(request.user)
+        )
+    except TransitionNotAllowed as exc:
+        messages.warning(request, str(exc))
+    except WorkflowError:
+        messages.error(request, 'This workflow is not currently available.')
+    else:
+        messages.success(request, f'{instance.workflow_state.name}: {decision.reason}')
+    return return_to
 
 
 @login_required

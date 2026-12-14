@@ -1,16 +1,21 @@
 {% extends "learning_logs/base.html" %}
 
+{% block title %}Edit entry · {{ topic.text }} | Maarifa{% endblock title %}
+
+{% block page_header %}
+  {% include "theme/components/page_header.html" with title="Edit entry" subtitle=topic.text only %}
+{% endblock page_header %}
+
 {% block content %}
-
-  <p><a href="{% url 'learning_logs:topic' topic.id %}">{{ topic }}</a></p>
-
-  <p>Edit entry:</p>
-
-  <form action="{% url 'learning_logs:edit_entry' entry.id %}" method='post'>
-    {% csrf_token %}
-    {{ form.as_div }}
-    {% include 'learning_logs/_markdown_editor.html' %}
-    <button name="submit">Save changes</button>
-  </form>
-
+  <section class="mf-card mf-form-card" aria-label="Edit entry form">
+    <form class="mf-form" action="{% url 'learning_logs:edit_entry' entry.id %}" method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      {% include "learning_logs/_markdown_editor.html" %}
+      <div class="mf-form__actions">
+        <button type="submit" class="mf-btn mf-btn--primary" name="submit">Save changes</button>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
+      </div>
+    </form>
+  </section>
 {% endblock content %}

@@ -10,6 +10,7 @@ urlpatterns = [
         path('topics/', views.topics, name = 'topics'),
         # Detail page for a single topic
         path('topics/<int:topic_id>/', views.topic, name = 'topic'),
+        path('workflow/<str:entity>/<int:object_id>/', views.transition_workflow, name='transition_workflow'),
         # page for adding a new topic
         path('new_topic/', views.new_topic, name = 'new_topic'), 
         # page for editing a topic

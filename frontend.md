@@ -478,6 +478,8 @@ Align to Bootstrap 5's grid so the two systems agree: `sm 576`, `md 768`, `lg 99
 | `.mf-btn--secondary` | most actions | surface bg, border, text ink |
 | `.mf-btn--ghost` | low-priority, in dense rows | transparent, text ink |
 | `.mf-btn--danger` | destructive | danger bg, inverse text |
+| `.mf-btn--inverse` | the primary action **on a brand-filled panel** (§6.1 hero): `--primary` paints the brand colour, which is the panel's own background, so it would vanish | inverse bg, brand ink |
+| `.mf-btn--onbrand` | the secondary action on a brand panel (§6.1 hero "Log in"): a transparent label that fills on hover | transparent bg, inverse ink |
 
 Sizes: default and `.mf-btn--sm`. Every button has default / hover / active / focus-visible / disabled / loading states. Minimum target 44×44 CSS px on touch (`min-height: 44px` on the default size) — a WCAG 2.2 (2.5.8 Target Size) requirement.
 
@@ -555,7 +557,7 @@ Each screen lists: purpose, user, layout, components, information, interactions,
 - **Purpose:** explain Maarifa and route a visitor to register or log in.
 - **User:** anonymous; authenticated users are redirected (per `accounts.views`) or see a "continue" action.
 - **Layout:** single centered column, max ~720px, hero → value points → CTA.
-- **Components:** `.mf-hero` (extends the existing hero in [index.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/index.html)), `.mf-btn--primary`, Lucide icons.
+- **Components:** `.mf-hero` (extends the existing hero in [index.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/index.html)), `.mf-btn--inverse` for the primary CTA and `.mf-btn--onbrand` for the secondary one (both on-brand buttons from §5.7, because `.mf-btn--primary` would be invisible on the brand-filled panel), Lucide icons.
 - **Information:** brand mark, tagline, three value points, register/login CTA.
 - **Endpoints:** `index` (GET).
 - **Permissions:** none.
@@ -589,8 +591,8 @@ Each screen lists: purpose, user, layout, components, information, interactions,
 - **User:** authenticated owner.
 - **Layout:** page header (title + "New topic" primary action) → filter/search bar → topic list (table on desktop, cards on mobile).
 - **Components:** `.mf-page-header`, `.mf-toolbar`, `.mf-table` / `.mf-card` list, `.mf-badge` per row, `.mf-empty`.
-- **Information per row:** topic text, status badge (`workflow_state` or Draft), entry count, last updated, quick actions (open, edit).
-- **Interactions:** click row → `topic`; sort by updated/status; (search deferred — see §11, no search backend yet).
+- **Information per row:** topic text, status badge (`workflow_state` or Draft), entry count, last updated, quick action (edit — "open" is the row itself, so an Open button beside the title link would be redundant).
+- **Interactions:** click row → `topic` (the title link's hit area stretches across the row, so the whole row is the target without a JS row handler); sort by updated/status; (search deferred — see §11, no search backend yet).
 - **Endpoints:** `topics` (GET).
 - **Permissions:** owner-scoped list already; the "New topic" action is always allowed for an authenticated user (creating owns it).
 - **States:** **empty** = `.mf-empty` with "Create your first topic"; loading = server-rendered; **error** = alert if `feature_enabled` reads fail (defensive).
@@ -725,7 +727,7 @@ Reference: [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/). Non-negotiables:
 
 Even though this is server-rendered, the standards are concrete and testable:
 
-- **CSS/JS budget**: tokens+base+components+utilities ≤ **30 KB** uncompressed CSS; total JS ≤ **20 KB** uncompressed (the preview island is <3 KB today). Measure in CI.
+- **CSS/JS budget**: tokens+base+components+utilities ≤ **48 KB** uncompressed CSS; total JS ≤ **20 KB** uncompressed (the preview island is <3 KB today). Measure in CI. The CSS figure was raised from 30 KB at Phase F6: 30 KB sized tokens + base + the app shell (F1-F5), but the authored stylesheets now carry the whole learner surface (hero, toolbar, tables, cards, forms, editor, lifecycle controls). The budget is a regression guard re-derived from the shipped size with headroom, not a target to trim the design against. Authored CSS ships uncompressed at ~44 KB, gzipped far smaller; vendored Bootstrap is out of the count.
 - **Fonts**: one family, `woff2`, subset, `font-display: swap`, preloaded with `rel="preload"`.
 - **Icons**: sprite only, only-used icons; SVG `<use>` is cached with the CSS.
 - **Caching**: `whitenoise` serves hashed static files with long `Cache-Control`; fingerprint assets with Django's `ManifestStaticFilesStorage` (already available via `staticfiles`). **UNVERIFIED** whether that storage backend is configured today; enabling it is a settings change to confirm.
@@ -767,7 +769,7 @@ Recommended a11y/e2e tooling, Python-first to avoid a second runtime: **Playwrig
 - Responsive: no horizontal scroll at 320px; primary actions reachable within one screen at 320×568.
 - Visual regression: ≤ a small, reviewed pixel-diff threshold on the `reference/screenshots/` set; any increase is explained in the PR.
 - Keyboard: a scripted tab-order test reaches every interactive control on each screen; skip-link is first.
-- Performance: CSS ≤ 30 KB, JS ≤ 20 KB, one font family, zero third-party render-blocking requests.
+- Performance: CSS ≤ 48 KB, JS ≤ 20 KB, one font family, zero third-party render-blocking requests.
 - Coverage: every new view path and template component has at least one test; the journey tests in §7 run end-to-end.
 
 ### 9.3 Where the tests live

@@ -1,22 +1,56 @@
-{% extends 'learning_logs/base.html' %}
-{% load static %}
+{% extends "learning_logs/base.html" %}
 
 {% block title %}Maarifa | Learn. Reflect. Understand. Grow.{% endblock title %}
 
+{% comment %}
+The public landing panel (frontend.md §6.1): one centered column on `.mf-hero`,
+value points, then the single primary call to action. Every class comes from the
+design system (theme/static/theme/css), and every colour is a token, so the dark
+theme is the same markup. The heading is the page's one <h1>; the mark is
+decorative (the shared include renders it `aria-hidden`) because the heading
+beside it already names the product.
+{% endcomment %}
 {% block page_header %}
-  <div class="maarifa-hero p-4 p-md-5 mb-4 rounded-4">
-    <div class="container-fluid py-3 py-md-4">
-      <img class="maarifa-hero-mark"
-          src="{% static 'learning_logs/maarifa-mark.svg' %}" alt="">
-      <h1>MAARIFA</h1>
-      <p class="maarifa-tagline mb-2">Learn. Reflect. Understand. Grow.</p>
-      <p class="maarifa-description mb-4">Your personal universe of knowledge.</p>
-      <p class="lead mx-auto mb-4" style="max-width: 48rem;">
-        Organize the topics you're exploring and record what you learn along
-        the way. Build a personal knowledge practice, one entry at a time.
-      </p>
-      <a class="btn btn-primary btn-lg mt-1"
-          href="{% url 'accounts:register' %}">Start learning &raquo;</a>
+  <section class="mf-hero">
+    {% include "theme/components/brand_mark.html" with extra_class="mf-hero__mark" only %}
+    <h1 class="mf-hero__title">Maarifa</h1>
+    <p class="mf-hero__tagline">Learn. Reflect. Understand. Grow.</p>
+    <p class="mf-hero__lead">
+      Your personal universe of knowledge. Organize the topics you're exploring
+      and record what you learn along the way.
+    </p>
+
+    <ul class="mf-hero__points">
+      <li class="mf-hero__point">
+        {% include "theme/components/icon.html" with name="pencil" extra_class="mf-hero__point-icon" only %}
+        <span>Capture an idea the moment you meet it.</span>
+      </li>
+      <li class="mf-hero__point">
+        {% include "theme/components/icon.html" with name="book-open" extra_class="mf-hero__point-icon" only %}
+        <span>Organize it into a topic you can return to.</span>
+      </li>
+      <li class="mf-hero__point">
+        {% include "theme/components/icon.html" with name="clock" extra_class="mf-hero__point-icon" only %}
+        <span>Track it from draft to mastered.</span>
+      </li>
+    </ul>
+
+    <div class="mf-hero__actions">
+      {% if user.is_authenticated %}
+        <a class="mf-btn mf-btn--inverse mf-btn--lg"
+           href="{% url 'learning_logs:topics' %}">
+          <span>Continue to your topics</span>
+          {% include "theme/components/icon.html" with name="chevron-right" only %}
+        </a>
+      {% else %}
+        <a class="mf-btn mf-btn--inverse mf-btn--lg"
+           href="{% url 'accounts:register' %}">
+          <span>Start learning</span>
+          {% include "theme/components/icon.html" with name="chevron-right" only %}
+        </a>
+        <a class="mf-btn mf-btn--onbrand mf-btn--lg"
+           href="{% url 'accounts:login' %}">Log in</a>
+      {% endif %}
     </div>
-  </div>
+  </section>
 {% endblock page_header %}
