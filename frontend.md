@@ -310,7 +310,16 @@ The brief asks to explain decisions, not just prescribe tools. For each major de
 - *Problem it solves:* lets the app look bespoke without a two-week framework migration, and keeps the committed visual baseline meaningful.
 - *How it fits Maarifa:* Bootstrap is already loaded via `django-bootstrap5`; the roadmap moves it off CDN (§4.4, §8.3) and layers tokens/components over it.
 - *Alternatives:* drop Bootstrap and hand-roll (reinvents the grid), Tailwind (build step), a component framework (Bulma/UIKit — still generic, still a rewrite).
-- *Understand before implementing:* Bootstrap 5.3's CSS-variable theming and how `!important`/specificity interact with cascade layers (Bootstrap is unlayered, so Maarifa's `@layer` components win where they overlap — verify per case).
+- *Understand before implementing (corrected in F3):* Bootstrap 5.3 ships its
+  stylesheet **unlayered**, and an unlayered rule is compared to a layered one
+  **before** specificity — so an unlayered `a { }` beats a layered
+  `a.mf-link { }` (verified in Chromium). Bootstrap therefore must be imported
+  into a layer of its own, declared **below** Maarifa's (`@layer bootstrap,
+  tokens, base, components, utilities;` plus
+  `@import url("...bootstrap.min.css") layer(bootstrap);` in
+  `theme/static/theme/css/bootstrap.css`, linked first). With that one wrapper,
+  Maarifa's `@layer` rules win where they overlap without `!important`. The
+  original note here claimed the opposite; it was wrong, and this replaces it.
 
 **Decision 4 — Vanilla JS islands instead of a client framework.**
 - *What it is:* small self-contained scripts that enhance one region of one page, with no global app and no framework.

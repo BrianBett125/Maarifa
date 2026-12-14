@@ -1,0 +1,379 @@
+{% comment %}
+The demo body of the styleguide, rendered once per theme (frontend.md Phase F3).
+
+This partial is the "shows every token and every component" half of the F3
+acceptance bar. ``styleguide.html`` includes it twice -- once inside a
+``[data-theme="light"]`` section and once inside ``[data-theme="dark"]`` -- so a
+single page presents the whole system in both themes at the same time, which is
+also what one axe pass over that page then covers.
+
+Rules it follows:
+
+* It binds every sample to a design token through a page-owned ``sg-*`` class (in
+  styleguide.html's ``<style>``) that sets exactly one property from one token.
+  No sample writes a literal value, so the page can only look right when the
+  token actually resolves, and no rule here restyles a component.
+* The colour chips carry no text; the token name sits beside the chip, so no
+  sample ever paints text on a colour the system has not contrast-checked.
+* It renders components with the exact markup the CSS expects (the class names
+  are the contract), and it uses real elements -- ``<button>``, ``<input>``,
+  ``<dialog>``, ``<table>`` -- not styled ``<div>``s, so axe judges the markup a
+  screen would actually ship.
+* Every ``id`` is suffixed with ``{{ theme }}`` because the partial is included
+  twice on one page; duplicate ids would be an accessibility defect.
+
+Parameter: ``theme`` ("light" or "dark"), passed with ``only``.
+{% endcomment %}
+
+<section class="sg-group">
+  <h3 id="sg-colour-{{ theme }}">Colour tokens</h3>
+
+  <h4>Brand</h4>
+  <ul class="sg-swatches">
+    <li><span class="sg-swatch sg-c-brand"></span><code>--mf-color-brand</code></li>
+    <li><span class="sg-swatch sg-c-brand-hover"></span><code>--mf-color-brand-hover</code></li>
+    <li><span class="sg-swatch sg-c-accent"></span><code>--mf-color-accent</code></li>
+    <li><span class="sg-swatch sg-c-accent-hover"></span><code>--mf-color-accent-hover</code></li>
+    <li><span class="sg-swatch sg-c-accent-soft"></span><code>--mf-color-accent-soft</code></li>
+    <li><span class="sg-swatch sg-c-sage"></span><code>--mf-color-sage</code></li>
+    <li><span class="sg-swatch sg-c-sage-muted"></span><code>--mf-color-sage-muted</code></li>
+  </ul>
+
+  <h4>Neutrals</h4>
+  <ul class="sg-swatches">
+    <li><span class="sg-swatch sg-c-bg"></span><code>--mf-color-bg</code></li>
+    <li><span class="sg-swatch sg-c-surface"></span><code>--mf-color-surface</code></li>
+    <li><span class="sg-swatch sg-c-surface-sunken"></span><code>--mf-color-surface-sunken</code></li>
+    <li><span class="sg-swatch sg-c-border"></span><code>--mf-color-border</code></li>
+    <li><span class="sg-swatch sg-c-border-strong"></span><code>--mf-color-border-strong</code></li>
+    <li><span class="sg-swatch sg-c-text"></span><code>--mf-color-text</code></li>
+    <li><span class="sg-swatch sg-c-text-muted"></span><code>--mf-color-text-muted</code></li>
+    <li><span class="sg-swatch sg-c-text-inverse"></span><code>--mf-color-text-inverse</code></li>
+    <li><span class="sg-swatch sg-c-overlay"></span><code>--mf-color-overlay</code></li>
+  </ul>
+
+  <h4>Status</h4>
+  <ul class="sg-swatches">
+    <li><span class="sg-swatch sg-c-info"></span><code>--mf-color-info</code></li>
+    <li><span class="sg-swatch sg-c-info-soft"></span><code>--mf-color-info-soft</code></li>
+    <li><span class="sg-swatch sg-c-success"></span><code>--mf-color-success</code></li>
+    <li><span class="sg-swatch sg-c-success-soft"></span><code>--mf-color-success-soft</code></li>
+    <li><span class="sg-swatch sg-c-warning"></span><code>--mf-color-warning</code></li>
+    <li><span class="sg-swatch sg-c-warning-soft"></span><code>--mf-color-warning-soft</code></li>
+    <li><span class="sg-swatch sg-c-danger"></span><code>--mf-color-danger</code></li>
+    <li><span class="sg-swatch sg-c-danger-hover"></span><code>--mf-color-danger-hover</code></li>
+    <li><span class="sg-swatch sg-c-danger-soft"></span><code>--mf-color-danger-soft</code></li>
+    <li><span class="sg-swatch sg-c-neutral"></span><code>--mf-color-neutral</code></li>
+    <li><span class="sg-swatch sg-c-neutral-soft"></span><code>--mf-color-neutral-soft</code></li>
+  </ul>
+
+  <h4>Lifecycle</h4>
+  <ul class="sg-swatches">
+    <li><span class="sg-swatch sg-c-state-draft"></span><code>--mf-state-draft</code></li>
+    <li><span class="sg-swatch sg-c-state-inprogress"></span><code>--mf-state-inprogress</code></li>
+    <li><span class="sg-swatch sg-c-state-reviewing"></span><code>--mf-state-reviewing</code></li>
+    <li><span class="sg-swatch sg-c-state-mastered"></span><code>--mf-state-mastered</code></li>
+  </ul>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-type-{{ theme }}">Typography tokens</h3>
+  <p><code>--mf-font-sans</code> and <code>--mf-font-mono</code> are the two families; the eight steps below are the whole scale. A screen uses at most four.</p>
+
+  <p class="sg-type sg-t-4xl">4xl: display</p>
+  <p class="sg-type sg-t-3xl">3xl: page title</p>
+  <p class="sg-type sg-t-2xl">2xl: section</p>
+  <p class="sg-type sg-t-xl">xl: subsection</p>
+  <p class="sg-type sg-t-lg">lg: card title</p>
+  <p class="sg-type sg-t-base">base: body copy that a learner reads for a while.</p>
+  <p class="sg-type sg-t-sm">sm: metadata, table cells, help text.</p>
+  <p class="sg-type sg-t-xs">xs: badges and labels.</p>
+
+  <p class="sg-row">
+    <span class="sg-w-400">regular 400</span>
+    <span class="sg-w-500">medium 500</span>
+    <span class="sg-w-600">semibold 600</span>
+    <span class="sg-w-700">bold 700</span>
+    <code>--mf-weight-*</code>
+  </p>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-shape-{{ theme }}">Space, radius, shadow, motion</h3>
+
+  <h4>Space</h4>
+  <ul class="sg-bars">
+    <li><span class="sg-bar sg-space-1"></span><code>--mf-space-1</code></li>
+    <li><span class="sg-bar sg-space-2"></span><code>--mf-space-2</code></li>
+    <li><span class="sg-bar sg-space-3"></span><code>--mf-space-3</code></li>
+    <li><span class="sg-bar sg-space-4"></span><code>--mf-space-4</code></li>
+    <li><span class="sg-bar sg-space-5"></span><code>--mf-space-5</code></li>
+    <li><span class="sg-bar sg-space-6"></span><code>--mf-space-6</code></li>
+    <li><span class="sg-bar sg-space-7"></span><code>--mf-space-7</code></li>
+    <li><span class="sg-bar sg-space-8"></span><code>--mf-space-8</code></li>
+  </ul>
+
+  <h4>Radius</h4>
+  <p class="sg-row">
+    <span class="sg-tile sg-r-sm"></span><code>--mf-radius-sm</code>
+    <span class="sg-tile sg-r-md"></span><code>--mf-radius-md</code>
+    <span class="sg-tile sg-r-lg"></span><code>--mf-radius-lg</code>
+    <span class="sg-tile sg-r-full"></span><code>--mf-radius-full</code>
+  </p>
+
+  <h4>Elevation</h4>
+  <p class="sg-row">
+    <span class="sg-tile sg-sh-xs"></span><code>--mf-shadow-xs</code>
+    <span class="sg-tile sg-sh-sm"></span><code>--mf-shadow-sm</code>
+    <span class="sg-tile sg-sh-md"></span><code>--mf-shadow-md</code>
+    <span class="sg-tile sg-sh-lg"></span><code>--mf-shadow-lg</code>
+  </p>
+
+  <h4>Z-index and motion</h4>
+  <p class="sg-row">
+    <code>--mf-z-nav</code><code>--mf-z-dropdown</code><code>--mf-z-modal</code><code>--mf-z-toast</code>
+  </p>
+  <p class="sg-row">
+    <code>--mf-dur-fast</code><code>--mf-dur-base</code><code>--mf-ease</code>
+    <span class="sg-transition">hover me</span>
+  </p>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-buttons-{{ theme }}">Buttons</h3>
+  <p class="sg-row">
+    <button type="button" class="mf-btn mf-btn--primary">Primary</button>
+    <button type="button" class="mf-btn mf-btn--accent">Accent</button>
+    <button type="button" class="mf-btn mf-btn--secondary">Secondary</button>
+    <button type="button" class="mf-btn mf-btn--ghost">Ghost</button>
+    <button type="button" class="mf-btn mf-btn--danger">Danger</button>
+  </p>
+  <p class="sg-row">
+    <button type="button" class="mf-btn mf-btn--sm mf-btn--secondary">Small</button>
+    <button type="button" class="mf-btn mf-btn--primary">
+      {% include "theme/components/icon.html" with name="plus" only %} Add a topic
+    </button>
+    <button type="button" class="mf-btn mf-btn--primary" disabled>Disabled</button>
+    <button type="button" class="mf-btn mf-btn--primary" aria-busy="true">
+      <span class="mf-spinner" aria-hidden="true"></span> Saving
+    </button>
+  </p>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-fields-{{ theme }}">Fields</h3>
+  <div class="mf-field">
+    <label class="mf-field__label" for="sg-name-{{ theme }}">Topic name <span class="mf-field__required">*</span></label>
+    <input id="sg-name-{{ theme }}" name="sg-name" type="text" required aria-describedby="sg-name-help-{{ theme }}">
+    <p class="mf-field__help" id="sg-name-help-{{ theme }}">A short, descriptive name.</p>
+  </div>
+  <div class="mf-field">
+    <label class="mf-field__label" for="sg-state-{{ theme }}">Workflow state</label>
+    <select id="sg-state-{{ theme }}" name="sg-state">
+      <option>Draft</option>
+      <option>In progress</option>
+      <option>Reviewing</option>
+      <option>Mastered</option>
+    </select>
+  </div>
+  <div class="mf-field">
+    <label class="mf-field__label" for="sg-body-{{ theme }}">Body</label>
+    <textarea id="sg-body-{{ theme }}" name="sg-body" rows="3"></textarea>
+  </div>
+  <div class="mf-field">
+    <label class="mf-field__label" for="sg-email-{{ theme }}">Email</label>
+    <input id="sg-email-{{ theme }}" name="sg-email" type="email" value="not-an-email"
+           aria-invalid="true" aria-describedby="sg-email-error-{{ theme }}">
+    <p class="mf-field-error" id="sg-email-error-{{ theme }}">Enter a valid email address.</p>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-alerts-{{ theme }}">Alerts</h3>
+  <div class="mf-alert mf-alert--info">
+    <span class="mf-alert__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="clock" only %}</span>
+    <div class="mf-alert__body">
+      <p class="mf-alert__title">In progress</p>
+      <p>This entry is being written.</p>
+    </div>
+  </div>
+  <div class="mf-alert mf-alert--success">
+    <span class="mf-alert__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="check" only %}</span>
+    <div class="mf-alert__body">
+      <p class="mf-alert__title">Saved</p>
+      <p>Your entry was saved.</p>
+    </div>
+  </div>
+  <div class="mf-alert mf-alert--warning">
+    <span class="mf-alert__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="triangle-alert" only %}</span>
+    <div class="mf-alert__body">
+      <p class="mf-alert__title">Check the attachment</p>
+      <p>Only the listed file types are accepted.</p>
+    </div>
+    <button type="button" class="mf-alert__dismiss" aria-label="Dismiss">{% include "theme/components/icon.html" with name="x" only %}</button>
+  </div>
+  <div class="mf-alert mf-alert--danger">
+    <span class="mf-alert__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="triangle-alert" only %}</span>
+    <div class="mf-alert__body">
+      <p class="mf-alert__title">Upload failed</p>
+      <p>The file is larger than the limit. Try a smaller file.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-badges-{{ theme }}">Status badges</h3>
+  <p class="sg-row">
+    <span class="mf-badge mf-badge--draft">Draft</span>
+    <span class="mf-badge mf-badge--inprogress">In progress</span>
+    <span class="mf-badge mf-badge--reviewing">Reviewing</span>
+    <span class="mf-badge mf-badge--mastered">Mastered</span>
+  </p>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-card-{{ theme }}">Card</h3>
+  <div class="mf-card">
+    <div class="mf-card__header">
+      <h4 class="mf-card__title">Machine learning</h4>
+      <span class="mf-card__meta">12 entries, updated 2 days ago</span>
+    </div>
+    <p>A card is a surface, a border, a soft shadow, and generous padding. It reads only tokens, so it re-themes with everything else.</p>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-table-{{ theme }}">Table</h3>
+  <table class="mf-table mf-table--responsive">
+    <caption>Recent entries</caption>
+    <thead>
+      <tr>
+        <th scope="col">Entry</th>
+        <th scope="col" data-numeric>Words</th>
+        <th scope="col">State</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-label="Entry">Gradient descent</td>
+        <td data-label="Words" data-numeric>420</td>
+        <td data-label="State"><span class="mf-badge mf-badge--inprogress">In progress</span></td>
+      </tr>
+      <tr>
+        <td data-label="Entry">Backpropagation</td>
+        <td data-label="Words" data-numeric>1180</td>
+        <td data-label="State"><span class="mf-badge mf-badge--mastered">Mastered</span></td>
+      </tr>
+      <tr>
+        <td data-label="Entry">Regularisation</td>
+        <td data-label="Words" data-numeric>260</td>
+        <td data-label="State"><span class="mf-badge mf-badge--draft">Draft</span></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-modal-{{ theme }}">Modal</h3>
+  <p>A native <code>&lt;dialog&gt;</code>, shown open here. At runtime <code>showModal()</code> adds focus trapping, <code>Esc</code>, and the inert background.</p>
+  <dialog class="mf-modal" open aria-labelledby="sg-modal-title-{{ theme }}">
+    <h4 class="mf-modal__title" id="sg-modal-title-{{ theme }}">Delete this topic?</h4>
+    <p class="mf-modal__body">This removes the topic and all 12 of its entries. This cannot be undone.</p>
+    <div class="mf-modal__actions">
+      <button type="button" class="mf-btn mf-btn--secondary">Cancel</button>
+      <button type="button" class="mf-btn mf-btn--danger">Delete</button>
+    </div>
+  </dialog>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-toasts-{{ theme }}">Toasts</h3>
+  <p>Shown in flow. At runtime they stack in the fixed <code>.mf-toasts</code> container, bottom right.</p>
+  <div class="sg-stack">
+    <div class="mf-toast mf-toast--info">A new version is available.</div>
+    <div class="mf-toast mf-toast--success">Topic saved.</div>
+    <div class="mf-toast mf-toast--warning">Your session expires in 5 minutes.</div>
+    <div class="mf-toast mf-toast--danger">Could not save. Try again.</div>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-loading-{{ theme }}">Loading</h3>
+  <p class="sg-row">
+    <span class="mf-spinner" role="status" aria-label="Loading"></span>
+    <span class="mf-spinner mf-spinner--lg" role="status" aria-label="Loading"></span>
+  </p>
+  <div class="sg-stack">
+    <span class="mf-skeleton sg-skel-a"></span>
+    <span class="mf-skeleton sg-skel-b"></span>
+    <span class="mf-skeleton sg-skel-c"></span>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-empty-{{ theme }}">Empty state</h3>
+  <div class="mf-empty">
+    <span class="mf-empty__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="book-open" only %}</span>
+    <p class="mf-empty__title">No topics yet</p>
+    <p class="mf-empty__body">Add your first topic to start keeping a learning log.</p>
+    <button type="button" class="mf-btn mf-btn--primary">Add a topic</button>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-hdr-{{ theme }}">Page header</h3>
+  <div class="mf-page-header">
+    <h4 class="mf-page-header__title">Topics</h4>
+    <div class="mf-page-header__actions">
+      <button type="button" class="mf-btn mf-btn--primary">New topic</button>
+    </div>
+    <p class="mf-page-header__subtitle">Every topic you are tracking.</p>
+  </div>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-nav-{{ theme }}">Navigation and footer</h3>
+  <nav class="mf-nav" aria-label="Primary (sample, {{ theme }})">
+    <div class="sg-row">
+      <a class="mf-nav__brand" href="#sg-colour-{{ theme }}">
+        <span class="mf-nav__mark" aria-hidden="true">{% include "theme/components/icon.html" with name="book-open" only %}</span>
+        <span>Maarifa</span>
+      </a>
+      <a class="mf-nav__link" href="#sg-colour-{{ theme }}" aria-current="page">Topics</a>
+      <a class="mf-nav__link" href="#sg-colour-{{ theme }}">Entries</a>
+      <span class="mf-nav__user">signed in as brian</span>
+    </div>
+  </nav>
+  <footer class="mf-footer">
+    <div class="mf-footer__inner">
+      <p class="mf-footer__note">Maarifa, your learning log.</p>
+      <ul class="mf-footer__nav">
+        <li><a href="#sg-colour-{{ theme }}">Privacy</a></li>
+        <li><a href="#sg-colour-{{ theme }}">Terms</a></li>
+      </ul>
+    </div>
+  </footer>
+</section>
+
+<section class="sg-group">
+  <h3 id="sg-icons-{{ theme }}">Icons</h3>
+  <p>The whole sprite, referenced with <code>&lt;use&gt;</code> from one cached file.</p>
+  <ul class="sg-icons">
+    <li>{% include "theme/components/icon.html" with name="menu" only %}<code>menu</code></li>
+    <li>{% include "theme/components/icon.html" with name="x" only %}<code>x</code></li>
+    <li>{% include "theme/components/icon.html" with name="check" only %}<code>check</code></li>
+    <li>{% include "theme/components/icon.html" with name="chevron-down" only %}<code>chevron-down</code></li>
+    <li>{% include "theme/components/icon.html" with name="chevron-right" only %}<code>chevron-right</code></li>
+    <li>{% include "theme/components/icon.html" with name="plus" only %}<code>plus</code></li>
+    <li>{% include "theme/components/icon.html" with name="pencil" only %}<code>pencil</code></li>
+    <li>{% include "theme/components/icon.html" with name="trash-2" only %}<code>trash-2</code></li>
+    <li>{% include "theme/components/icon.html" with name="log-out" only %}<code>log-out</code></li>
+    <li>{% include "theme/components/icon.html" with name="user" only %}<code>user</code></li>
+    <li>{% include "theme/components/icon.html" with name="book-open" only %}<code>book-open</code></li>
+    <li>{% include "theme/components/icon.html" with name="file-text" only %}<code>file-text</code></li>
+    <li>{% include "theme/components/icon.html" with name="search" only %}<code>search</code></li>
+    <li>{% include "theme/components/icon.html" with name="triangle-alert" only %}<code>triangle-alert</code></li>
+    <li>{% include "theme/components/icon.html" with name="clock" only %}<code>clock</code></li>
+    <li>{% include "theme/components/icon.html" with name="paperclip" only %}<code>paperclip</code></li>
+  </ul>
+</section>

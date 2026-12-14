@@ -15,15 +15,22 @@
         href="{% static 'theme/fonts/inter/inter-latin-400-normal.woff2' %}">
 
   {% comment %}
-  Bootstrap from our own origin, not the CDN (frontend.md Decision D2). The URL
-  comes from settings.BOOTSTRAP5, so this tag emits the served copy and no
-  request leaves the origin for it.
+  The cascade's lowest layer first, so the order is fixed before any other
+  stylesheet is parsed. bootstrap.css declares `@layer bootstrap, tokens, base,
+  components, utilities;` and imports the vendored Bootstrap into the bottom
+  layer, which is what lets Maarifa's layered rules beat Bootstrap's unlayered
+  element rules (see that file's header). Bootstrap is still served from our own
+  origin, not the CDN (frontend.md Decision D2).
+
+  It must be the first stylesheet on the page: cascade layers are ordered by
+  first declaration, so a later file that declared `bootstrap` first would
+  invert the order.
   {% endcomment %}
-  {% bootstrap_css %}
+  <link rel="stylesheet" href="{% static 'theme/css/bootstrap.css' %}">
 
   {% comment %}
-  The design system, in cascade order: font faces, then values, then element
-  defaults, then components, then utilities.
+  The design system, after the layer order is established: font faces, then
+  values, then element defaults, then components, then utilities.
   {% endcomment %}
   <link rel="stylesheet" href="{% static 'theme/css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'theme/css/tokens.css' %}">

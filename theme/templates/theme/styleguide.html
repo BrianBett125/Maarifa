@@ -1,0 +1,224 @@
+{% extends "theme/base.html" %}
+
+{% comment %}
+The design system's own living page (frontend.md Phase F3).
+
+It renders every token group and every component from the four CSS layers, and it
+renders them **twice** -- once inside a light-themed section and once inside a
+dark-themed one -- so the whole system is visible in both themes on a single page.
+The only styling the page adds is its own ``sg-`` layout chrome; every token and
+component sample is the real design-system class bound to a real design token, so
+the page can only look right when the system actually resolves. That is what makes
+it the design system's test fixture: the browser lane runs axe over this page, and
+the component tests assert every class is present here.
+
+``data-theme`` sits on each section, not on ``<html>``: the token block is
+``[data-theme="dark"] { ... }`` and custom properties inherit, so one attribute
+re-themes its whole subtree. Light is the documented default, so the light section
+carries ``data-theme="light"`` (which matches no override) for symmetry and to be
+explicit.
+{% endcomment %}
+{% block title %}Maarifa design system{% endblock title %}
+
+{% block head %}
+{% comment %}
+Page-owned layout only. Not one rule here targets an ``mf-`` class or a design
+token's value: a styleguide that styled the components itself would prove nothing
+about the components. The ``sg-`` rules arrange samples and give each theme a
+labelled panel.
+{% endcomment %}
+<style>
+  .sg-page { max-width: 72rem; margin: 0 auto; padding: var(--mf-space-6) var(--mf-space-4); }
+  .sg-intro p { max-width: 60ch; color: var(--mf-color-text-muted); }
+
+  .sg-theme {
+    margin-bottom: var(--mf-space-6);
+    padding: var(--mf-space-5);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-lg);
+    background-color: var(--mf-color-bg);
+    color: var(--mf-color-text);
+  }
+  .sg-theme > h2 { margin-bottom: var(--mf-space-5); }
+
+  .sg-group { margin-bottom: var(--mf-space-6); }
+  .sg-group h3 {
+    padding-bottom: var(--mf-space-2);
+    border-bottom: 1px solid var(--mf-color-border);
+  }
+  .sg-group h4 { margin-top: var(--mf-space-4); }
+
+  .sg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-3);
+    margin: 0 0 var(--mf-space-4);
+  }
+  .sg-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mf-space-3);
+    margin-bottom: var(--mf-space-4);
+  }
+
+  .sg-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-3);
+    margin: 0 0 var(--mf-space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .sg-swatches li { display: flex; align-items: center; gap: var(--mf-space-2); }
+  .sg-swatch {
+    flex: 0 0 auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-sm);
+  }
+
+  .sg-bars { margin: 0 0 var(--mf-space-4); padding: 0; list-style: none; }
+  .sg-bars li { display: flex; align-items: center; gap: var(--mf-space-2); margin-bottom: var(--mf-space-1); }
+  .sg-bar {
+    flex: 0 0 auto;
+    height: 0.75rem;
+    border-radius: var(--mf-radius-full);
+    background-color: var(--mf-color-accent);
+  }
+
+  .sg-tile {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--mf-color-border);
+    background-color: var(--mf-color-surface);
+  }
+
+  .sg-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--mf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sg-icons li { display: flex; align-items: center; gap: var(--mf-space-2); }
+
+  .sg-type { margin: 0 0 var(--mf-space-2); }
+
+  .sg-transition {
+    display: inline-block;
+    padding: var(--mf-space-1) var(--mf-space-3);
+    border: 1px solid var(--mf-color-border-strong);
+    border-radius: var(--mf-radius-md);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+    transition: background-color var(--mf-dur-base) var(--mf-ease);
+  }
+  .sg-transition:hover { background-color: var(--mf-color-accent-soft); }
+
+  {% comment %}
+  Token bindings. Each sample class sets exactly one property from one token, so
+  a sample can only look right when the token actually resolves. The colour
+  classes paint a chip's background, the type classes set a step's size and
+  leading, and the space/radius/shadow classes size a bar, round a tile, and
+  lift it. None of them is a component rule; they only demonstrate a value.
+  {% endcomment %}
+  .sg-c-brand { background-color: var(--mf-color-brand); }
+  .sg-c-brand-hover { background-color: var(--mf-color-brand-hover); }
+  .sg-c-accent { background-color: var(--mf-color-accent); }
+  .sg-c-accent-hover { background-color: var(--mf-color-accent-hover); }
+  .sg-c-accent-soft { background-color: var(--mf-color-accent-soft); }
+  .sg-c-sage { background-color: var(--mf-color-sage); }
+  .sg-c-sage-muted { background-color: var(--mf-color-sage-muted); }
+  .sg-c-bg { background-color: var(--mf-color-bg); }
+  .sg-c-surface { background-color: var(--mf-color-surface); }
+  .sg-c-surface-sunken { background-color: var(--mf-color-surface-sunken); }
+  .sg-c-border { background-color: var(--mf-color-border); }
+  .sg-c-border-strong { background-color: var(--mf-color-border-strong); }
+  .sg-c-text { background-color: var(--mf-color-text); }
+  .sg-c-text-muted { background-color: var(--mf-color-text-muted); }
+  .sg-c-text-inverse { background-color: var(--mf-color-text-inverse); }
+  .sg-c-overlay { background-color: var(--mf-color-overlay); }
+  .sg-c-info { background-color: var(--mf-color-info); }
+  .sg-c-info-soft { background-color: var(--mf-color-info-soft); }
+  .sg-c-success { background-color: var(--mf-color-success); }
+  .sg-c-success-soft { background-color: var(--mf-color-success-soft); }
+  .sg-c-warning { background-color: var(--mf-color-warning); }
+  .sg-c-warning-soft { background-color: var(--mf-color-warning-soft); }
+  .sg-c-danger { background-color: var(--mf-color-danger); }
+  .sg-c-danger-hover { background-color: var(--mf-color-danger-hover); }
+  .sg-c-danger-soft { background-color: var(--mf-color-danger-soft); }
+  .sg-c-neutral { background-color: var(--mf-color-neutral); }
+  .sg-c-neutral-soft { background-color: var(--mf-color-neutral-soft); }
+  .sg-c-state-draft { background-color: var(--mf-state-draft); }
+  .sg-c-state-inprogress { background-color: var(--mf-state-inprogress); }
+  .sg-c-state-reviewing { background-color: var(--mf-state-reviewing); }
+  .sg-c-state-mastered { background-color: var(--mf-state-mastered); }
+
+  .sg-t-4xl { font-size: var(--mf-text-4xl); line-height: var(--mf-leading-4xl); }
+  .sg-t-3xl { font-size: var(--mf-text-3xl); line-height: var(--mf-leading-3xl); }
+  .sg-t-2xl { font-size: var(--mf-text-2xl); line-height: var(--mf-leading-2xl); }
+  .sg-t-xl { font-size: var(--mf-text-xl); line-height: var(--mf-leading-xl); }
+  .sg-t-lg { font-size: var(--mf-text-lg); line-height: var(--mf-leading-lg); }
+  .sg-t-base { font-size: var(--mf-text-base); line-height: var(--mf-leading-base); }
+  .sg-t-sm { font-size: var(--mf-text-sm); line-height: var(--mf-leading-sm); }
+  .sg-t-xs { font-size: var(--mf-text-xs); line-height: var(--mf-leading-xs); }
+
+  .sg-w-400 { font-weight: var(--mf-weight-regular); }
+  .sg-w-500 { font-weight: var(--mf-weight-medium); }
+  .sg-w-600 { font-weight: var(--mf-weight-semibold); }
+  .sg-w-700 { font-weight: var(--mf-weight-bold); }
+
+  .sg-space-1 { width: var(--mf-space-1); }
+  .sg-space-2 { width: var(--mf-space-2); }
+  .sg-space-3 { width: var(--mf-space-3); }
+  .sg-space-4 { width: var(--mf-space-4); }
+  .sg-space-5 { width: var(--mf-space-5); }
+  .sg-space-6 { width: var(--mf-space-6); }
+  .sg-space-7 { width: var(--mf-space-7); }
+  .sg-space-8 { width: var(--mf-space-8); }
+
+  .sg-r-sm { border-radius: var(--mf-radius-sm); }
+  .sg-r-md { border-radius: var(--mf-radius-md); }
+  .sg-r-lg { border-radius: var(--mf-radius-lg); }
+  .sg-r-full { border-radius: var(--mf-radius-full); }
+
+  .sg-sh-xs { box-shadow: var(--mf-shadow-xs); }
+  .sg-sh-sm { box-shadow: var(--mf-shadow-sm); }
+  .sg-sh-md { box-shadow: var(--mf-shadow-md); }
+  .sg-sh-lg { box-shadow: var(--mf-shadow-lg); }
+
+  .sg-skel-a { display: block; width: 16rem; height: 1rem; }
+  .sg-skel-b { display: block; width: 10rem; height: 1rem; }
+  .sg-skel-c { display: block; width: 22rem; height: 1rem; }
+</style>
+{% endblock head %}
+
+{% block body %}
+<a class="mf-skip-link" href="#main">Skip to content</a>
+
+<main id="main" class="sg-page">
+  <header class="sg-intro">
+    <h1>Maarifa design system</h1>
+    <p>
+      Every token and every component, rendered once per theme. This page is the
+      design system's own fixture: it is built only from the <code>theme</code>
+      stylesheets, so if a token or a component breaks, this page shows it and the
+      browser lane's axe pass reports it.
+    </p>
+  </header>
+
+  <section class="sg-theme" data-theme="light" aria-labelledby="sg-theme-light">
+    <h2 id="sg-theme-light">Light theme</h2>
+    {% include "theme/styleguide_section.html" with theme="light" only %}
+  </section>
+
+  <section class="sg-theme" data-theme="dark" aria-labelledby="sg-theme-dark">
+    <h2 id="sg-theme-dark">Dark theme</h2>
+    {% include "theme/styleguide_section.html" with theme="dark" only %}
+  </section>
+</main>
+{% endblock body %}

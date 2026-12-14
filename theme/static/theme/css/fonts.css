@@ -1,17 +1,6 @@
-/* Self-hosted Inter (frontend.md Decision 6).
-
-   The woff2 files are latin-subset builds; their versions, byte sizes, and
-   sha256 hashes are pinned in theme/assets.lock.json and re-fetched by
-   bin/build_theme_assets.py. Serving them from our own origin removes a
-   third-party font host from the critical path and keeps user requests off
-   someone else's servers.
-
-   `font-display: swap` renders text immediately in the fallback stack and swaps
-   when Inter arrives, so the font never blocks first paint (frontend.md §8.3).
-   Only the four weights the type scale uses (§5.3) are shipped.
-
-   The `src` URLs are relative to this file, so Django's static storage rewrites
-   them when filename fingerprinting is enabled in Phase F11 (Decision D3). */
+/* Self-hosted Inter, latin subset (frontend.md Decision 6, §8.3). Served from
+   our origin (no third-party font host), pinned in theme/assets.lock.json, four
+   weights only; `font-display: swap` keeps the font off the critical path. */
 @font-face {
   font-family: "Inter";
   font-style: normal;

@@ -3,11 +3,11 @@
 
 Deterministic: the budgets are constants and the inputs are files on disk, so
 this belongs in a script, not in a model's judgement. Authored CSS is every
-stylesheet we write: the @font-face rules in fonts.css plus the four
-design-system layers (tokens, base, components, utilities). Authored JS is
-everything under ``theme/static/theme/js/``. Vendored third-party files are
-excluded: Bootstrap is pinned and hashed in ``theme/assets.lock.json``, not
-authored here.
+stylesheet we write: the Bootstrap layer wrapper, the @font-face rules in
+fonts.css, and the four design-system layers (tokens, base, components,
+utilities). Authored JS is everything under ``theme/static/theme/js/``. Vendored
+third-party files are excluded: Bootstrap itself is pinned and hashed in
+``theme/assets.lock.json``, not authored here.
 
 Run::
 
@@ -25,10 +25,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 THEME_STATIC = REPO_ROOT / 'theme' / 'static' / 'theme'
 
-# Every stylesheet the §8.3 CSS budget counts, in load order: fonts.css carries
-# the @font-face rules, then the four cascade layers (their order is a contract,
-# declared once by tokens.css's `@layer` statement).
+# Every stylesheet the §8.3 CSS budget counts, in load order: the Bootstrap
+# layer wrapper (which fixes the cascade order and imports the vendored file
+# into its bottom layer), the @font-face rules in fonts.css, then the four
+# Maarifa cascade layers (tokens, base, components, utilities).
 AUTHORED_CSS = (
+    'bootstrap.css',
     'fonts.css',
     'tokens.css',
     'base.css',

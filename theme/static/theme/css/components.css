@@ -1,9 +1,661 @@
-/* The `mf-` component classes, built only on tokens (frontend.md §5.1).
-
-   Phase F3 fills this layer: `.mf-btn`, `.mf-field`, `.mf-alert`, `.mf-badge`,
-   `.mf-card`, `.mf-table`, `.mf-modal`, `.mf-toast`, `.mf-skeleton`,
-   `.mf-spinner`, `.mf-empty`, each defined against the token layer and never a
-   raw value. Phase F2 declares the layer so the cascade order is fixed before
-   the rules land. */
+/* The `mf-` component classes, built only on tokens (frontend.md §5.7-§5.11).
+   BEM-ish naming (`mf-block` / `mf-block__part` / `mf-block--variant`). Every
+   value is a token, so the dark theme (§5.13) is not a second copy of these
+   rules. Naming and cascade rationale: theme/README.md. */
 @layer components {
+
+  /* --- Icons --- */
+
+  /* Lucide icons the sprite draws (theme/components/icon.html). The 1em box
+     tracks the font size; this fixes the layout box and the optical baseline. */
+  .mf-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+  }
+
+  .mf-icon--sm { width: 1em; height: 1em; }
+  .mf-icon--lg { width: 1.5em; height: 1.5em; }
+
+  /* --- Skip link (F4 shell) --- */
+
+  /* The first focusable element on every page: off-screen until it takes focus,
+     so a keyboard user jumps the masthead in one Tab. `:focus` (not
+     `:focus-visible`): the link is only ever reached by keyboard, and some
+     browsers do not mark first-Tab focus as `:focus-visible`. */
+  .mf-skip-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: var(--mf-z-toast);
+    padding: var(--mf-space-2) var(--mf-space-4);
+    border-radius: 0 0 var(--mf-radius-md) 0;
+    background-color: var(--mf-color-brand);
+    color: var(--mf-color-text-inverse);
+    font-weight: var(--mf-weight-medium);
+    text-decoration: none;
+    transform: translateY(-120%);
+    transition: transform var(--mf-dur-fast) var(--mf-ease);
+  }
+
+  .mf-skip-link:focus {
+    transform: translateY(0);
+  }
+
+  /* --- Buttons (§5.7) --- */
+
+  .mf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--mf-space-2);
+    min-height: 44px;
+    padding: var(--mf-space-2) var(--mf-space-4);
+    border: 1px solid transparent;
+    border-radius: var(--mf-radius-md);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+    font-family: inherit;
+    font-size: var(--mf-text-base);
+    font-weight: var(--mf-weight-medium);
+    line-height: 1;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--mf-dur-fast) var(--mf-ease),
+      border-color var(--mf-dur-fast) var(--mf-ease),
+      color var(--mf-dur-fast) var(--mf-ease),
+      transform var(--mf-dur-fast) var(--mf-ease);
+  }
+
+  .mf-btn:active {
+    transform: translateY(1px);
+  }
+
+  .mf-btn:disabled,
+  .mf-btn[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* `--sm` is for dense rows; it stays above the WCAG 2.2 2.5.8 24px floor. */
+  .mf-btn--sm {
+    min-height: 32px;
+    padding: var(--mf-space-1) var(--mf-space-3);
+    font-size: var(--mf-text-sm);
+  }
+
+  .mf-btn--primary {
+    background-color: var(--mf-color-brand);
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--primary:hover {
+    background-color: var(--mf-color-brand-hover);
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--accent {
+    background-color: var(--mf-color-accent);
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--accent:hover {
+    background-color: var(--mf-color-accent-hover);
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--secondary {
+    border-color: var(--mf-color-border-strong);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+  }
+
+  .mf-btn--secondary:hover {
+    background-color: var(--mf-color-surface-sunken);
+    color: var(--mf-color-text);
+  }
+
+  .mf-btn--ghost {
+    background-color: transparent;
+    color: var(--mf-color-text);
+  }
+
+  .mf-btn--ghost:hover {
+    background-color: var(--mf-color-surface-sunken);
+    color: var(--mf-color-text);
+  }
+
+  .mf-btn--danger {
+    background-color: var(--mf-color-danger);
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--danger:hover {
+    background-color: var(--mf-color-danger-hover);
+    color: var(--mf-color-text-inverse);
+  }
+
+  /* The loading state keeps the size and blocks a second click; the island sets
+     `aria-busy="true"`. */
+  .mf-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* --- Fields (§5.8) --- */
+
+  .mf-field {
+    margin-bottom: var(--mf-space-4);
+  }
+
+  .mf-field__label {
+    display: block;
+    margin-bottom: var(--mf-space-1);
+    font-weight: var(--mf-weight-medium);
+  }
+
+  /* Required is marked, never conveyed by colour alone. */
+  .mf-field__required {
+    color: var(--mf-color-danger);
+  }
+
+  .mf-field__help {
+    margin-top: var(--mf-space-1);
+    font-size: var(--mf-text-sm);
+    color: var(--mf-color-text-muted);
+  }
+
+  .mf-field-error {
+    margin-top: var(--mf-space-1);
+    font-size: var(--mf-text-sm);
+    font-weight: var(--mf-weight-medium);
+    color: var(--mf-color-danger);
+  }
+
+  /* The error state follows the same `aria-invalid` the a11y wiring sets, so
+     the marker and the styling cannot drift apart. */
+  .mf-field [aria-invalid="true"] {
+    border-color: var(--mf-color-danger);
+  }
+
+  /* --- Alerts (§5.11) --- */
+
+  .mf-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--mf-space-3);
+    margin-bottom: var(--mf-space-4);
+    padding: var(--mf-space-3) var(--mf-space-4);
+    border: 1px solid var(--mf-color-border);
+    border-left-width: 4px;
+    border-radius: var(--mf-radius-md);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+  }
+
+  .mf-alert__icon {
+    margin-top: 0.15em;
+    font-size: 1.1em;
+  }
+
+  .mf-alert__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mf-alert__title {
+    margin: 0 0 var(--mf-space-1);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-alert__dismiss {
+    flex: 0 0 auto;
+    padding: var(--mf-space-1);
+    border: 0;
+    border-radius: var(--mf-radius-sm);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* Each level paints its own tint and ink; the ink is the solid status token,
+     which the contrast gate checks at 4.5:1 against its own soft tint. */
+  .mf-alert--info {
+    border-left-color: var(--mf-color-info);
+    background-color: var(--mf-color-info-soft);
+    color: var(--mf-color-info);
+  }
+
+  .mf-alert--success {
+    border-left-color: var(--mf-color-success);
+    background-color: var(--mf-color-success-soft);
+    color: var(--mf-color-success);
+  }
+
+  .mf-alert--warning {
+    border-left-color: var(--mf-color-warning);
+    background-color: var(--mf-color-warning-soft);
+    color: var(--mf-color-warning);
+  }
+
+  .mf-alert--danger {
+    border-left-color: var(--mf-color-danger);
+    background-color: var(--mf-color-danger-soft);
+    color: var(--mf-color-danger);
+  }
+
+  /* --- Badges (§5.10) --- */
+
+  /* A status badge always carries the state name as text, so state is never
+     conveyed by colour alone (WCAG 1.4.1). */
+  .mf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mf-space-1);
+    padding: 0.125rem var(--mf-space-2);
+    border: 1px solid transparent;
+    border-radius: var(--mf-radius-full);
+    background-color: var(--mf-color-neutral-soft);
+    color: var(--mf-color-neutral);
+    font-size: var(--mf-text-xs);
+    font-weight: var(--mf-weight-medium);
+    line-height: var(--mf-leading-xs);
+    white-space: nowrap;
+  }
+
+  .mf-badge--draft {
+    background-color: var(--mf-color-neutral-soft);
+    color: var(--mf-state-draft);
+  }
+
+  .mf-badge--inprogress {
+    background-color: var(--mf-color-info-soft);
+    color: var(--mf-state-inprogress);
+  }
+
+  .mf-badge--reviewing {
+    background-color: var(--mf-color-warning-soft);
+    color: var(--mf-state-reviewing);
+  }
+
+  .mf-badge--mastered {
+    background-color: var(--mf-color-success-soft);
+    color: var(--mf-state-mastered);
+  }
+
+  /* --- Cards (§5.9) --- */
+
+  .mf-card {
+    padding: var(--mf-space-5);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-lg);
+    background-color: var(--mf-color-surface);
+    box-shadow: var(--mf-shadow-sm);
+  }
+
+  .mf-card + .mf-card {
+    margin-top: var(--mf-space-4);
+  }
+
+  .mf-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--mf-space-3);
+    margin-bottom: var(--mf-space-4);
+    padding-bottom: var(--mf-space-3);
+    border-bottom: 1px solid var(--mf-color-border);
+  }
+
+  .mf-card__title {
+    margin: 0;
+    font-size: var(--mf-text-lg);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-card__meta {
+    color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-sm);
+  }
+
+  /* --- Tables (§5.9) --- */
+
+  .mf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--mf-text-sm);
+  }
+
+  .mf-table th,
+  .mf-table td {
+    padding: var(--mf-space-3) var(--mf-space-4);
+    border-bottom: 1px solid var(--mf-color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .mf-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text-muted);
+    font-weight: var(--mf-weight-semibold);
+    white-space: nowrap;
+  }
+
+  .mf-table tbody tr:hover {
+    background-color: var(--mf-color-surface-sunken);
+  }
+
+  /* Numeric columns are tabular and right-aligned so the digits line up. */
+  .mf-table [data-numeric] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Below `md` a `--responsive` table collapses to stacked cards. The header
+     row is clipped (kept in the a11y tree), and each cell prints its column
+     name from `data-label` so the pairing survives the lost columns. */
+  @media (max-width: 767.98px) {
+    .mf-table--responsive thead th {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    .mf-table--responsive tr {
+      display: block;
+      margin-bottom: var(--mf-space-3);
+      border: 1px solid var(--mf-color-border);
+      border-radius: var(--mf-radius-md);
+    }
+
+    .mf-table--responsive td {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--mf-space-4);
+      border-bottom: 1px solid var(--mf-color-border);
+      text-align: right;
+    }
+
+    .mf-table--responsive tr td:last-child {
+      border-bottom: 0;
+    }
+
+    .mf-table--responsive td::before {
+      content: attr(data-label);
+      font-weight: var(--mf-weight-medium);
+      text-align: left;
+    }
+  }
+
+  /* --- Modal (§5.9) --- */
+
+  /* A native <dialog>: focus trapping, Esc, and the inert background come from
+     the platform. `showModal()` puts it in the top layer, above every z-index. */
+  .mf-modal {
+    width: min(32rem, calc(100vw - 2 * var(--mf-space-4)));
+    padding: var(--mf-space-6);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-lg);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+    box-shadow: var(--mf-shadow-lg);
+  }
+
+  .mf-modal::backdrop {
+    background-color: var(--mf-color-overlay);
+  }
+
+  .mf-modal__title {
+    margin: 0 0 var(--mf-space-3);
+    font-size: var(--mf-text-xl);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-modal__body {
+    color: var(--mf-color-text-muted);
+  }
+
+  .mf-modal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--mf-space-3);
+    margin-top: var(--mf-space-5);
+  }
+
+  /* --- Toasts (§5.9) --- */
+
+  .mf-toasts {
+    position: fixed;
+    right: var(--mf-space-4);
+    bottom: var(--mf-space-4);
+    z-index: var(--mf-z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--mf-space-3);
+    width: min(24rem, calc(100vw - 2 * var(--mf-space-4)));
+  }
+
+  .mf-toast {
+    padding: var(--mf-space-4);
+    border: 1px solid var(--mf-color-border);
+    border-left-width: 4px;
+    border-radius: var(--mf-radius-md);
+    background-color: var(--mf-color-surface);
+    box-shadow: var(--mf-shadow-md);
+  }
+
+  .mf-toast--info { border-left-color: var(--mf-color-info); }
+  .mf-toast--success { border-left-color: var(--mf-color-success); }
+  .mf-toast--warning { border-left-color: var(--mf-color-warning); }
+  .mf-toast--danger { border-left-color: var(--mf-color-danger); }
+
+  /* --- Loading (§5.11) --- */
+
+  .mf-spinner {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--mf-color-border-strong);
+    border-top-color: var(--mf-color-accent);
+    border-radius: var(--mf-radius-full);
+    animation: mf-spin 0.7s linear infinite;
+  }
+
+  .mf-spinner--lg {
+    width: 2rem;
+    height: 2rem;
+    border-width: 3px;
+  }
+
+  @keyframes mf-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* The sweep is a solid surface colour across a sunken block: two tokens, no
+     alpha, so it reads on both themes. */
+  .mf-skeleton {
+    position: relative;
+    overflow: hidden;
+    min-height: 1em;
+    border-radius: var(--mf-radius-sm);
+    background-color: var(--mf-color-surface-sunken);
+  }
+
+  .mf-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--mf-color-surface),
+      transparent
+    );
+    animation: mf-skeleton-sweep 1.4s ease-in-out infinite;
+  }
+
+  @keyframes mf-skeleton-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
+  /* --- Empty state (§5.11) --- */
+
+  .mf-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--mf-space-3);
+    padding: var(--mf-space-7) var(--mf-space-4);
+    border: 1px dashed var(--mf-color-border-strong);
+    border-radius: var(--mf-radius-lg);
+    color: var(--mf-color-text-muted);
+    text-align: center;
+  }
+
+  .mf-empty__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--mf-color-text-muted);
+  }
+
+  .mf-empty__title {
+    margin: 0;
+    color: var(--mf-color-text);
+    font-size: var(--mf-text-lg);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-empty__body {
+    margin: 0;
+  }
+
+  /* --- Page header (F4 shell, §6) --- */
+
+  .mf-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mf-space-3);
+    margin-bottom: var(--mf-space-5);
+    padding-bottom: var(--mf-space-3);
+    border-bottom: 1px solid var(--mf-color-border);
+  }
+
+  .mf-page-header__title {
+    margin: 0;
+    font-size: var(--mf-text-3xl);
+    line-height: var(--mf-leading-3xl);
+  }
+
+  .mf-page-header__subtitle {
+    width: 100%;
+    margin: 0;
+    color: var(--mf-color-text-muted);
+  }
+
+  .mf-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-2);
+  }
+
+  /* --- Masthead skin (§5.9) --- */
+
+  /* Bootstrap keeps the responsive mechanics; these rules are the Maarifa skin
+     and outrank Bootstrap, so they win without `!important`. */
+  .mf-nav {
+    background-color: var(--mf-color-surface);
+    border-bottom: 1px solid var(--mf-color-border);
+  }
+
+  .mf-nav__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mf-space-2);
+    color: var(--mf-color-text);
+    font-weight: var(--mf-weight-semibold);
+    text-decoration: none;
+  }
+
+  .mf-nav__brand:hover {
+    color: var(--mf-color-accent);
+  }
+
+  .mf-nav__mark {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* The 44px target comes from the shared `min-height`; a nav link sits inline
+     and still has to be tappable. */
+  .mf-nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: var(--mf-radius-md);
+    color: var(--mf-color-text);
+    text-decoration: none;
+  }
+
+  .mf-nav__link:hover {
+    background-color: var(--mf-color-surface-sunken);
+    color: var(--mf-color-accent);
+  }
+
+  .mf-nav__link[aria-current="page"] {
+    color: var(--mf-color-accent);
+    font-weight: var(--mf-weight-medium);
+  }
+
+  .mf-nav__user {
+    color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-sm);
+  }
+
+  /* --- Footer (F4 shell) --- */
+
+  .mf-footer {
+    margin-top: var(--mf-space-8);
+    padding: var(--mf-space-5) var(--mf-space-4);
+    border-top: 1px solid var(--mf-color-border);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-sm);
+  }
+
+  .mf-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mf-space-3);
+  }
+
+  .mf-footer__note {
+    margin: 0;
+  }
+
+  .mf-footer__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 }

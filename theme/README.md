@@ -14,22 +14,98 @@ engineer reads before adding the first component.
 
 ## Status
 
-Phase F1 shipped the app skeleton; Phase F2 wired the shared asset pipeline.
+Phase F1 shipped the app skeleton; Phase F2 wired the shared asset pipeline;
+Phase F3 shipped the design system itself (the token set, the base layer, the
+`.mf-` components) and the styleguide that renders all of it.
 
-| Present now (F1–F2) | Added by later phases |
+| Present now (F1–F3) | Added by later phases |
 | --- | --- |
-| `apps.py` (`ThemeConfig`), `__init__.py` | the full token set (F3) |
-| `templates/theme/base.html` — the asset-wired layout | the real app shell: nav, footer, messages (F4) |
-| `templates/theme/components/icon.html` | the rest of the components (F4) |
-| `static/theme/css/*` — five layer files, `@layer`-declared, one seed token | the base and component rules (F3) |
-| `static/theme/fonts/inter/*` — self-hosted Inter woff2 | JS islands (F4) |
+| `apps.py` (`ThemeConfig`), `__init__.py` | — |
+| `templates/theme/base.html` — the asset-wired layout | the app shell: nav, footer, messages (F4) |
+| `templates/theme/components/icon.html` | the rest of the component includes (F4) |
+| `templates/theme/styleguide.html` + `styleguide_section.html` — the living fixture | keeping it current as components land (F4+) |
+| `static/theme/css/tokens.css` — the full token set, light + dark | — |
+| `static/theme/css/base.css` — element defaults, focus ring, reduced-motion | — |
+| `static/theme/css/components.css` — the `.mf-` components | more components as screens need them |
+| `static/theme/css/{bootstrap,fonts,utilities}.css` | — |
+| `static/theme/fonts/inter/*` — self-hosted Inter woff2 | — |
 | `static/theme/icons/lucide-sprite.svg` — the first 16 icons | icons beyond that slice (later) |
 | `static/theme/vendor/bootstrap/*` — Bootstrap 5.3.8 served locally | — |
-| `tests/` — app, asset, component, and browser (axe) gates | token-contrast, per-component tests (F3, F10) |
+| `tests/` — app, asset, component, contrast, and browser (axe) gates | an eval lane, only if one is ever justified (F10) |
 
 `base.html` preloads the self-hosted Inter, loads Bootstrap from our own origin
-(not the CDN), and links the five design-system stylesheets in cascade order.
-No existing page extends it yet; that migration is F4.
+(not the CDN) through the layer wrapper `bootstrap.css`, and then links the five
+design-system stylesheets in cascade order. No existing page extends it yet;
+that migration is F4.
+
+## The design system (F3)
+
+The four CSS layers are the whole system: `tokens.css` holds every value,
+`base.css` gives elements their defaults, `components.css` holds the `.mf-`
+classes, and `utilities.css` is the last (still empty) layer reserved for
+one-off helpers. `tokens.css` is the only file a value literal may live in
+(frontend.md §5.2–§5.4); `base.css` and `components.css` read tokens and nothing
+else.
+
+### What each token group is for
+
+| Group | Prefix | Job |
+| --- | --- | --- |
+| Colour | `--mf-color-*` | brand, the slate neutral ramp, the four status pairs (solid + soft tint) |
+| Lifecycle | `--mf-state-*` | maps the four workflow states (`draft`/`inprogress`/`reviewing`/`mastered`) onto status colours, so a badge reads state, not a raw colour |
+| Typography | `--mf-font-*`, `--mf-text-*`, `--mf-leading-*`, `--mf-weight-*` | two families; an eight-step size scale, each step with its leading; four weights |
+| Space | `--mf-space-1..8` | the one spacing ramp |
+| Radius | `--mf-radius-*` | four steps; `full` for pills |
+| Elevation | `--mf-shadow-*` | three shadows; "level 0" is a border, not a shadow |
+| Z-index | `--mf-z-*` | nav < dropdown < modal < toast |
+| Motion | `--mf-dur-*`, `--mf-ease` | two durations and one easing curve |
+
+### Light and dark
+
+Light is the `:root` block; dark is a single `[data-theme="dark"]` override, so
+the dark theme is not a second copy of the component rules. `data-theme` can sit
+on any element, so a subtree (or one styleguide panel) re-themes on its own,
+because custom properties inherit.
+
+### The `var()` alias rule
+
+A `var()` inside a custom-property declaration is substituted **where it is
+declared, not where it is used**. So `--mf-state-draft: var(--mf-color-neutral)`
+declared only in `:root` bakes in the light neutral and does *not* re-resolve
+inside `[data-theme="dark"]`. Every alias must therefore be re-declared in the
+dark block, which is why `--mf-state-*` appears twice in `tokens.css`. This was
+found by axe in the browser lane (the dark badges showed light ink on dark
+tints), not by reading the CSS.
+
+### Why the values are what they are
+
+Two seed values from frontend.md §5.2 were darkened to clear 4.5:1 against their
+own tint: `--mf-color-success` and `--mf-color-warning`. `--mf-color-border-strong`
+is darker than the spec seed because the 3:1 UI floor (§8.2) needs it. The gate
+is `bin/check_theme_contrast.py`, run by `theme/tests/test_contrast.py`; the spec
+seed failed it, so the token value wins.
+
+### The Bootstrap layer
+
+Bootstrap ships *unlayered*, and in CSS an unlayered rule is compared to a
+layered one *before* specificity, so an unlayered `a { }` beats a layered
+`a.mf-link { }`. Left unlayered, Bootstrap silences every element rule the design
+system writes in `@layer base` for `body`, `a`, `h1`-`h6`, and `button`. So
+`bootstrap.css` declares `@layer bootstrap, tokens, base, components, utilities;`
+(Bootstrap lowest) and `@import`s the vendored file into that bottom layer. It
+must be the first stylesheet on the page: layers are ordered by first
+declaration. This was verified in a real browser; `theme/tests/test_assets.py`
+pins the order so it cannot be silently inverted.
+
+### The styleguide
+
+`templates/theme/styleguide.html` renders every token group and every component
+twice, once in a `[data-theme="light"]` panel and once in a
+`[data-theme="dark"]` one. It adds only `sg-` layout chrome; every sample is the
+real design-system class reading a real token, so the page can only look right
+when the system actually resolves. That is what makes it the design system's own
+fixture: the browser lane runs axe over the one page, and
+`theme/tests/test_components.py` asserts every component is defined and rendered.
 
 ## The four conventions
 
@@ -155,6 +231,7 @@ theme/
 └── templates/
     └── theme/
         ├── base.html             # the one layout every page extends
+        ├── styleguide.html       # the living design-system page (F3)
         └── components/           # {% include %} components (F4)
 ```
 
@@ -195,9 +272,13 @@ at a time, after that.
 
 ## Tests and evals
 
-Gate tests live in `theme/tests/` and run on every commit. F1 ships
-`test_app.py`: the app is installed, its `AppConfig` class loads, `base.html`
-resolves **from this app**, and `static/theme/` is registered with the
-app-directories finder. Later phases add component tests, the token-contrast
-script, and the axe lane (F3, F10). The design system has no eval lane of its
-own; its quality gate is the contrast and accessibility suite.
+Gate tests live in `theme/tests/` and run on every commit. `test_app.py` proves
+the app is wired; `test_assets.py` (F2) pins the asset pipeline, the vendored
+lock, and the byte budgets; `test_components.py` covers the `icon.html` include
+and asserts every F3 component is defined in `components.css` and rendered in the
+styleguide, and that the styleguide binds only tokens `tokens.css` declares;
+`test_contrast.py` runs `bin/check_theme_contrast.py`, so a contrast regression
+fails the build. The `browser` lane (`test_browser.py`) renders the fixture page
+and the styleguide in Chromium and runs axe over both; it skips, not fails, where
+Chromium is absent. The design system has no eval lane of its own; its quality
+gate is the contrast and accessibility suite.

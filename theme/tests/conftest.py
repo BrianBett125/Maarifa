@@ -1,9 +1,10 @@
-"""Fixtures for the theme app's test lanes (frontend.md Phase F2).
+"""Fixtures for the theme app's test lanes (frontend.md Phases F2-F3).
 
 Nothing here touches the database or the app's runtime. These fixtures exist so
-the tests can render a must-not-ship fixture page
-(``theme/tests/templates/theme/test_page.html``) and, in the browser lane, drive
-a real Chromium through Playwright with axe-core.
+the tests can render the must-not-ship F2 fixture page
+(``theme/tests/templates/theme/test_page.html``) and the shipping F3 styleguide
+(``theme/templates/theme/styleguide.html``), and, in the browser lane, drive a
+real Chromium through Playwright with axe-core.
 
 The browser fixtures skip -- never fail -- when Playwright or its Chromium build
 is absent, so the plain ``pytest`` lane stays green on a machine that has not
@@ -96,18 +97,14 @@ def axe():
     return axe_module.Axe()
 
 
-@pytest.fixture
-def theme_test_page(page, test_page_templates):
-    """The F2 fixture page, in the browser, on a same-origin URL.
+def _serve_theme_page(page, html):
+    """Serve ``html`` and every ``/static/`` request at one synthetic origin.
 
-    Django renders the real template (real ``{% static %}`` URLs), and Playwright
-    serves the document and every ``/static/`` request at one synthetic origin
-    from ``theme/static/`` on disk. Same-origin means the font loads without a
-    CORS dance, and because nothing here touches Django's database the browser
-    lane needs no Postgres and never trips Django's sync/async guard -- which is
-    exactly what a real ``live_server`` would do under Playwright's event loop.
+    Shared by the fixture-page lane and the styleguide lane. Playwright fulfils
+    the document and each asset from ``theme/static/`` on disk, so the page runs
+    same-origin against the real stylesheets and fonts with no server and no
+    database; the ``.test`` TLD is never resolved.
     """
-    html = render_to_string('theme/test_page.html')
 
     def handle(route):
         path = urlparse(route.request.url).path
@@ -132,3 +129,31 @@ def theme_test_page(page, test_page_templates):
     page.route('**/*', handle)
     page.goto(f'{TEST_ORIGIN}/', wait_until='load')
     return page
+
+
+@pytest.fixture
+def theme_test_page(page, test_page_templates):
+    """The F2 fixture page, in the browser, on a same-origin URL.
+
+    Django renders the real template (real ``{% static %}`` URLs), and Playwright
+    serves the document and every ``/static/`` request at one synthetic origin
+    from ``theme/static/`` on disk. Same-origin means the font loads without a
+    CORS dance, and because nothing here touches Django's database the browser
+    lane needs no Postgres and never trips Django's sync/async guard -- which is
+    exactly what a real ``live_server`` would do under Playwright's event loop.
+    """
+    return _serve_theme_page(page, render_to_string('theme/test_page.html'))
+
+
+@pytest.fixture
+def styleguide_page(page):
+    """The F3 styleguide, in the browser, on the same synthetic origin.
+
+    Unlike the fixture page, the styleguide ships from the app's own template
+    tree, so no test-only template dir is overridden: this renders the real
+    ``theme/styleguide.html`` (extending ``theme/base.html``) and loads the real
+    design system. That is what lets the browser lane's axe pass judge the
+    shipped system rather than a facsimile, and the page carries a light section
+    and a dark section, so one pass covers both themes.
+    """
+    return _serve_theme_page(page, render_to_string('theme/styleguide.html'))

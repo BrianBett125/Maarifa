@@ -26,10 +26,14 @@ THEME_STATIC = BASE_DIR / 'theme' / 'static' / 'theme'
 LOCK_PATH = BASE_DIR / 'theme' / 'assets.lock.json'
 BUDGET_SCRIPT = BASE_DIR / 'bin' / 'check_theme_budgets.py'
 
-# The five stylesheets, in the order base.html must link them (the layer order
-# comes from tokens.css's single `@layer` declaration; the tag order keeps the
-# base/element rules after the token values they read).
+# Every stylesheet base.html must link, in the order it must link them. The
+# first is the Bootstrap layer wrapper: it establishes the whole layer order
+# (`@layer bootstrap, tokens, base, components, utilities;`) and imports the
+# vendored Bootstrap into the bottom layer, so it has to be parsed first. The
+# rest follow the cascade they read: font faces, then token values, then element
+# defaults, then components, then utilities.
 CSS_LAYERS = (
+    'theme/css/bootstrap.css',
     'theme/css/fonts.css',
     'theme/css/tokens.css',
     'theme/css/base.css',
@@ -83,9 +87,32 @@ def test_head_preloads_the_body_font():
 
 
 def test_bootstrap_is_served_from_our_own_origin():
+    """Bootstrap reaches the page from our origin through the layer wrapper.
+
+    The <head> links ``theme/css/bootstrap.css`` (not the vendored file
+    directly); that wrapper ``@import``s the vendored copy. Both live under our
+    own origin, so no request leaves for the CDN (frontend.md Decision D2).
+    """
     head = _head()
-    assert '/static/theme/vendor/bootstrap/bootstrap.min.css' in head
+    assert '/static/theme/css/bootstrap.css' in head
     assert 'cdn.jsdelivr.net' not in head
+
+    wrapper = (THEME_STATIC / 'css' / 'bootstrap.css').read_text(encoding='utf-8')
+    assert 'vendor/bootstrap/bootstrap.min.css' in wrapper
+
+
+def test_bootstrap_is_the_lowest_cascade_layer():
+    """Maarifa's layers are pinned above Bootstrap's (frontend.md §5.1).
+
+    An unlayered rule is compared to a layered one before specificity, so
+    Bootstrap left unlayered beats every element rule Maarifa writes in
+    ``@layer base`` -- verified in a real browser. The wrapper is the single
+    place that prevents it, by declaring `bootstrap` first in one `@layer`
+    statement and importing the vendored file into that layer. Pin both.
+    """
+    wrapper = (THEME_STATIC / 'css' / 'bootstrap.css').read_text(encoding='utf-8')
+    assert '@layer bootstrap, tokens, base, components, utilities;' in wrapper
+    assert 'layer(bootstrap)' in wrapper
 
 
 def test_authored_assets_are_within_the_byte_budgets():

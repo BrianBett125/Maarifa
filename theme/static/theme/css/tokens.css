@@ -1,27 +1,143 @@
-/* Maarifa design tokens (frontend.md §5.1).
-
-   The layer order is declared exactly once, here, so the cascade is fixed no
-   matter which stylesheet the browser happens to parse first: values, then
-   element defaults, then components, then utilities.
-
-   Phase F2 ships the layer itself plus one seed token, so the
-   value -> element -> component pipeline can be proven end to end by a test
-   before the full set exists. Phase F3 (§5.2 - §5.4) replaces the block below
-   with the complete palette, type scale, spacing, radius, shadow, and motion
-   tokens; the token names are stable, so nothing downstream moves when it does.
-
-   Note on Bootstrap: Bootstrap's stylesheet is *unlayered*, and in CSS an
-   unlayered rule beats a layered one at equal specificity. A Maarifa component
-   therefore never relies on layer priority to override Bootstrap; it wins by
-   using its own `mf-` selector (which Bootstrap does not match) and, where a
-   Bootstrap element must be restyled, by matching the specificity it needs
-   (frontend.md Decision 3). */
+/* Maarifa design tokens: the whole value layer (frontend.md §5.1-§5.4, §5.13).
+   Contrast gate: bin/check_theme_contrast.py, run by theme/tests/test_contrast.py.
+   What each group is for, and how the dark theme works: theme/README.md. */
 @layer tokens, base, components, utilities;
 
 @layer tokens {
   :root {
-    /* Seed token. §5.2 defines the full palette in Phase F3; the accent name is
-       stable, so this one value is safe to ship now. */
-    --mf-color-accent: #0e7490;
+    color-scheme: light;
+
+    /* Brand (§5.2) */
+    --mf-color-brand:            #1b2e27;
+    --mf-color-brand-hover:      #16261f;
+    --mf-color-accent:           #0e7490;
+    --mf-color-accent-hover:     #0c617a;
+    --mf-color-accent-soft:      #e6f2f4;
+    --mf-color-sage:             #c5d7ad;
+    --mf-color-sage-muted:       #9cab8e;
+
+    /* Neutrals (slate ramp, §5.2). `border-strong` is the darker 3:1 UI
+       boundary; it is darker than the spec seed, which missed the bar. */
+    --mf-color-bg:               #f7f8f7;
+    --mf-color-surface:          #ffffff;
+    --mf-color-surface-sunken:   #f1f3f2;
+    --mf-color-border:           #e2e6e5;
+    --mf-color-border-strong:    #7f8986;
+    --mf-color-text:             #0f172a;
+    --mf-color-text-muted:       #5b6664;
+    --mf-color-text-inverse:     #f8fafc;
+    --mf-color-overlay:          rgba(15, 23, 42, 0.5);
+
+    /* Semantic status, each with a soft tint (§5.2). `success`/`warning` are
+       darkened from the spec seeds to clear 4.5:1 on their own tint. */
+    --mf-color-info:             #0e7490;
+    --mf-color-info-soft:        #e6f2f4;
+    --mf-color-success:          #166534;
+    --mf-color-success-soft:     #e8f4ec;
+    --mf-color-warning:          #92400e;
+    --mf-color-warning-soft:     #fbf0e2;
+    --mf-color-danger:           #b91c1c;
+    --mf-color-danger-hover:     #991b1b;
+    --mf-color-danger-soft:      #fbeaea;
+    --mf-color-neutral:          #5b6664;
+    --mf-color-neutral-soft:     #eef0ef;
+
+    /* Lifecycle state mapping (§5.10) */
+    --mf-state-draft:            var(--mf-color-neutral);
+    --mf-state-inprogress:       var(--mf-color-info);
+    --mf-state-reviewing:        var(--mf-color-warning);
+    --mf-state-mastered:         var(--mf-color-success);
+
+    /* Typography (§5.3). A page uses at most four of these steps. */
+    --mf-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mf-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    --mf-text-xs:    0.75rem;   --mf-leading-xs:    1rem;
+    --mf-text-sm:    0.875rem;  --mf-leading-sm:    1.25rem;
+    --mf-text-base:  1rem;      --mf-leading-base:  1.5rem;
+    --mf-text-lg:    1.125rem;  --mf-leading-lg:    1.75rem;
+    --mf-text-xl:    1.25rem;   --mf-leading-xl:    1.75rem;
+    --mf-text-2xl:   1.5rem;    --mf-leading-2xl:   2rem;
+    --mf-text-3xl:   1.875rem;  --mf-leading-3xl:   2.25rem;
+    --mf-text-4xl:   2.25rem;   --mf-leading-4xl:   2.5rem;
+
+    --mf-weight-regular:  400;
+    --mf-weight-medium:   500;
+    --mf-weight-semibold: 600;
+    --mf-weight-bold:     700;
+
+    /* Space (§5.4) */
+    --mf-space-1: 0.25rem;  --mf-space-2: 0.5rem;   --mf-space-3: 0.75rem;
+    --mf-space-4: 1rem;     --mf-space-5: 1.5rem;   --mf-space-6: 2rem;
+    --mf-space-7: 3rem;     --mf-space-8: 4rem;
+
+    /* Radius (§5.4) */
+    --mf-radius-sm:   4px;
+    --mf-radius-md:   8px;
+    --mf-radius-lg:   12px;
+    --mf-radius-full: 9999px;
+
+    /* Elevation (§5.4, §5.5): three levels only, 0 is a border. */
+    --mf-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --mf-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.06);
+    --mf-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.10);
+    --mf-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+
+    /* Z-index scale (§5.4) */
+    --mf-z-nav:      100;
+    --mf-z-dropdown: 200;
+    --mf-z-modal:    300;
+    --mf-z-toast:    400;
+
+    /* Motion (§5.4) */
+    --mf-dur-fast: 120ms;
+    --mf-dur-base: 200ms;
+    --mf-ease:     cubic-bezier(0.2, 0.6, 0.2, 1);
+  }
+}
+
+/* Dark theme (§5.13): a first-class token set, not an inversion. Every
+   component reads tokens, so this one block re-themes the whole page. Why the
+   values are what they are: theme/README.md. */
+@layer tokens {
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --mf-color-brand:            #c5d7ad;
+    --mf-color-brand-hover:      #d6e2c6;
+    --mf-color-accent:           #7dd3fc;
+    --mf-color-accent-hover:     #bae6fd;
+    --mf-color-accent-soft:      #12283a;
+    --mf-color-sage:             #c5d7ad;
+    --mf-color-sage-muted:       #9cab8e;
+
+    --mf-color-bg:               #0b1220;
+    --mf-color-surface:          #121a2b;
+    --mf-color-surface-sunken:   #0e1526;
+    --mf-color-border:           #27324a;
+    --mf-color-border-strong:    #64748b;
+    --mf-color-text:             #e6ebf3;
+    --mf-color-text-muted:       #9aa7bd;
+    --mf-color-text-inverse:     #0b1220;
+    --mf-color-overlay:          rgba(0, 0, 0, 0.65);
+
+    --mf-color-info:             #7dd3fc;
+    --mf-color-info-soft:        #12283a;
+    --mf-color-success:          #86efac;
+    --mf-color-success-soft:     #0f2a1a;
+    --mf-color-warning:          #fde047;
+    --mf-color-warning-soft:     #2b2712;
+    --mf-color-danger:           #fca5a5;
+    --mf-color-danger-hover:     #fecaca;
+    --mf-color-danger-soft:      #2b1517;
+    --mf-color-neutral:          #cbd5e1;
+    --mf-color-neutral-soft:     #1a2333;
+
+    /* Re-declared: a `var()` alias resolves where it is declared, not where it
+       is used, so a `:root`-only alias would keep the light ink (see README). */
+    --mf-state-draft:            var(--mf-color-neutral);
+    --mf-state-inprogress:       var(--mf-color-info);
+    --mf-state-reviewing:        var(--mf-color-warning);
+    --mf-state-mastered:         var(--mf-color-success);
   }
 }

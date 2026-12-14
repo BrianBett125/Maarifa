@@ -1,0 +1,11 @@
+/* Bootstrap, quarantined into the lowest cascade layer (frontend.md §5.1).
+
+   Bootstrap ships unlayered, and an unlayered rule is compared to a layered one
+   *before* specificity, so unlayered Bootstrap would beat every element rule in
+   the `base` layer. This wrapper gives it a layer of its own, first in the
+   order, and pulls the vendored file into it, so Maarifa's layers outrank it
+   everywhere with no `!important`. Linked first (layers are ordered by first
+   declaration); the `@import` must follow the `@layer` statement. Rationale:
+   theme/README.md, "The Bootstrap layer". */
+@layer bootstrap, tokens, base, components, utilities;
+@import url("../vendor/bootstrap/bootstrap.min.css") layer(bootstrap);
