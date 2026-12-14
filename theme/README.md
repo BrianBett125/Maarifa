@@ -7,10 +7,10 @@ business logic. It is the workspace "one concern, one directory" rule applied at
 app scale — the screens stay in `learning_logs`, the design system lives here.
 
 This README is the **conventions doc** Phase F1 requires. It is the one place
-that fixes the rules every later frontend phase follows, so a new file has one
-obvious home and a new class has one obvious shape. The design and the phase-by-
-phase plan are in [frontend.md](../frontend.md); this file is the part an
-engineer reads before adding the first component.
+that fixes the rules for the shipped design system, so a new file has one
+obvious home and a new class has one obvious shape. The current design direction
+and phase plan are in [plan.md](../plan.md) §4; this file documents the shipped
+implementation conventions an engineer follows when adding a component.
 
 ## Status
 

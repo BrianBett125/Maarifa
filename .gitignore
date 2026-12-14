@@ -9,10 +9,9 @@
 # .env.local (already covered by .env.* above). Neither belongs in version control.
 .vercel/
 
-# --- Local planning / agent notes ---
-# Kept out of version control; README.md stays tracked as public docs.
+# --- Local agent notes ---
+# Project roadmap (plan.md) is tracked and linked from README.md.
 CLAUDE.md
-plan.md
 
 # --- Python ---
 __pycache__/

@@ -3,7 +3,7 @@
 `core` is the app that makes the platform configurable without a deploy. It
 owns the concerns that the plan calls P0: system settings, feature flags,
 entity workflows, and authorization, all stored as rows rather than code
-literals (see `new_plan.md` §P0).
+literals (see [plan.md](../plan.md) §14 and [ADR-12](../docs/adr/adr-12.md)).
 
 This phase (Phase 6) is the scaffold only: the app is installed, its URLconf is
 mounted at `/core/`, and an empty `0001_initial` migration anchors it in the

@@ -381,11 +381,10 @@ The apps:
 - [`ll_project/`](ll_project) is project settings, the root URLconf, the Celery
   app, and the health probes.
 
-Decision records live next to the code: the phased plan is
-[new_plan.md](new_plan.md), the dated phase-by-phase audit is
-[reference-inventory.md](reference-inventory.md), the frontend design and its
-phases are in [frontend.md](frontend.md), and the design-system conventions are in
-[theme/README.md](theme/README.md).
+The phased roadmap and current status live in [plan.md](plan.md), with its dated
+baseline audit in [docs/reference-inventory.md](docs/reference-inventory.md) and
+architecture decisions in [docs/adr/](docs/adr/). Shipped design-system
+conventions are documented in [theme/README.md](theme/README.md).
 
 ---
 
@@ -396,15 +395,15 @@ phases are in [frontend.md](frontend.md), and the design-system conventions are 
 | Language | Python 3.14 |
 | Backend | Django 5.2 (LTS) |
 | Frontend | Django templates and a custom design system (`theme`): design tokens, CSS cascade layers, and `mf-` components, with Bootstrap 5.3.8 vendored locally as the lowest layer. No SPA, no bundler. |
-| Database | PostgreSQL 17 with `pgvector` (Docker locally, Neon on Vercel, Scalingo addon otherwise) |
-| Cache / queue | Redis 7 (Docker locally, Upstash on Vercel, Scalingo addon otherwise) |
+| Database | PostgreSQL through `DATABASE_URL` (PostgreSQL 17 with `pgvector` in local Docker Compose) |
+| Cache / queue | Redis through `REDIS_URL` (`RedisCache`) and Celery; local Docker Compose uses Redis 7 |
 | Background work | Celery worker and Celery beat |
 | Uploads | Local filesystem, or any S3-compatible bucket (`django-storages`) |
 | Markdown | `Markdown` for parsing, `nh3` for sanitizing, `Pygments` for code highlighting |
 | Testing | `pytest` and `pytest-django` on PostgreSQL, `pytest-cov` for coverage |
 | Linting | `ruff` (Python), `djlint` (templates) |
 | CI | GitHub Actions (lint, template lint, migration check, tests with a coverage floor, browser accessibility lane) |
-| Deployment | Vercel (serverless) or Scalingo (gunicorn, WhiteNoise, `dj-database-url`) |
+| Deployment | Scalingo is primary (gunicorn, worker, beat, WhiteNoise); Vercel is demo/preview only |
 
 Exact versions are pinned in [requirements.txt](requirements.txt) and
 [requirements-dev.txt](requirements-dev.txt).
@@ -413,41 +412,57 @@ Exact versions are pinned in [requirements.txt](requirements.txt) and
 
 ## Project Status
 
-Maarifa is built phase by phase from [new_plan.md](new_plan.md). This table is
-the living record of where the build stands and is updated with every phase that
-lands.
+The dependency-ordered roadmap and the authoritative slice status are maintained in [plan.md](plan.md). The table below mirrors section 18.
 
-**Current release:** V1.1, Knowledge core (Phases 1 through 24)
+**Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Last completed:** Phase 16, Attachments &nbsp;·&nbsp; **Next:** Phase 17,
-Attachment post-processing
+**In progress:** G0.1, Baseline audit and consolidation.
 
-| Phase | Deliverable | Status |
-| --- | --- | --- |
-| 1 | PostgreSQL foundation and env split | Done |
-| 2 | Redis wiring and cache health | Done |
-| 3 | Celery app, worker, and beat | Done |
-| 4 | Object storage and media settings | Done |
-| 5 | CI/CD pipeline | Done |
-| 6 | `core` app scaffold | Done |
-| 7a | `Setting` model, migration, admin, seeds | Done |
-| 7b | Typed, scoped, cached accessor and secret encryption | Done |
-| 8 | `FeatureFlag` and `feature_enabled()` | Done |
-| 9a | Workflow models, admin, and seeds | Done |
-| 9b | Workflow engine (`workflow_for`), guards, entity foreign keys | Done |
-| 10 | RBAC models and `has()` | Done |
-| 11 | `NotificationTemplate` and `ScheduleConfig` | Done |
-| 12 | `AuditRecord`, append-only, wired | Done |
-| 13 | Markdown render and sanitize pipeline (`render_markdown()`) | Done |
-| 14 | Entry schema migration (`text` to `body_markdown`, derived `body_html`) | Done |
-| 15 | Markdown entry editor and preview | Done |
-| 16 | Attachments (upload, validation, owner-scoped storage) | Done |
-| 17 to 24 | Thumbnails and scan, versions, search, links, collections, RBAC sweep | Planned |
+| Slice | Name | Status | Merged | Notes |
+|---|---|---|---|---|
+| G0.1 | Baseline audit and consolidation | In progress | | Audit and docs consolidation underway on `g01-baseline-audit`. |
+| G0.2 | HTMX foundation and the standard list | Todo | | |
+| G0.3 | Soft delete and trash | Todo | | |
+| G0.4 | Manual tags | Todo | | |
+| G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
+| G0.6 | Account and preferences | Todo | | |
+| G1.1 | Attachment post-processing and direct uploads | Todo | | |
+| G1.2 | Version history and restore | Todo | | |
+| G1.3 | Search and the command palette | Todo | | |
+| G1.4 | Internal links and backlinks | Todo | | |
+| G1.5 | Collections and bookmarks | Todo | | |
+| G1.6 | Entry templates and focus-mode editor | Todo | | |
+| G1.7 | RBAC sweep and database optimization | Todo | | |
+| G1.8 | Public site v2 and onboarding | Todo | | |
+| G2.1 | Learning events and daily aggregates | Todo | | |
+| G2.2 | Dashboard, heatmap and progress | Todo | | |
+| G2.3 | Streaks, milestones and goals | Todo | | |
+| G2.4 | Notifications service and study reminders | Todo | | |
+| G2.5 | Weekly reports and observability | Todo | | |
+| G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |
+| G3.2 | Study schedules | Todo | | |
+| G3.3 | Decks and cards | Todo | | |
+| G3.4 | Spaced-repetition scheduler and review session | Todo | | |
+| G3.5 | Retention tracking and revision reminders | Todo | | |
+| G3.6 | Manual quizzes and self-assessment | Todo | | |
+| G4.1 | Gateway, contract, embeddings, isolation guard | Blocked (OD-1) | | |
+| G4.2 | Summaries and explanations | Todo | | |
+| G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |
+| G4.4 | Recommendations, gaps, objectives | Todo | | |
+| G4.5 | AI eval harness, cost dashboard, hardening | Todo | | |
+| G5.1 | REST API, tokens, rate limiting | Todo | | |
+| G5.2 | Import and export | Todo | | |
+| G5.3 | PWA, offline and sync | Todo | | |
+| G5.4 | OAuth and MFA | Todo | | |
+| G5.5 | Swahili and English interface | Todo | | |
+| G5.6 | Backups, privacy, account deletion | Todo | | |
+| G5.7 | Calendar, tasks, Pomodoro | Todo | | |
+| G5.8 | Final hardening and scalable deployment | Todo | | |
+| G6.1 | Spaces and sharing | Todo | | |
+| G6.2 | Groups and comments | Todo | | |
+| G6.3 | Follows, feed, shared roadmaps | Todo | | |
 
-The frontend has its own phase track (F1 through F12) in
-[frontend.md](frontend.md); F1 through F5 have shipped. The full, dated audit of
-every phase (what changed, what was tested, what was deferred) is in
-[reference-inventory.md](reference-inventory.md).
+The repository also contains the completed legacy foundation phases 1–16 and frontend phases F1–F11. The dated baseline audit is in [docs/reference-inventory.md](docs/reference-inventory.md).
 
 ---
 
@@ -467,9 +482,11 @@ Maarifa/ (repository checkout directory)
 ├── vercel.json                   # Vercel function config (WSGI entrypoint, maxDuration)
 ├── .python-version               # Python version the platforms build with
 ├── .env.example                  # template for local configuration
-├── new_plan.md                   # the phased evolution plan (the roadmap of record)
-├── frontend.md                   # the frontend design and its phase track
-├── reference-inventory.md        # dated audit of every phase executed
+├── plan.md                       # roadmap, decisions, contracts, and status tracker
+├── docs/
+│   ├── reference-inventory.md    # dated baseline audit
+│   └── adr/                      # architecture decision records
+├── reference-inventory.md        # historical phase-by-phase implementation notes
 ├── bin/
 │   ├── build_theme_assets.py     # fetch and pin the theme's third-party assets
 │   ├── check_theme_budgets.py    # enforce the CSS and JS byte budgets
@@ -741,6 +758,11 @@ Steps:
 
 ## Deployment on Vercel
 
+Vercel is retained for demos and previews only; Scalingo is the production target
+(ADR-05). The Vercel configuration serves the Django request/response app but
+does not start a Celery worker or beat process. Any deployment that needs
+scheduled or queued background work must use a worker-capable host.
+
 Vercel runs the whole Django app as one serverless function. No `build_files.sh`
 is needed: Vercel finds `manage.py`, resolves the WSGI entrypoint from
 `WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs the
@@ -844,11 +866,9 @@ sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    python manage.py createsuperuser
    ```
 
-Note on background work: Vercel Functions are request-driven, so the Celery
-worker and beat from the Scalingo setup are not started here. Beat's schedule is
-database-driven but it still needs a long-lived beat process, which Vercel
-Functions are not; when a worker is needed it runs as a Vercel queue-triggered
-function or a Daemon container.
+Background-work limitation: this demo does not run the Celery worker or beat.
+Scheduled notifications, reports, and other queued tasks therefore do not run
+on Vercel. Use the Scalingo deployment for those workflows.
 
 ---
 
@@ -992,17 +1012,10 @@ that no longer exists. See [Contributing](#contributing).
 
 ## Roadmap
 
-Near-term work is the rest of the V1.1 "Knowledge core" release: attachment
-post-processing, version history, full-text search, internal links, and
-collections. Later releases are V1.2 analytics and goals, V1.3 the AI layer, V1.4
-learning paths and retention, and V2.0 community and platform.
-
-Ideas beyond what the plan already schedules (for example):
-
-- Tagging system
-- REST API (Django REST Framework)
-
-The authoritative, dependency-ordered list is [new_plan.md](new_plan.md).
+The dependency-ordered roadmap is [plan.md](plan.md). It schedules stabilization
+and preparation (G0), knowledge core (G1), insights and goals (G2), learning paths
+and retention (G3), the AI layer (G4), platform work (G5), and community (G6).
+Tags and the REST API are already included in that plan.
 
 ---
 
