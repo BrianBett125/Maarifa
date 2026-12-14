@@ -7,10 +7,13 @@ Parameters (pass with `only`):
   action_url    optional action button href
   action_label  optional action button text
   action_icon   optional Lucide icon name for the action button
+  heading_id         optional H1 id
+  heading_tabindex   optional H1 tabindex
+  heading_autofocus  optional boolean to focus the H1 on arrival
 {% endcomment %}
 <div class="mf-page-header">
   <div>
-    <h1 class="mf-page-header__title">{{ title }}</h1>
+    <h1 class="mf-page-header__title"{% if heading_id %} id="{{ heading_id }}"{% endif %}{% if heading_tabindex %} tabindex="{{ heading_tabindex }}"{% endif %}{% if heading_autofocus %} autofocus{% endif %}>{{ title }}</h1>
     {% if subtitle %}
       <p class="mf-page-header__subtitle">{{ subtitle }}</p>
     {% endif %}

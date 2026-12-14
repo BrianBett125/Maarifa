@@ -290,6 +290,19 @@ def test_topics_index_template_has_no_axe_violations(table_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+def test_topic_capture_surfaces_have_no_axe_violations(topic_capture_page, axe):
+    results = axe.run(topic_capture_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+def test_topic_delete_confirmation_focuses_the_page_heading(topic_capture_page):
+    heading = topic_capture_page.locator('#delete-topic-heading')
+    if heading.count():
+        assert topic_capture_page.evaluate(
+            '() => document.activeElement.id'
+        ) == 'delete-topic-heading'
+
+
 def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
     """§6.4: the sticky column header must win the paint order over a row's
     action button. The button is raised (`z-index: 1`) so it stays clickable

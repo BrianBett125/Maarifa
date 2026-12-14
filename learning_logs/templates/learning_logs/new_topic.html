@@ -10,7 +10,15 @@
   <section class="mf-card mf-form-card" aria-label="New topic form">
     <form class="mf-form" action="{% url 'learning_logs:new_topic' %}" method="post">
       {% csrf_token %}
-      {{ form.as_div }}
+      {% if form.errors %}
+        <div class="mf-alert mf-alert--danger" role="alert" tabindex="-1" autofocus>
+          <div class="mf-alert__body">
+            <p class="mf-alert__title">We couldn't create this topic yet.</p>
+            <ul>{% for error in form.text.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+          </div>
+        </div>
+      {% endif %}
+      {% include "learning_logs/_topic_field.html" with field=form.text only %}
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Create topic</button>
         <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topics' %}">Cancel</a>

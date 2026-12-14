@@ -1,0 +1,10 @@
+{% load maarifa %}
+{# Topic text intentionally has no visible label; its aria-label is on the widget. #}
+<div class="mf-field">
+  {{ field|field_control }}
+  {% if field.errors %}
+    <div class="mf-field-error" id="{{ field.auto_id }}-error">
+      {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+</div>

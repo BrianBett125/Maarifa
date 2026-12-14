@@ -512,6 +512,31 @@ def test_delete_topic_with_an_unknown_id_returns_404_not_500(client, user):
     assert response.status_code == 404
 
 
+def test_topic_capture_journey_create_rename_confirm_and_delete(client, user):
+    """F7 journey A: create and rename a topic, then confirm before deletion."""
+    client.force_login(user)
+    created = client.post(reverse('learning_logs:new_topic'), {'text': 'Learning'})
+    assert created.status_code == 302
+    topic = Topic.objects.get(owner=user, text='Learning')
+
+    edited = client.post(
+        reverse('learning_logs:edit_topic', args=[topic.id]),
+        {'text': 'Learning systems'},
+    )
+    assert edited.status_code == 302
+    topic.refresh_from_db()
+    assert topic.text == 'Learning systems'
+
+    confirmation = client.get(reverse('learning_logs:delete_topic', args=[topic.id]))
+    assert confirmation.status_code == 200
+    assert 'Delete “Learning systems”?' in confirmation.content.decode()
+    assert Topic.objects.filter(pk=topic.pk).exists()
+
+    deleted = client.post(reverse('learning_logs:delete_topic', args=[topic.id]))
+    assert deleted.status_code == 302
+    assert not Topic.objects.filter(pk=topic.pk).exists()
+
+
 def test_topic_lifecycle_transitions_follow_the_configured_workflow(client, user, topic):
     client.force_login(user)
     route = reverse(

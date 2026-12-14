@@ -49,6 +49,28 @@ def test_topic_field_is_named_without_a_visible_label(client, user):
     assert 'for="id_text"' not in html
 
 
+def test_invalid_topic_field_describes_its_inline_error(client, user):
+    client.force_login(user)
+    html = client.post(reverse('learning_logs:new_topic'), {'text': ''}).content.decode()
+    control = _control(html)
+    assert 'aria-label="Topic text"' in control
+    assert 'aria-invalid="true"' in control
+    assert 'aria-describedby="id_text-error"' in control
+    assert 'id="id_text-error"' in html
+
+
+def test_invalid_edited_topic_field_describes_its_inline_error(client, user, topic):
+    client.force_login(user)
+    html = client.post(
+        reverse('learning_logs:edit_topic', args=[topic.id]), {'text': ''}
+    ).content.decode()
+    control = _control(html)
+    assert 'aria-label="Topic text"' in control
+    assert 'aria-invalid="true"' in control
+    assert 'aria-describedby="id_text-error"' in control
+    assert 'id="id_text-error"' in html
+
+
 def test_new_entry_field_is_named_without_a_visible_label(client, user, topic):
     client.force_login(user)
     html = client.get(

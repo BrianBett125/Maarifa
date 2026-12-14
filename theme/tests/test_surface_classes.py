@@ -84,7 +84,9 @@ def test_the_f6_surfaces_use_only_design_system_classes():
 
 F7_TEMPLATES = tuple(
     Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / name
-    for name in ('new_topic.html', 'edit_topic.html', 'delete_topic.html')
+    for name in (
+        'new_topic.html', 'edit_topic.html', 'delete_topic.html', '_topic_field.html'
+    )
 )
 
 F8_TEMPLATES = tuple(

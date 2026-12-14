@@ -256,3 +256,47 @@ def table_page(page):
         request=request,
     )
     return _serve_theme_page(page, html)
+
+
+@pytest.fixture(params=('new', 'edit', 'invalid', 'invalid_edit', 'delete'))
+def topic_capture_page(page, request):
+    """Actual F7 topic forms and confirmation, rendered without a database."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    from learning_logs.forms import TopicForm
+
+    req = RequestFactory().get('/new_topic/')
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    topic = SimpleNamespace(
+        id=1,
+        text='Learning systems',
+        entry_set=SimpleNamespace(count=lambda: 2),
+    )
+
+    surface = request.param
+    if surface == 'delete':
+        template_name = 'learning_logs/delete_topic.html'
+        context = {'topic': topic}
+    else:
+        is_edit = surface in {'edit', 'invalid_edit'}
+        template_name = (
+            'learning_logs/edit_topic.html' if is_edit
+            else 'learning_logs/new_topic.html'
+        )
+        if surface in {'invalid', 'invalid_edit'}:
+            form = TopicForm(data={'text': ''})
+            form.is_valid()
+        elif is_edit:
+            form = TopicForm(initial={'text': topic.text})
+        else:
+            form = TopicForm()
+        context = {'topic': topic, 'form': form}
+
+    html = render_to_string(
+        template_name,
+        {**context, 'user': user, 'request': req, 'messages': []},
+        request=req,
+    )
+    return _serve_theme_page(page, html)
