@@ -1530,7 +1530,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
-| G0.1 | Baseline audit and consolidation | In progress | | Audit and docs consolidation underway on `g01-baseline-audit`. |
+| G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Todo | | |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |

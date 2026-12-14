@@ -27,8 +27,8 @@ connection URLs.
 ## Documentation reconciliation
 
 - Replaced README legacy Phase 1–24 and F1–F12 status presentation with a table
-  copied from `plan.md` section 18. G0.1 is `In progress` on this branch; its
-  merge date remains blank until it is merged.
+  copied from `plan.md` section 18. G0.1 is marked `Done`, dated 2026-12-15, for
+  the local fast-forward merge into `main`.
 - Pointed the README roadmap, project structure, and current phase references at
   `plan.md`, `docs/reference-inventory.md`, and `docs/adr/`.
 - Made `plan.md` trackable in Git so the public README roadmap link resolves in a
