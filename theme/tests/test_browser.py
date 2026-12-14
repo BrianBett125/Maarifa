@@ -357,9 +357,10 @@ def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
     # coordinate avoids `scroll_into_view_if_needed` aligning the last row at
     # the bottom of the viewport, where there may be no remaining scroll room.
     table_page.evaluate(
-        '(element) => window.scrollTo({top: element.getBoundingClientRect().top + window.scrollY - 8, behavior: "instant"})',
+        '(element) => window.scrollBy({top: element.getBoundingClientRect().top - 8, behavior: "instant"})',
         button.element_handle(),
     )
+    table_page.wait_for_timeout(50)
 
     box = button.bounding_box()
     assert 0 <= box['y'] < band, (
