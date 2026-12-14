@@ -285,6 +285,11 @@ def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width)
         assert display == 'table-cell', 'desktop topic row should remain a table'
 
 
+def test_topics_index_template_has_no_axe_violations(table_page, axe):
+    results = axe.run(table_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
 def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
     """§6.4: the sticky column header must win the paint order over a row's
     action button. The button is raised (`z-index: 1`) so it stays clickable
@@ -295,7 +300,7 @@ def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
     """
     band = table_page.locator('.mf-table thead th').first.bounding_box()['height']
 
-    button = table_page.locator('.mf-table__actions-cell .mf-btn').nth(20)
+    button = table_page.locator('.mf-table__actions-cell .mf-btn').last
     button.scroll_into_view_if_needed()
     # Move the button's top edge to sit just inside the header's sticky band.
     table_page.evaluate(

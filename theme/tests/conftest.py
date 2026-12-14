@@ -215,51 +215,44 @@ def app_shell_page(page):
 
 @pytest.fixture
 def table_page(page):
-    """A tall ``.mf-table--responsive`` in the browser, with no DB.
+    """The real topics index template in the browser, with synthetic rows.
 
     Enough rows to scroll past one viewport, so the sticky column header and a
     row's action button can be put in the same place on screen. That overlap is
     the only way to measure the paint order between them (`elementFromPoint`),
-    which is what the sticky-header fix (§6.4) turns on. The markup mirrors the
-    topics table: a row header that is the row's link, an actions cell last, and
-    a visually-hidden label on the actions column header.
+    which is what the sticky-header check (§6.4) turns on. Rendering the shipped
+    ``learning_logs/topics.html`` lets axe inspect the actual caption, sortable
+    headers, pagination, and row links rather than a hand-built approximation.
     """
     from types import SimpleNamespace
 
-    from django.template import engines
+    from django.core.paginator import Paginator
     from django.test import RequestFactory
+    from django.utils import timezone
 
-    rows = ''.join(
-        '<tr>'
-        f'<th scope="row" class="mf-table__topic">'
-        f'<a class="mf-table__row-link" href="#">Topic {i}</a></th>'
-        '<td data-label="Status">Draft</td>'
-        '<td data-label="Entries" data-numeric>3</td>'
-        '<td data-label="Last updated">Dec 1, 2025</td>'
-        '<td class="mf-table__actions-cell"><div class="mf-table__actions">'
-        f'<a class="mf-btn mf-btn--ghost mf-btn--sm" href="#" '
-        f'aria-label="Edit Topic {i}">Edit</a>'
-        '</div></td>'
-        '</tr>'
-        for i in range(40)
-    )
-    table_template = (
-        '{% extends "theme/base.html" %}'
-        '{% block content %}'
-        '<table class="mf-table mf-table--responsive">'
-        '<thead><tr>'
-        '<th scope="col">Topic</th><th scope="col">Status</th>'
-        '<th scope="col" data-numeric>Entries</th>'
-        '<th scope="col">Last updated</th>'
-        '<th scope="col"><span class="visually-hidden">Actions</span></th>'
-        '</tr></thead>'
-        f'<tbody>{rows}</tbody>'
-        '</table>'
-        '{% endblock content %}'
-    )
-    request = RequestFactory().get('/')
-    user = SimpleNamespace(is_authenticated=False, username='')
-    html = engines['django'].from_string(table_template).render(
-        {'user': user, 'request': request, 'messages': []}, request=request
+    topics = [
+        SimpleNamespace(
+            id=index,
+            text=f'Topic {index}',
+            workflow_state=SimpleNamespace(name='Draft'),
+            entry_count=3,
+            last_activity=timezone.now(),
+        )
+        for index in range(1, 41)
+    ]
+    paginator = Paginator(topics, 20)
+    request = RequestFactory().get('/topics/')
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    html = render_to_string(
+        'learning_logs/topics.html',
+        {
+            'page_obj': paginator.get_page(1),
+            'page_range': list(paginator.get_elided_page_range(1)),
+            'sort': '',
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
     )
     return _serve_theme_page(page, html)
