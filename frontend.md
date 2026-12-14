@@ -70,7 +70,7 @@ The engine is the project's P0 principle: behavior is data, not code. It is alre
 - **Notifications** — [0011_seed_notifications_schedules.py](file:///home/codetitan/projects/Maarifa/core/migrations/0011_seed_notifications_schedules.py) seeds inactive templates (`reminder.due`, `reminder.revision`, `report.weekly`) and disabled beat schedules. Nothing fires yet.
 - **Audit** — append-only `AuditRecord`; the request id is bound by [middleware.py](file:///home/codetitan/projects/Maarifa/core/middleware.py) and echoed as `X-Request-ID`.
 
-**Critical fact for the frontend:** none of the workflow or RBAC capabilities are exposed in any page today. There is no UI to move a topic to "In progress", no status badge, no permission-aware button, no audit view. `Topic.workflow_state` and `Entry.workflow_state` exist in the database and stay `NULL` forever because no view ever calls `transition`. This is the single biggest surface the frontend roadmap adds.
+**Lifecycle status:** `topic.html` exposes workflow badges and allowed transitions for the topic and each entry; `transition_workflow` applies owner-scoped POSTs through `core.config.transition`. F9 hardened denial handling and verified audit events. Per-topic audit history remains unavailable because transition records do not include object identity.
 
 ### 1.5 Routes that exist (all server-rendered, from [urls.py](file:///home/codetitan/projects/Maarifa/learning_logs/urls.py))
 
@@ -78,7 +78,8 @@ The engine is the project's P0 principle: behavior is data, not code. It is alre
 |---|---|---|---|
 | `index` | `/` | public | hero page |
 | `topics` | `/topics/` | login | owner-filtered list |
-| `topic` | `/topics/<int:topic_id>/` | login | owner-scoped detail |
+| `topic` | `/topics/<int:topic_id>/` | login | owner-scoped detail, lifecycle badges/actions |
+| `transition_workflow` | `/workflow/<entity>/<object_id>/` | login | `require_POST`; owner-scoped transition through `core.config.transition` |
 | `new_topic` | `/new_topic/` | login | |
 | `edit_topic` | `/edit_topic/<int:topic_id>/` | login | |
 | `delete_topic` | `/delete_topic/<int:topic_id>/` | login | GET renders a confirmation page, POST deletes |
@@ -108,7 +109,7 @@ Plus `admin/` (Django admin) and `accounts/...` (Django auth views). `core/` mou
 
 ### 1.8 The gap (what "frontend work" means here)
 
-There is no design system, no component library, no theming layer, no status/lifecycle UI, no permission-aware UI, no dashboard, no empty/loading/error state system, no icon system, no accessibility automation, and no visual regression test. The backend already exposes the read paths those need (`feature_enabled`, `workflow_for`, `has`, `allowed_media_types`). The frontend roadmap is therefore a **UI build against an already-capable backend: no schema change and no new API, plus a small number of view/config touches (the transition view, list aggregates, and the `theme` app registration) that are each flagged in §11.2 for sign-off.** This is stated precisely because "no backend change" would be false: the lifecycle UI (the centerpiece) needs one new view that calls the existing `core.config.transition`.
+The UI roadmap has shipped its design system, component library, lifecycle surfaces, empty/loading/error states, icon system, and accessibility automation. No schema or new API was added. View/config touches such as the topics aggregates and transition adapter are tracked in §11.2; both already exist, and F9 hardened the transition adapter.
 
 ---
 
@@ -599,7 +600,7 @@ Each screen lists: purpose, user, layout, components, information, interactions,
 - **Responsive:** table collapses to card list under `md`.
 - **Accessibility:** table with `<caption>` and `<th scope>`; status also in text; row action links have accessible names.
 
-> Backend note: the list view currently returns `Topic` objects for the owner. **Entry count** and **last updated** may require a view-side annotation/aggregate. That is a *view* change, not an API change. Flagged in §11 as a small backend touch to confirm with Brian.
+> Backend note: the list view annotates each owned topic with entry count and last activity. The read-only aggregate is implemented.
 
 ### 6.5 Topic detail (`topic`, `/topics/<id>/`, login)
 
@@ -615,7 +616,7 @@ Each screen lists: purpose, user, layout, components, information, interactions,
 - **Responsive:** entry cards full-width; attachment row wraps to two lines on mobile.
 - **Accessibility:** each entry is a `<article>` with a heading; "delete" is a POST button (never a GET link); destructive confirmations use the `<dialog>` (§5.9) with focus management.
 
-> This screen is where the **missing lifecycle UI** lands. The current [topic.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/topic.html) has no status and no transition controls; the roadmap adds both, driven entirely by the existing `workflow_for`/`transition` read/write paths.
+> The lifecycle UI is implemented in [topic.html](file:///home/codetitan/projects/Maarifa/learning_logs/templates/learning_logs/topic.html): status badges and transition controls are driven by the `workflow_for`/`transition` paths.
 
 ### 6.6 Create / edit topic (`new_topic`, `edit_topic`)
 
@@ -693,7 +694,7 @@ The brief asks for the reporting → assignment → investigation → resolution
 | Read | `topic` | none |
 | Delete | `delete_*` (POST) | row(s) removed |
 
-**A gap the roadmap must close:** no view currently calls `core.config.transition`. Adding the lifecycle UI requires a view (or a form POST handler) that calls it. That is a **backend change** — small, but real — and is called out in §11 as requiring Brian's sign-off, because the brief says "do not modify the backend". The UI cannot move a topic without it. Options are in §11.
+The existing `transition_workflow` POST view calls `core.config.transition` for owned topics and entries. F9 verified this adapter and corrected it to let the workflow engine return guard reasons and persist denied transition events. No new backend endpoint or schema is required.
 
 ---
 
@@ -893,11 +894,11 @@ Twelve phases, sequential. Each phase is independently shippable and leaves the 
 
 - **Objective:** make Draft→In progress→Reviewing→Mastered visible and operable (§6.5, §7.1).
 - **Prerequisites:** F8.
-- **Tasks:** add the status badge to `topic` and to each entry; render the allowed transitions from `workflow_for(entity).allowed(current_state, policy=policy_for(user))`; add a POST handler that calls `core.config.transition(...)` and handles `TransitionNotAllowed` by showing the guard reason; show a minimal history from `AuditRecord` where available (**UNVERIFIED** that a read path/UI for audit exists — verify before promising it; §11).
-- **Files:** `topic.html` (+ entry cards), a new transition view + URL (**backend change; §11 sign-off required**), `theme/templates/theme/components/status_badge.html`.
-- **Backend dependencies:** `core.config.workflow_for`, `transition`, `policy_for` (exist as functions); **a view that calls `transition` does not exist and must be added** — this is the one place the roadmap needs a backend touch, and it is flagged.
+- **Tasks:** verify the existing status badges and allowed transition controls on `topic` and entry cards; ensure the POST view delegates decisions to `core.config.transition(...)` so guard reasons and denied events are preserved; verify successful transition events; assess per-entity audit history.
+- **Files:** `topic.html` (+ entry cards), `views.py` (existing transition view), lifecycle integration and browser tests.
+- **Backend dependencies:** `core.config.workflow_for`, `transition`, `policy_for` and the `transition_workflow` route already exist; F9 reuses them and adds no endpoint or schema.
 - **Technical explanation:** the workflow engine is pure and already tested; the UI is a thin adapter over `allowed` (what may I do?) and `transition` (do it). Guards fail closed, so an unauthorised transition is denied server-side even if the button is somehow present.
-- **Acceptance criteria:** a topic advances Draft→…→Mastered; Mastered has no outgoing action; a denied transition shows the reason and does not change state; an audit row is written on success.
+- **Acceptance criteria:** a topic advances Draft→…→Mastered; Mastered has no outgoing action; a denied transition shows the engine reason, writes the denied audit event, and does not change state; successful transitions write an audit row. Per-entity history is deferred because current transition audit records do not identify the topic or entry.
 - **Testing:** integration test walking every seeded transition; denial test; terminal-state test; axe on the controls.
 - **DoD:** the lifecycle is operable end-to-end with server-side enforcement.
 
@@ -942,18 +943,18 @@ Twelve phases, sequential. Each phase is independently shippable and leaves the 
 
 1. **Direction is UI-enhancement of the existing Django app.** Confirmed with Brian before planning (§2). Anything in this document that reads as React/SPA is explicitly rejected in §4.
 2. **No REST API, no WebSockets.** Verified against `INSTALLED_APPS`, `urls.py`, and `settings.py`. All screens are full-page requests.
-3. **The backend and database are unchanged**, except the two small, flagged touches below.
+3. **No schema or new API was added.** View/config changes already implemented or hardened are tracked below.
 4. **The existing brand (forest green + sage) is kept**, with the brief's slate/teal/Inter/Lucide discipline absorbed (§3.2). Overridable.
 5. **Node is not introduced.** A11y/e2e use Python Playwright. Verified feasible (Python-first toolchain in `requirements`).
 
 ### 11.2 Missing backend requirements (flagged, not invented)
 
-These are the only places where the UI needs something the backend does not yet do. None are API endpoints; each is a candidate view/config change that needs Brian's decision because the brief says "do not modify the backend".
+These notes track backend-adjacent view/config work and remaining limitations. No new API or schema is introduced by the UI roadmap.
 
-1. **A transition view/endpoint.** No view calls `core.config.transition`. The lifecycle UI (F9) cannot move a topic or entry without one. **Options:** (a) add a small POST-only view in `learning_logs` that calls `transition` (recommended — smallest change, keeps the engine as the write path); (b) defer the lifecycle UI entirely until a release that adds it; (c) do transitions only in Django admin for now (poor UX). **Decision needed.**
-2. **List aggregates for the topics index.** Entry count and last-updated per topic need a view-side `annotate`. This is a read-only view change, not a schema change. **Decision needed (confirm no objection).**
+1. **A transition view/endpoint.** Resolved: `learning_logs.views.transition_workflow` and its POST route already call `core.config.transition` for owned topics and entries; F9 verified and hardened that adapter. No additional endpoint is needed.
+2. **List aggregates for the topics index.** Resolved: the topics view annotates entry count and last activity without a schema change.
 3. **Search.** The brief lists a search/filter bar; there is no search backend in V1.1 (search is a later release in `new_plan.md`). The toolbar ships without a working search until then. **Assumption recorded; no endpoint invented.**
-4. **Audit visibility.** A lifecycle history panel would read `AuditRecord`. **UNVERIFIED** whether a read path/UI for audit rows exists; verify in F9 before promising history.
+4. **Audit visibility.** `AuditRecord` is readable through the ORM/admin, and `core.config.transition` persists success and denial records. Those events contain workflow entity/state/reason but no topic or entry identifier (`record_event` leaves `target` empty for these fields), so they cannot be safely scoped to one topic page. Per-entity history is deferred until the audit event contract carries an object identity; no global, potentially misleading history is shown.
 5. **`INSTALLED_APPS` + `settings.py` additions** for the `theme` app and optional static-files storage. Config-only, but explicitly called out because the brief said "do not modify the backend".
 
 ### 11.3 Open decisions (need Brian)
@@ -964,7 +965,7 @@ These are the only places where the UI needs something the backend does not yet 
 | D2 | Move Bootstrap off CDN to a locally served copy | Yes — removes a render-blocking third-party request |
 | D3 | Adopt `ManifestStaticFilesStorage` (hashed assets) | Yes — better caching; needs `collectstatic` discipline |
 | D4 | HTMX for partial updates | Defer; F8 kept the attachment re-render full-page because the upload is infrequent and server validation already returns its inline state |
-| D5 | The transition view (11.2 #1) | Add the small POST view (F9) |
+| D5 | The transition view (11.2 #1) | Resolved: F9 verified and hardened the existing owner-scoped POST view |
 | D6 | Inter as the typeface (vs Bootstrap's system stack) | Yes — brand decision, self-hosted |
 | D7 | Dark theme scope (everywhere vs reading/operator surfaces only) | Reading + operator surfaces first, expand later |
 
@@ -1036,7 +1037,7 @@ One claim stays open: the WAI-ARIA APG live-regions URL was not opened end to en
 - Whether a CSP header is set today (assumed not).
 - Whether `topics` paginates today (source says it does not).
 - Whether `ManifestStaticFilesStorage` is configured (assumed not).
-- Whether any read path for `AuditRecord` exists (unknown; verify in F9).
+- Whether transition audit events can be tied to an individual topic or entry (verified in F9: they cannot; the event has no object identity).
 - The exact Inter subset size and the final icon count (decided in F2).
 
 ### 12.4 Cold-critic pass (pass c)

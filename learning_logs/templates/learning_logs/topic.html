@@ -17,7 +17,7 @@
         <form action="{% url 'learning_logs:transition_workflow' 'topic' topic.id %}" method="post">
           {% csrf_token %}
           <input type="hidden" name="to_state" value="{{ edge.to_name }}">
-          <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm">{{ edge.label }}</button>
+          <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{{ edge.label }} topic">{{ edge.label }}</button>
         </form>
       {% endfor %}
       <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'learning_logs:edit_topic' topic.id %}">Edit topic</a>
@@ -44,7 +44,7 @@
               <form action="{% url 'learning_logs:transition_workflow' 'entry' entry.id %}" method="post">
                 {% csrf_token %}
                 <input type="hidden" name="to_state" value="{{ edge.to_name }}">
-                <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm">{{ edge.label }}</button>
+                <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{{ edge.label }} entry from {{ entry.date_added|date:'M j, Y' }}">{{ edge.label }}</button>
               </form>
             {% endfor %}
             <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:edit_entry' entry.id %}" aria-label="Edit entry from {{ entry.date_added|date:'M j, Y' }}">Edit</a>

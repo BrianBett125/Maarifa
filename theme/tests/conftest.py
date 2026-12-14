@@ -340,3 +340,52 @@ def entry_editor_page(page, request):
         request=req,
     )
     return _serve_theme_page(page, html)
+
+
+@pytest.fixture
+def topic_lifecycle_page(page, monkeypatch):
+    """The real topic and entry lifecycle controls, rendered without a DB."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+    from django.utils import timezone
+
+    from theme.templatetags import maarifa
+
+    edge = SimpleNamespace(label='Start', to_name='In progress')
+    machine = SimpleNamespace(
+        initial=SimpleNamespace(name='Draft'),
+        allowed=lambda current, *, policy=None: (edge,) if current in (None, 'Draft') else (),
+    )
+    monkeypatch.setattr(maarifa.config, 'workflow_for', lambda entity: machine)
+    monkeypatch.setattr(maarifa.config, 'policy_for', lambda actor: object())
+
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    now = timezone.now()
+    topic = SimpleNamespace(
+        id=1, text='Learning systems', workflow_entity='topic', workflow_state=None,
+    )
+    entry = SimpleNamespace(
+        id=2,
+        date_added=now,
+        updated_at=now,
+        workflow_entity='entry',
+        workflow_state=None,
+        body_html='<p>A useful note.</p>',
+        attachments=SimpleNamespace(all=lambda: ()),
+    )
+    request = RequestFactory().get('/topics/1/')
+    html = render_to_string(
+        'learning_logs/topic.html',
+        {
+            'topic': topic,
+            'entries': [entry],
+            'attachments_enabled': False,
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
+    )
+    page.set_viewport_size({'width': 375, 'height': 812})
+    return _serve_theme_page(page, html)

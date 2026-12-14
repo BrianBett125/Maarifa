@@ -27,7 +27,13 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from core.models import Role, RoleAssignment, WorkflowState
+from core.models import (
+    AuditRecord,
+    Role,
+    RoleAssignment,
+    WorkflowState,
+    WorkflowTransition,
+)
 from learning_logs.models import Entry, Topic
 
 
@@ -563,6 +569,18 @@ def test_topic_lifecycle_transitions_follow_the_configured_workflow(client, user
     assert topic.workflow_state.name == 'Mastered'
     page = client.get(reverse('learning_logs:topic', args=[topic.id])).content.decode()
     assert 'Mastered' in page
+    assert f'action="{route}"' not in page
+
+    records = list(
+        AuditRecord.objects.filter(action='workflow.transition').order_by('id')
+    )
+    assert len(records) == 5
+    assert records[0].after == {
+        'entity': 'topic',
+        'from_state': 'Draft',
+        'to_state': 'In progress',
+        'reason': 'no guard',
+    }
 
 
 def test_topic_lifecycle_rejects_unavailable_and_cross_owner_transitions(
@@ -573,9 +591,31 @@ def test_topic_lifecycle_rejects_unavailable_and_cross_owner_transitions(
         'learning_logs:transition_workflow', args=['topic', topic.id]
     )
     # A crafted POST cannot skip directly from Draft to Mastered.
-    client.post(route, {'to_state': 'Mastered'})
+    response = client.post(route, {'to_state': 'Mastered'}, follow=True)
     topic.refresh_from_db()
     assert topic.workflow_state is None
+    assert b'no transition Draft -&gt; Mastered' in response.content
+    denied = AuditRecord.objects.get(action='workflow.transition.denied')
+    assert denied.after == {
+        'entity': 'topic',
+        'from_state': 'Draft',
+        'to_state': 'Mastered',
+        'reason': 'no transition Draft -> Mastered',
+    }
+
+    start = WorkflowTransition.objects.get(
+        workflow__key='topic',
+        from_state__name='Draft',
+        to_state__name='In progress',
+    )
+    start.guard = {'permission': 'topic.master'}
+    start.save()
+    response = client.post(route, {'to_state': 'In progress'}, follow=True)
+    topic.refresh_from_db()
+    assert topic.workflow_state is None
+    assert b"permission &#x27;topic.master&#x27; not held" in response.content
+    denied = AuditRecord.objects.filter(action='workflow.transition.denied').order_by('id').last()
+    assert denied.after['reason'] == "permission 'topic.master' not held"
 
     other_route = reverse(
         'learning_logs:transition_workflow', args=['topic', other_topic.id]

@@ -300,6 +300,17 @@ def test_entry_editor_surfaces_have_no_axe_violations(entry_editor_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+def test_topic_lifecycle_controls_have_no_axe_violations(topic_lifecycle_page, axe):
+    results = axe.run(topic_lifecycle_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+def test_topic_lifecycle_controls_fit_a_mobile_viewport(topic_lifecycle_page):
+    assert topic_lifecycle_page.evaluate(
+        '() => document.documentElement.scrollWidth <= window.innerWidth'
+    )
+
+
 def test_topic_delete_confirmation_focuses_the_page_heading(topic_capture_page):
     heading = topic_capture_page.locator('#delete-topic-heading')
     if heading.count():

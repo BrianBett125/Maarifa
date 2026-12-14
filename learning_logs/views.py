@@ -20,7 +20,6 @@ from core.config import (
     policy_for,
     render_markdown,
     transition,
-    workflow_for,
 )
 from core.media import checksum, normalize_content_type
 from core.rendering import RenderInputTooLarge
@@ -432,11 +431,6 @@ def transition_workflow(request, entity, object_id):
 
     destination = request.POST.get('to_state', '')
     try:
-        machine = workflow_for(entity)
-        current = instance.workflow_state.name if instance.workflow_state else None
-        allowed = machine.allowed(current, policy=policy_for(request.user))
-        if destination not in {edge.to_name for edge in allowed}:
-            raise TransitionNotAllowed('That transition is not available.')
         decision = transition(
             instance, destination, policy=policy_for(request.user)
         )
