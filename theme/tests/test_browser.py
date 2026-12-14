@@ -127,6 +127,199 @@ def test_toast_dismiss_removes_toast_and_moves_focus_to_main(app_shell_page):
     assert app_shell_page.evaluate('() => document.activeElement.id') == 'main-content'
 
 
+def test_footer_reaches_the_viewport_bottom_on_a_short_page(app_shell_page):
+    """The shell is a flex column at ``min-height: 100vh`` with the main region
+    absorbing the slack, so a page whose body is one line still ends with the
+    footer on the bottom edge instead of leaving it stranded mid-screen. The
+    fixture page is exactly that case: a page header and one paragraph.
+    """
+    metrics = app_shell_page.evaluate(
+        '() => ({'
+        " footer: document.querySelector('.mf-footer')"
+        '.getBoundingClientRect().bottom,'
+        ' viewport: document.documentElement.clientHeight,'
+        ' body: document.body.getBoundingClientRect().bottom,'
+        '})'
+    )
+    assert metrics['body'] >= metrics['viewport'], (
+        f"the shell is shorter than the viewport: the body ends at "
+        f"{metrics['body']:.1f}px, the viewport is {metrics['viewport']}px tall"
+    )
+    assert abs(metrics['footer'] - metrics['viewport']) <= 1, (
+        f"the footer does not reach the viewport bottom: it ends at "
+        f"{metrics['footer']:.1f}px in a {metrics['viewport']}px viewport"
+    )
+
+
+# --- Phase F6: the public hero, in the browser --------------------------------
+
+
+def _parse_rgb(value):
+    """``rgb(r, g, b)`` / ``rgba(r, g, b, a)`` -> ``(r, g, b)``."""
+    inner = value[value.index('(') + 1 : value.index(')')]
+    return tuple(int(round(float(part))) for part in inner.split(',')[:3])
+
+
+def _relative_luminance(rgb):
+    def channel(component):
+        component /= 255
+        return (
+            component / 12.92
+            if component <= 0.03928
+            else ((component + 0.055) / 1.055) ** 2.4
+        )
+
+    red, green, blue = rgb
+    return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+
+
+def _contrast_ratio(foreground, background):
+    lighter, darker = sorted(
+        (_relative_luminance(foreground), _relative_luminance(background)),
+        reverse=True,
+    )
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+# Walks up from an element to the first ancestor with a painted background, and
+# returns that background with the element's own ink: the ratio the browser
+# actually composites. Needing no axe rule means it also covers the hero's
+# gradient panel, which axe can only mark "incomplete".
+#
+# Ink is read from what the element actually paints. A text or icon element
+# paints with `color`, but an SVG shape paints with its `stroke` (or `fill`
+# when there is no stroke) -- and `getComputedStyle` resolves `currentColor`
+# to the used colour, so a stroke hard-coded to one hex value shows up here as
+# itself, which is what catches a mark that cannot follow the theme. Reading
+# `color` on the mark's `<svg>` instead would report the inherited colour and
+# pass no matter what the paths are painted with.
+_EFFECTIVE_INK = """
+(selector) => {
+  const element = document.querySelector(selector);
+  if (!element) return null;
+  const style = getComputedStyle(element);
+  const SHAPES = ['PATH', 'CIRCLE', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'ELLIPSE'];
+  // SVG elements report `tagName` in its authored case (lowercase 'path'),
+  // unlike HTML elements which report uppercase, so normalise before matching.
+  const ink = SHAPES.includes(element.tagName.toUpperCase())
+    ? (style.stroke && style.stroke !== 'none' ? style.stroke : style.fill)
+    : style.color;
+  let node = element;
+  let background = 'rgba(0, 0, 0, 0)';
+  while (node) {
+    const painted = getComputedStyle(node).backgroundColor;
+    if (painted !== 'rgba(0, 0, 0, 0)') {
+      background = painted;
+      break;
+    }
+    node = node.parentElement;
+  }
+  return { ink, background };
+}
+"""
+
+
+@pytest.mark.parametrize('theme', ['light', 'dark'])
+@pytest.mark.parametrize(
+    'selector',
+    [
+        '.mf-hero__title',
+        '.mf-hero__point-icon',
+        '.mf-hero__mark path',
+        '.mf-nav__mark path',
+    ],
+)
+def test_home_hero_ink_meets_contrast(home_page, theme, selector):
+    """§6.1's hero is a brand-filled panel, so every ink that lands on it must
+    keep WCAG 2.2 AA contrast in both themes. Several tokens fail this by
+    construction: the base layer gives each heading ``--mf-color-text`` (wrong on
+    a coloured panel), ``--mf-color-sage`` is the dark theme's own brand fill, so
+    a sage icon on the dark panel would be invisible, and the brand mark used to
+    be an ``<img>`` whose file hard-codes sage, which no theme can override. The
+    masthead mark is checked here too: it shares the asset and the same failure.
+    """
+    home_page.evaluate(
+        "theme => document.documentElement.setAttribute('data-theme', theme)",
+        theme,
+    )
+    measured = home_page.evaluate(_EFFECTIVE_INK, selector)
+    assert measured is not None, f'{selector} did not render'
+    ratio = _contrast_ratio(
+        _parse_rgb(measured['ink']), _parse_rgb(measured['background'])
+    )
+    assert ratio >= 4.5, (
+        f'{selector} in the {theme} theme is {ratio:.2f}:1 '
+        f"({measured['ink']} on {measured['background']}), below 4.5:1"
+    )
+
+
+def test_home_hero_has_no_axe_violations(home_page, axe):
+    results = axe.run(home_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+def test_home_hero_fits_common_viewport_widths(home_page, width):
+    """The public hero stays inside the viewport from a narrow phone through desktop."""
+    home_page.set_viewport_size({'width': width, 'height': 800})
+    overflow = home_page.evaluate(
+        '() => document.documentElement.scrollWidth - window.innerWidth'
+    )
+    assert overflow <= 0, f'home page overflows by {overflow}px at {width}px'
+
+
+@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width):
+    """The list becomes stacked cards on phones and remains contained on wider screens."""
+    table_page.set_viewport_size({'width': width, 'height': 800})
+    overflow = table_page.evaluate(
+        '() => document.documentElement.scrollWidth - window.innerWidth'
+    )
+    assert overflow <= 0, f'topics list overflows by {overflow}px at {width}px'
+
+    topic = table_page.locator('.mf-table__topic').first
+    display = topic.evaluate('el => getComputedStyle(el).display')
+    if width < 768:
+        assert display == 'flex', 'topic row did not collapse into the mobile card layout'
+    else:
+        assert display == 'table-cell', 'desktop topic row should remain a table'
+
+
+def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
+    """§6.4: the sticky column header must win the paint order over a row's
+    action button. The button is raised (`z-index: 1`) so it stays clickable
+    above the stretched row link, and the header used to share that value, so
+    the two tied: a row scrolled up under the header showed its button through
+    it. `elementFromPoint` reads the top-most element at the overlap, which is
+    what the user actually sees.
+    """
+    band = table_page.locator('.mf-table thead th').first.bounding_box()['height']
+
+    button = table_page.locator('.mf-table__actions-cell .mf-btn').nth(20)
+    button.scroll_into_view_if_needed()
+    # Move the button's top edge to sit just inside the header's sticky band.
+    table_page.evaluate(
+        '(y) => window.scrollBy(0, y)', button.bounding_box()['y'] - 8
+    )
+
+    box = button.bounding_box()
+    assert 0 <= box['y'] < band, (
+        f'test premise failed: the button top ({box["y"]:.1f}px) is not under '
+        f'the {band:.1f}px header band'
+    )
+
+    top_is_header = table_page.evaluate(
+        '({x, y}) => {'
+        ' const el = document.elementFromPoint(x, y);'
+        " return !!(el && el.closest('thead'));"
+        '}',
+        {'x': box['x'] + box['width'] / 2, 'y': box['y'] + 4},
+    )
+    assert top_is_header is True, (
+        'a scrolled row action button painted over the sticky column header'
+    )
+
+
 def test_confirm_dialog_opens_resets_defaults_and_restores_focus(page):
     from django.template import engines
     from django.test import RequestFactory

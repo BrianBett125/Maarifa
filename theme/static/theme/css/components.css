@@ -17,6 +17,10 @@
   .mf-icon--sm { width: 1em; height: 1em; }
   .mf-icon--lg { width: 1.5em; height: 1.5em; }
 
+  /* A chevron pointing the other way, for a "previous" control (§6.4). Mirrored
+     rather than a second sprite symbol, so the sprite keeps one chevron. */
+  .mf-icon--flip { transform: scaleX(-1); }
+
   /* --- Skip link (F4 shell) --- */
 
   /* The first focusable element on every page: off-screen until it takes focus,
@@ -131,6 +135,37 @@
 
   .mf-btn--danger:hover {
     background-color: var(--mf-color-danger-hover);
+  }
+
+  /* A larger button for a page's single primary action (the hero CTA, §6.1). */
+  .mf-btn--lg {
+    min-height: 52px;
+    padding: var(--mf-space-3) var(--mf-space-6);
+    font-size: var(--mf-text-lg);
+  }
+
+  /* The two buttons that sit on the brand panel (§6.1). `--primary` paints the
+     brand colour, which is the panel's own background, so the hero needs a
+     button that reads against it: a solid inverse fill, and a transparent one
+     that only gains a fill on hover. */
+  .mf-btn--inverse {
+    background-color: var(--mf-color-text-inverse);
+    color: var(--mf-color-brand);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-btn--inverse:hover {
+    opacity: 0.9;
+  }
+
+  .mf-btn--onbrand {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-btn--onbrand:hover {
+    background-color: rgba(255, 255, 255, 0.14);
   }
 
   /* The loading state keeps the size and blocks a second click; the island sets
@@ -335,10 +370,14 @@
     vertical-align: top;
   }
 
+  /* The sticky header sits above the per-row actions cell, which is raised to
+     keep its button clickable over the stretched row link. A tie would let a
+     scrolled-up row's button paint over the header, so the header gets the
+     higher step (see `.mf-table__actions-cell`). */
   .mf-table thead th {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 2;
     background-color: var(--mf-color-surface);
     color: var(--mf-color-text-muted);
     font-weight: var(--mf-weight-semibold);
@@ -357,7 +396,9 @@
 
   /* Below `md` a `--responsive` table collapses to stacked cards. The header
      row is clipped (kept in the a11y tree), and each cell prints its column
-     name from `data-label` so the pairing survives the lost columns. */
+     name from `data-label` so the pairing survives the lost columns. A row
+     header (`<th scope="row">`, the topic title in §6.4) collapses like a cell,
+     so the row keeps its label once the columns are gone. */
   @media (max-width: 767.98px) {
     .mf-table--responsive thead th {
       position: absolute;
@@ -377,7 +418,8 @@
       border-radius: var(--mf-radius-md);
     }
 
-    .mf-table--responsive td {
+    .mf-table--responsive td,
+    .mf-table--responsive tbody th {
       display: flex;
       justify-content: space-between;
       gap: var(--mf-space-4);
@@ -385,15 +427,137 @@
       text-align: right;
     }
 
-    .mf-table--responsive tr td:last-child {
+    .mf-table--responsive tbody tr > :last-child {
       border-bottom: 0;
     }
 
-    .mf-table--responsive td::before {
+    .mf-table--responsive td::before,
+    .mf-table--responsive tbody th::before {
       content: attr(data-label);
       font-weight: var(--mf-weight-medium);
       text-align: left;
     }
+
+    /* The row header is the card's own title, not a labelled field: it reads
+       from the left and prints no column name. Without this the empty `::before`
+       would be a zero-width first flex item and `space-between` would shove the
+       title to the right edge of the card. */
+    .mf-table--responsive tbody th.mf-table__topic {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .mf-table--responsive tbody th.mf-table__topic::before {
+      content: none;
+    }
+
+    /* The actions cell has no column name of its own (its header is
+       `visually-hidden`), so it prints no label and its buttons sit right. */
+    .mf-table--responsive td.mf-table__actions-cell {
+      justify-content: flex-end;
+    }
+
+    .mf-table--responsive td.mf-table__actions-cell::before {
+      content: none;
+    }
+
+    /* Once the row is a card, its actions get the full touch target (§5.7). */
+    .mf-table--responsive td.mf-table__actions-cell .mf-btn {
+      min-height: 44px;
+    }
+  }
+
+  /* The topic title carries the row's primary link (§6.4). */
+  .mf-table__topic {
+    font-size: var(--mf-text-base);
+    font-weight: var(--mf-weight-medium);
+  }
+
+  /* Clicking anywhere on the row opens the topic (§6.4) with no JS: the title
+     link's hit area is stretched over its whole row (the "stretched link"
+     pattern). The row is the positioning context; the actions cell is raised
+     above the overlay so its own button stays clickable. The link keeps its own
+     text and focus, so this only enlarges the pointer target. */
+  .mf-table tbody tr {
+    position: relative;
+  }
+
+  .mf-table__row-link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  /* Raised above the stretched row link so the button stays clickable, and kept
+     below the sticky header (z-index 2 above) so a scrolled-up row's button
+     slides under the header rather than over it. */
+  .mf-table__actions-cell {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The per-row quick actions hold their own layout once the row collapses. */
+  .mf-table__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-1);
+  }
+
+  /* A sortable column header is a link that keeps the header's own ink. */
+  .mf-table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mf-space-1);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Every sortable header carries the caret at rest, so the columns that can be
+     sorted are told apart from the one that cannot ("Entries") before anything is
+     clicked. Until F6's review they were plain text until already sorted, so the
+     three of them were indistinguishable from the column that is not a control at
+     all (§6.4). The border trick draws both triangles from one 0x0 box; they are
+     painted in the surrounding ink at reduced opacity so the hint stays quiet,
+     and they carry no text, so they never enter the link's accessible name. */
+  .mf-table__sort::after {
+    content: '';
+    width: 0;
+    height: 0;
+    border: 4px solid transparent;
+    border-top-width: 5px;
+    border-bottom-width: 5px;
+    border-top-color: currentColor;
+    border-bottom-color: currentColor;
+    opacity: 0.45;
+  }
+
+  .mf-table__sort:hover {
+    color: var(--mf-color-accent);
+  }
+
+  .mf-table__sort:hover::after {
+    opacity: 1;
+  }
+
+  /* The sorted column states its direction: one accent triangle, not two, and
+     the header itself takes the accent. */
+  .mf-table thead th[aria-sort] .mf-table__sort {
+    color: var(--mf-color-accent);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-table thead th[aria-sort] .mf-table__sort::after {
+    opacity: 1;
+    border-top-color: transparent;
+    border-bottom-color: transparent;
+  }
+
+  .mf-table thead th[aria-sort="ascending"] .mf-table__sort::after {
+    border-bottom-color: currentColor;
+  }
+
+  .mf-table thead th[aria-sort="descending"] .mf-table__sort::after {
+    border-top-color: currentColor;
   }
 
   /* --- Modal (§5.9) --- */
@@ -569,6 +733,425 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--mf-space-2);
+  }
+
+  /* --- Topic and authoring surfaces (F7–F8) --- */
+
+  .mf-form-card {
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .mf-confirm-card > :last-child { margin-bottom: 0; }
+
+  .mf-confirm-card > .mf-form__actions { margin-top: var(--mf-space-5); }
+
+  .mf-form > div {
+    margin-bottom: var(--mf-space-4);
+  }
+
+  .mf-form label {
+    display: block;
+    margin-bottom: var(--mf-space-1);
+    color: var(--mf-color-text);
+    font-size: var(--mf-text-sm);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  .mf-form input:not([type="checkbox"]):not([type="radio"]),
+  .mf-form textarea,
+  .mf-form select,
+  .mf-attachment-upload input[type="file"] {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--mf-space-2) var(--mf-space-3);
+    border: 1px solid var(--mf-color-border-strong);
+    border-radius: var(--mf-radius-md);
+    background: var(--mf-color-surface);
+    color: var(--mf-color-text);
+    font: inherit;
+  }
+
+  .mf-form textarea {
+    min-height: 10rem;
+    resize: vertical;
+  }
+
+  .mf-form ul.errorlist {
+    margin: var(--mf-space-2) 0 0;
+    padding: var(--mf-space-2) var(--mf-space-3);
+    border-inline-start: 3px solid var(--mf-color-danger);
+    color: var(--mf-color-danger);
+    font-size: var(--mf-text-sm);
+    list-style: none;
+  }
+
+  .mf-form__actions,
+  .mf-topic-toolbar,
+  .mf-topic-toolbar__actions,
+  .mf-entry__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-2);
+  }
+
+  .mf-topic-toolbar__actions form,
+  .mf-entry__actions form { margin: 0; }
+
+  .mf-form__actions {
+    margin-top: var(--mf-space-5);
+  }
+
+  .mf-topic-toolbar {
+    justify-content: space-between;
+    margin-bottom: var(--mf-space-4);
+  }
+
+  .mf-entry-list {
+    display: grid;
+    gap: var(--mf-space-4);
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .mf-entry__body {
+    padding-block: var(--mf-space-4);
+  }
+
+  .mf-editor-preview {
+    margin-top: var(--mf-space-4);
+  }
+
+  .mf-editor-preview__title {
+    margin-bottom: var(--mf-space-2);
+    font-size: var(--mf-text-lg);
+  }
+
+  .mf-editor-preview__surface {
+    min-height: 8rem;
+    padding: var(--mf-space-4);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-md);
+    background: var(--mf-color-surface-sunken);
+  }
+
+  .mf-markdown-content {
+    overflow-wrap: anywhere;
+    line-height: var(--mf-leading-relaxed);
+  }
+
+  .mf-markdown-content > :first-child { margin-top: 0; }
+  .mf-markdown-content > :last-child { margin-bottom: 0; }
+
+  .mf-markdown-content pre {
+    overflow-x: auto;
+    padding: var(--mf-space-3);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-md);
+    background: var(--mf-color-surface-sunken);
+  }
+
+  .mf-markdown-content blockquote {
+    margin-inline: 0;
+    padding-inline-start: var(--mf-space-4);
+    border-inline-start: 3px solid var(--mf-color-accent);
+    color: var(--mf-color-text-muted);
+  }
+
+  .mf-attachment-list {
+    display: grid;
+    gap: var(--mf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mf-attachment-list li,
+  .mf-attachment-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-2);
+  }
+
+  .mf-attachment-upload {
+    margin-top: var(--mf-space-3);
+    padding-top: var(--mf-space-3);
+    border-top: 1px solid var(--mf-color-border);
+  }
+
+  .mf-attachment-upload input[type="file"] {
+    flex: 1 1 15rem;
+    width: auto;
+  }
+
+  @media (max-width: 575.98px) {
+    .mf-topic-toolbar { align-items: flex-start; }
+
+    .mf-entry .mf-card__header {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .mf-entry__actions,
+    .mf-entry__actions .mf-btn,
+    .mf-entry__actions form {
+      width: 100%;
+    }
+
+    .mf-entry__actions .mf-btn { min-height: 44px; }
+  }
+
+  /* --- Hero (F6 shell, §6.1) --- */
+
+  /* The landing panel: a brand-coloured block on the page background, one
+     centered column of at most 45rem (~720px, §6.1). It reads off tokens, so
+     the dark theme is the same rule: brand ink and the inverse pair swap
+     together and the panel stays legible. */
+  .mf-hero {
+    max-width: 45rem;
+    margin-inline: auto;
+    padding: var(--mf-space-7) var(--mf-space-5);
+    border-radius: var(--mf-radius-lg);
+    background-color: var(--mf-color-brand);
+    background-image: radial-gradient(
+      130% 130% at 50% 0%,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0) 62%
+    );
+    color: var(--mf-color-text-inverse);
+    text-align: center;
+  }
+
+  /* The brand mark is inlined (`theme/components/brand_mark.html`) so its
+     stroke is `currentColor`: each context sets one colour and the mark follows
+     instead of carrying a hard-coded one that only suits one theme. The size is
+     the caller's; the base rule only makes it a block box. */
+  .mf-mark {
+    display: block;
+  }
+
+  .mf-hero__mark {
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto var(--mf-space-4);
+    color: var(--mf-color-text-inverse);
+  }
+
+  /* The base layer gives every heading `--mf-color-text`, which on the
+     brand-filled panel is the wrong ink (dark on dark in the light theme). The
+     title restates the panel's inverse ink so it stays legible in both themes. */
+  .mf-hero__title {
+    margin: 0 0 var(--mf-space-2);
+    color: var(--mf-color-text-inverse);
+    font-size: clamp(var(--mf-text-2xl), 6vw, var(--mf-text-4xl));
+    font-weight: var(--mf-weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Secondary hero copy is the inverse ink at reduced strength rather than a
+     separate colour token, so it holds on both the light and dark panel. */
+  .mf-hero__tagline {
+    margin: 0 0 var(--mf-space-4);
+    font-size: var(--mf-text-lg);
+    font-weight: var(--mf-weight-medium);
+    opacity: 0.9;
+  }
+
+  .mf-hero__lead {
+    max-width: 34rem;
+    margin: 0 auto var(--mf-space-6);
+    opacity: 0.88;
+  }
+
+  .mf-hero__points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--mf-space-4);
+    max-width: 40rem;
+    margin: 0 auto var(--mf-space-6);
+    padding: 0;
+    list-style: none;
+    text-align: left;
+  }
+
+  .mf-hero__point {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--mf-space-2);
+    font-size: var(--mf-text-sm);
+  }
+
+  /* The point icons take the panel's inverse ink too: `--mf-color-sage` is a
+     fixed #c5d7ad, which is the dark theme's brand fill, so a sage icon on the
+     dark panel would be invisible. */
+  .mf-hero__point-icon {
+    margin-top: 0.1em;
+    color: var(--mf-color-text-inverse);
+  }
+
+  .mf-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--mf-space-3);
+  }
+
+  /* The hero type steps down and the value points stack at `sm` (§6.1). */
+  @media (max-width: 575.98px) {
+    .mf-hero {
+      padding: var(--mf-space-6) var(--mf-space-4);
+    }
+
+    .mf-hero__points {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* --- Toolbar (F6, §6.4) --- */
+
+  /* A bar above a list: a summary on the left, controls on the right. */
+  .mf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mf-space-3);
+    margin-bottom: var(--mf-space-4);
+  }
+
+  .mf-toolbar__summary {
+    margin: 0;
+    color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-sm);
+  }
+
+  .mf-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-2);
+  }
+
+  /* --- Toolbar sort (below `md`, §6.4) --- */
+
+  /* Below `md` a `--responsive` table clips its header row along with the
+     columns, so the header links that drive the sort go with it and a phone had
+     nothing left to sort by at all. This is that control where it survives the
+     collapse: one small link per order in the toolbar, the active one stated
+     rather than clickable. From `md` up it is hidden and the column headers do
+     the job, so there is one sort control per screen size, never two. */
+  .mf-toolbar__sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-2);
+  }
+
+  .mf-toolbar__sort-label {
+    color: var(--mf-color-text-muted);
+    font-size: var(--mf-text-sm);
+  }
+
+  .mf-toolbar__sort-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mf-toolbar__sort-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--mf-space-3);
+    border: 1px solid var(--mf-color-border-strong);
+    border-radius: var(--mf-radius-sm);
+    color: var(--mf-color-text);
+    font-size: var(--mf-text-sm);
+    text-decoration: none;
+  }
+
+  .mf-toolbar__sort-link:hover {
+    border-color: var(--mf-color-accent);
+    color: var(--mf-color-accent);
+  }
+
+  /* The current order reads as chosen, not as a link: accent border, tinted
+     fill, and the weight change (§5.9's selected-state treatment). The tinted
+     fill is why `--mf-color-accent-soft` is a checked contrast pair. */
+  .mf-toolbar__sort-link[aria-current="true"] {
+    border-color: var(--mf-color-accent);
+    background-color: var(--mf-color-accent-soft);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  @media (min-width: 768px) {
+    .mf-toolbar__sort {
+      display: none;
+    }
+  }
+
+  /* --- Pagination (F6, §6.4) --- */
+
+  .mf-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mf-space-3);
+    margin-top: var(--mf-space-5);
+  }
+
+  .mf-pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mf-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mf-pagination__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--mf-space-1);
+    /* §8.2's touch-target minimum: the pager sat at 40px, which cleared WCAG
+       2.5.8's 24px floor but missed the system's own bar. */
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--mf-space-1) var(--mf-space-3);
+    border: 1px solid var(--mf-color-border);
+    border-radius: var(--mf-radius-md);
+    background-color: var(--mf-color-surface);
+    color: var(--mf-color-text);
+    font-size: var(--mf-text-sm);
+    text-decoration: none;
+  }
+
+  .mf-pagination__link:hover {
+    background-color: var(--mf-color-surface-sunken);
+    color: var(--mf-color-accent);
+  }
+
+  .mf-pagination__link[aria-current="page"] {
+    border-color: transparent;
+    background-color: var(--mf-color-brand);
+    color: var(--mf-color-text-inverse);
+    font-weight: var(--mf-weight-semibold);
+  }
+
+  /* A link that is present but not actionable (first/last page). */
+  .mf-pagination__link[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
   }
 
   /* --- Masthead skin (§5.9) --- */

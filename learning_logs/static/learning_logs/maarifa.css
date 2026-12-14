@@ -1,65 +1,13 @@
-:root {
-  --maarifa-forest: #1b2e27;
-  --maarifa-sage: #c5d7ad;
-  --maarifa-muted-sage: #9cab8e;
-}
+/* Incremental F4 migration shim (frontend.md §5.14).
+   @layer base sets `button { color: inherit }` and `a { color: var(--mf-color-accent) }`,
+   which outrank @layer bootstrap on the screens still to be migrated (F7/F8: the
+   topic and entry editors). Restore Bootstrap's own button text token until those
+   screens move to `.mf-btn`, then delete this file and the `<link>` in base.html.
 
-.maarifa-nav-mark {
-  display: block;
-  width: 2rem;
-  height: 2rem;
-}
-
-.maarifa-hero {
-  overflow: hidden;
-  border: 0;
-  border-radius: 1.5rem;
-  background: var(--maarifa-forest);
-  color: #f6f5ed;
-  text-align: center;
-}
-
-.maarifa-hero-mark {
-  display: block;
-  width: 3.5rem;
-  height: 3.5rem;
-  margin: 0 auto 0.75rem;
-}
-
-.maarifa-hero h1 {
-  margin-bottom: 0.5rem;
-  color: inherit;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.maarifa-tagline {
-  color: var(--maarifa-sage);
-  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
-}
-
-.maarifa-description {
-  color: #d2d5ce;
-}
-
-.maarifa-hero .btn-primary {
-  border-color: var(--maarifa-sage);
-  background: var(--maarifa-sage);
-  color: var(--maarifa-forest);
-}
-
-.maarifa-hero .btn-primary:hover,
-.maarifa-hero .btn-primary:focus {
-  border-color: #d6e2c6;
-  background: #d6e2c6;
-  color: var(--maarifa-forest);
-}
-
-/* Incremental F4 migration shim: @layer base sets `button { color: inherit }`
-   and `a { color: var(--mf-color-accent) }`, which outrank @layer bootstrap
-   on unmigrated screens (login, register, topic). Restore Bootstrap's own
-   button text token until F5-F8 migrate those screens to `.mf-btn`. */
+   The old `.maarifa-hero*` / `.maarifa-nav-mark` / `.maarifa-tagline` rules and the
+   `--maarifa-*` seed variables that only they used were removed in F6, when the
+   landing page became the design system's `.mf-hero` and every class here stopped
+   matching any template. */
 .btn {
   color: var(--bs-btn-color);
 }

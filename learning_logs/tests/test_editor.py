@@ -139,7 +139,7 @@ def test_the_preview_pane_is_a_labelled_region_not_a_live_region(client, user, t
     client.force_login(user)
     html = client.get(reverse('learning_logs:new_entry', args=[topic.id])).content.decode()
     assert 'aria-labelledby="entry-preview-heading"' in html
-    assert '<h2 class="h5" id="entry-preview-heading">Preview</h2>' in html
+    assert '<h2 class="mf-editor-preview__title" id="entry-preview-heading">Live preview</h2>' in html
     assert 'id="entry-preview-status"' in html
     assert 'role="status"' in html
     assert 'aria-live' not in html

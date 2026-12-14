@@ -118,7 +118,7 @@ def user(db):
 
 
 def test_the_library_exposes_the_read_path_bridge():
-    """The four reads and the one filter are the entire public surface.
+    """The five reads and the one filter are the entire public surface.
 
     A new name leaking in is a second opinion the template could take, which is
     exactly what this module exists to prevent, so the surface is pinned.
@@ -128,6 +128,7 @@ def test_the_library_exposes_the_read_path_bridge():
         'has',
         'has_role',
         'workflow_state',
+        'workflow_transitions',
     }
     assert set(maarifa.register.filters) == {'field_control'}
 
@@ -379,6 +380,21 @@ def test_workflow_state_matches_the_backend_read_path(user):
 
     topic = Topic.objects.create(text='Python', owner=user)
     assert _state(topic) == workflow_for('topic').initial.name
+
+
+def test_workflow_transitions_exposes_only_moves_allowed_by_the_config(user):
+    topic = Topic.objects.create(text='Python', owner=user)
+    source = (
+        '{% workflow_transitions thing as moves %}'
+        '{% for move in moves %}{{ move.label }}|{% endfor %}'
+    )
+    assert output(source, thing=topic, user=user) == 'Start|'
+
+    topic.workflow_state = WorkflowState.objects.get(
+        workflow__key='topic', name='Mastered'
+    )
+    topic.save()
+    assert output(source, thing=topic, user=user) == ''
 
 
 # --- field_control ----------------------------------------------------------

@@ -1,14 +1,19 @@
-"""Every design-system class an F5 surface names must exist in the stylesheets.
+"""Every design-system class an F5/F6 surface names must exist in the stylesheets.
 
 frontend.md Phase F5 asks for on-brand auth and error screens, composed from the
-``mf-*`` design system phases F2-F3 built. A template that names a class the CSS
-never defines renders unstyled and fails silently: no exception, no 500, nothing
-for ruff or djlint to catch, and axe cannot see a surface that was never applied.
+``mf-*`` design system phases F2-F3 built. Phase F6 rebuilds the home hero and
+the topics index from the next tier of primitives (``.mf-hero``, ``.mf-toolbar``,
+``.mf-table``, ``.mf-pagination``). A template that names a class the CSS never
+defines renders unstyled and fails silently: no exception, no 500, nothing for
+ruff or djlint to catch, and axe cannot see a surface that was never applied.
 This pins the join between the templates and the stylesheets in the deterministic
 lane, so a renamed or mistyped class fails the suite instead of shipping.
 
-Scope is the surfaces Phase F5 owns. The app shell (F4) may add its own ``mf-*``
-classes; covering those is the phase that adds them.
+The scan reads each phase's own templates. A class passed through an include's
+``extra_class`` parameter (``extra_class="mf-hero__point-icon"``) is still caught,
+because ``class="..."`` is a substring of ``extra_class="..."`` -- so the scan
+covers both the class attributes a template writes and the ones it hands to a
+component.
 """
 
 import re
@@ -33,10 +38,17 @@ F5_TEMPLATES = (
 )
 
 
-def _mf_classes_used() -> set[str]:
-    """Every ``mf-*`` token the F5 templates put in a ``class`` attribute."""
+# The templates Phase F6 ships: the public hero and the topics index.
+F6_TEMPLATES = (
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'index.html',
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'topics.html',
+)
+
+
+def _mf_classes_used(templates) -> set[str]:
+    """Every ``mf-*`` token the given templates put in a ``class`` attribute."""
     used: set[str] = set()
-    for path in F5_TEMPLATES:
+    for path in templates:
         for value in re.findall(r'class="([^"]*)"', path.read_text()):
             used.update(value.split())
     return {name for name in used if name.startswith('mf-')}
@@ -50,12 +62,43 @@ def _mf_classes_defined() -> set[str]:
     return defined
 
 
-def test_the_f5_surfaces_use_only_design_system_classes():
-    used = _mf_classes_used()
+def _assert_only_defined_classes(templates) -> None:
+    """Fail with the exact undefined class names, or pass."""
+    used = _mf_classes_used(templates)
     # A broken scan must fail here, not pass vacuously by finding nothing.
     assert used, 'no mf-* classes found; the scan is broken, not the templates'
     undefined = sorted(used - _mf_classes_defined())
     assert not undefined, (
-        'these mf-* classes are used by an F5 surface but defined by no '
+        'these mf-* classes are used by a surface but defined by no '
         f'stylesheet, so they style nothing: {undefined}'
     )
+
+
+def test_the_f5_surfaces_use_only_design_system_classes():
+    _assert_only_defined_classes(F5_TEMPLATES)
+
+
+def test_the_f6_surfaces_use_only_design_system_classes():
+    _assert_only_defined_classes(F6_TEMPLATES)
+
+
+F7_TEMPLATES = tuple(
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / name
+    for name in ('new_topic.html', 'edit_topic.html', 'delete_topic.html')
+)
+
+F8_TEMPLATES = tuple(
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / name
+    for name in (
+        'new_entry.html', 'edit_entry.html', 'delete_entry.html',
+        'delete_attachment.html', 'topic.html', '_markdown_editor.html',
+    )
+)
+
+
+def test_the_f7_surfaces_use_only_design_system_classes():
+    _assert_only_defined_classes(F7_TEMPLATES)
+
+
+def test_the_f8_surfaces_use_only_design_system_classes():
+    _assert_only_defined_classes(F8_TEMPLATES)

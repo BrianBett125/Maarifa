@@ -7,8 +7,8 @@ the ``rich_editor`` flag is off, so the plain textarea the form already draws is
 the whole editor.
 {% endcomment %}
 {% if rich_editor %}
-  <div class="mt-3" data-editor-root>
-    <h2 class="h5" id="entry-preview-heading">Preview</h2>
+  <section class="mf-editor-preview" data-editor-root>
+    <h2 class="mf-editor-preview__title" id="entry-preview-heading">Live preview</h2>
     {% comment %}
     ``role="region"`` with the visible heading as its name makes the pane a
     landmark a screen reader can jump to. No ``aria-live`` here on purpose: the
@@ -17,16 +17,16 @@ the whole editor.
     separate node below instead.
     {% endcomment %}
     <div id="entry-preview"
-         class="border rounded p-3 bg-body-tertiary"
+         class="mf-editor-preview__surface mf-markdown-content"
          role="region"
          aria-labelledby="entry-preview-heading"
          data-preview-url="{% url 'learning_logs:preview_markdown' %}">
-      <p id="entry-preview-empty" class="text-body-secondary mb-0">Markdown preview appears here as you type.</p>
+      <p id="entry-preview-empty">Markdown preview appears here as you type.</p>
     </div>
     {% comment %}
     The live region: short, infrequent messages only (an error, or that a render
     succeeded after one), never the preview body.
     {% endcomment %}
     <p id="entry-preview-status" class="visually-hidden" role="status"></p>
-  </div>
+  </section>
 {% endif %}

@@ -163,6 +163,31 @@ def styleguide_page(page):
 
 
 @pytest.fixture
+def home_page(page):
+    """The F6 public home page (``learning_logs/index.html``) in the browser.
+
+    Rendered with an anonymous user and no database: the landing view reads
+    nothing from Postgres, so serving the rendered HTML at the synthetic origin
+    keeps the browser lane Postgres-free (see ``_serve_theme_page``). This is the
+    lane that renders the real hero against the real stylesheets, so the hero's
+    computed ink and its contrast can be judged -- ``bin/check_theme_contrast.py``
+    only checks token pairs, and axe reports colour contrast over the hero's
+    gradient background as "incomplete" rather than a violation, so neither catch
+    a heading that picks the wrong token.
+    """
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    request = RequestFactory().get('/')
+    user = SimpleNamespace(is_authenticated=False, username='')
+    html = render_to_string(
+        'learning_logs/index.html', {'user': user}, request=request
+    )
+    return _serve_theme_page(page, html)
+
+
+@pytest.fixture
 def app_shell_page(page):
     """The F4 app shell (``theme/base.html``) in the browser with no DB."""
     from types import SimpleNamespace
@@ -184,5 +209,57 @@ def app_shell_page(page):
     html = engines['django'].from_string(shell_template).render(
         {'user': user, 'request': request, 'messages': messages},
         request=request,
+    )
+    return _serve_theme_page(page, html)
+
+
+@pytest.fixture
+def table_page(page):
+    """A tall ``.mf-table--responsive`` in the browser, with no DB.
+
+    Enough rows to scroll past one viewport, so the sticky column header and a
+    row's action button can be put in the same place on screen. That overlap is
+    the only way to measure the paint order between them (`elementFromPoint`),
+    which is what the sticky-header fix (§6.4) turns on. The markup mirrors the
+    topics table: a row header that is the row's link, an actions cell last, and
+    a visually-hidden label on the actions column header.
+    """
+    from types import SimpleNamespace
+
+    from django.template import engines
+    from django.test import RequestFactory
+
+    rows = ''.join(
+        '<tr>'
+        f'<th scope="row" class="mf-table__topic">'
+        f'<a class="mf-table__row-link" href="#">Topic {i}</a></th>'
+        '<td data-label="Status">Draft</td>'
+        '<td data-label="Entries" data-numeric>3</td>'
+        '<td data-label="Last updated">Dec 1, 2025</td>'
+        '<td class="mf-table__actions-cell"><div class="mf-table__actions">'
+        f'<a class="mf-btn mf-btn--ghost mf-btn--sm" href="#" '
+        f'aria-label="Edit Topic {i}">Edit</a>'
+        '</div></td>'
+        '</tr>'
+        for i in range(40)
+    )
+    table_template = (
+        '{% extends "theme/base.html" %}'
+        '{% block content %}'
+        '<table class="mf-table mf-table--responsive">'
+        '<thead><tr>'
+        '<th scope="col">Topic</th><th scope="col">Status</th>'
+        '<th scope="col" data-numeric>Entries</th>'
+        '<th scope="col">Last updated</th>'
+        '<th scope="col"><span class="visually-hidden">Actions</span></th>'
+        '</tr></thead>'
+        f'<tbody>{rows}</tbody>'
+        '</table>'
+        '{% endblock content %}'
+    )
+    request = RequestFactory().get('/')
+    user = SimpleNamespace(is_authenticated=False, username='')
+    html = engines['django'].from_string(table_template).render(
+        {'user': user, 'request': request, 'messages': []}, request=request
     )
     return _serve_theme_page(page, html)

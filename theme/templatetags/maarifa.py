@@ -113,6 +113,26 @@ def workflow_state(instance):
     return machine.initial.name if machine.initial is not None else None
 
 
+@register.simple_tag(takes_context=True)
+def workflow_transitions(context, instance, user=None):
+    """The allowed next moves for the signed-in actor and this entity."""
+    actor = _subject(context, user)
+    if actor is None or not getattr(actor, 'is_authenticated', False):
+        return ()
+    entity = getattr(instance, 'workflow_entity', None)
+    if not entity:
+        return ()
+    try:
+        machine = config.workflow_for(entity)
+    except WorkflowError:
+        return ()
+    current = getattr(instance, 'workflow_state', None)
+    return machine.allowed(
+        current.name if current is not None else None,
+        policy=config.policy_for(actor),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Form controls
 # ---------------------------------------------------------------------------
