@@ -54,6 +54,21 @@ def test_ci_workflow_lints_templates():
     assert 'djlint theme/templates --lint' in test_job
 
 
+def test_ci_runs_theme_contrast_and_asset_budget_gates():
+    test_job = _workflow().split('\n  deploy:', maxsplit=1)[0]
+
+    assert 'python bin/check_theme_contrast.py' in test_job
+    assert 'python bin/check_theme_budgets.py' in test_job
+
+
+def test_ci_runs_separate_browser_accessibility_responsive_and_visual_lanes():
+    workflow = _workflow()
+
+    assert 'browser and not responsive and not visual' in workflow
+    assert 'browser and responsive' in workflow
+    assert 'browser and visual' in workflow
+
+
 def test_ci_workflow_enforces_the_coverage_floor():
     """The coverage step is the mechanism behind the README badge: the signal
     lane the badge script measures, gated so it cannot drift down unnoticed."""

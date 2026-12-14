@@ -756,8 +756,8 @@ One toolchain, Python-first, so it slots into the existing `pytest` lane and CI.
 | Real-time | **n/a** | there is no real-time layer; the preview island's contract is covered by the API-integration lane | — |
 | Form validation | Django test client (exists) | policy-bounded upload rejection, Markdown render limits | <2 s |
 | Accessibility | `axe` via headless browser | axe-core on every screen, light **and** dark | ~seconds |
-| Responsive | Playwright viewports (320/768/1280) | layout does not break; touch targets present | ~seconds |
-| Visual regression | Playwright screenshots | compare against `reference/screenshots/` baseline; new components get new baselines | ~seconds |
+| Responsive | Playwright viewports (320/375/768/1280) | home, topics table/card collapse, and lifecycle controls stay within the viewport | ~seconds |
+| Visual regression | Playwright screenshots + in-browser pixel comparison | six reviewed desktop/mobile snapshots in `reference/screenshots/f10/`; max 0.5% changed pixels and mean channel delta ≤1.0 | ~seconds |
 | End-to-end | Playwright | the two journeys in §7 | ~seconds |
 | Performance | a deterministic budget script | CSS/JS byte budgets; no render-blocking third-party | <2 s |
 
@@ -767,15 +767,15 @@ Recommended a11y/e2e tooling, Python-first to avoid a second runtime: **Playwrig
 
 - axe-core: **0** critical and **0** serious violations on every screen, light and dark. Enforced in CI.
 - Contrast: the token-contrast script asserts every text/background pair ≥ 4.5:1 and every UI pair ≥ 3:1; the script fails the build on regression.
-- Responsive: no horizontal scroll at 320px; primary actions reachable within one screen at 320×568.
-- Visual regression: ≤ a small, reviewed pixel-diff threshold on the `reference/screenshots/` set; any increase is explained in the PR.
-- Keyboard: a scripted tab-order test reaches every interactive control on each screen; skip-link is first.
+- Responsive: no horizontal scroll at 320px; primary actions reachable within one screen at 320×568. CI runs the responsive marker as a dedicated browser lane.
+- Visual regression: six stable snapshots cover public home (desktop/mobile), topics (desktop/mobile), topic detail (mobile), and entry authoring (desktop). The browser comparison allows ≤0.5% changed pixels and mean RGB channel delta ≤1.0; refreshed references require visual review.
+- Keyboard: the scripted tab-order test confirms the skip-link is first; toast dismissal also verifies focus returns to main content.
 - Performance: CSS ≤ 48 KB, JS ≤ 20 KB, one font family, zero third-party render-blocking requests.
 - Coverage: every new view path and template component has at least one test; the journey tests in §7 run end-to-end.
 
 ### 9.3 Where the tests live
 
-Test modules stay beside the app that owns them (pytest picks up `test_*.py` per [pytest.ini](file:///home/codetitan/projects/Maarifa/pytest.ini)). The browser lane is marked (a new `browser` marker) so the fast gate lane stays <2 s, matching the repo's existing gate/eval split.
+Test modules stay beside the app that owns them (pytest picks up `test_*.py` per [pytest.ini](file:///home/codetitan/projects/Maarifa/pytest.ini)). Browser tests carry the `browser` marker; the `responsive` and `visual` markers split those checks into named CI lanes. Contrast and asset-budget scripts run directly in CI and are also covered by unit-level wrapper tests.
 
 ---
 
@@ -906,11 +906,11 @@ Twelve phases, sequential. Each phase is independently shippable and leaves the 
 
 - **Objective:** the §9 strategy fully wired and enforced.
 - **Prerequisites:** F3–F9.
-- **Tasks:** finalize the axe lane, the responsive lane, the visual-regression baseline against `reference/screenshots/` (updating the baseline deliberately when the design changes), the byte-budget script, and the keyboard/skip-link test; wire all of it into CI as a second job alongside the existing lint+migrate+pytest job.
-- **Files:** `tests/browser/*`, CI workflow, the budget script.
+- **Tasks:** split axe, responsive, and visual browser checks into explicit CI lanes; maintain reviewed screenshot baselines under `reference/screenshots/f10/`; run contrast and byte-budget scripts as blocking CI steps; retain the keyboard/skip-link checks.
+- **Files:** `theme/tests/test_browser.py`, `theme/tests/test_visual_regression.py`, `theme/tests/conftest.py`, `reference/screenshots/f10/*`, `pytest.ini`, CI workflow.
 - **Backend dependencies:** none.
-- **Acceptance criteria:** CI blocks on a11y/contrast/budget regressions; the visual baseline is current.
-- **Testing:** the meta-test — deliberately break contrast on a branch and confirm CI fails.
+- **Acceptance criteria:** CI blocks on axe, responsive, visual, contrast, and asset-budget regressions; the visual baseline is current and changes are deliberate.
+- **Testing:** exercise each dedicated CI command; verify intentional snapshot drift fails and the reviewed refresh command updates the baseline.
 - **DoD:** the quality gates are green and enforced.
 
 ### Phase F11 — Performance and operator surfaces

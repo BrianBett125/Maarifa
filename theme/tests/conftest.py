@@ -15,6 +15,8 @@ tests actually run there.
 from __future__ import annotations
 
 import copy
+import json
+from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -98,7 +100,7 @@ def axe():
     return axe_module.Axe()
 
 
-def _serve_theme_page(page, html):
+def _serve_theme_page(page, html, *, preview_html=None):
     """Serve ``html`` and every ``/static/`` request at one synthetic origin.
 
     Shared by the fixture-page lane and the styleguide lane. Playwright fulfils
@@ -112,6 +114,13 @@ def _serve_theme_page(page, html):
         if path in ('', '/'):
             route.fulfill(
                 status=200, content_type='text/html; charset=utf-8', body=html
+            )
+            return
+        if path == '/preview/' and preview_html is not None:
+            route.fulfill(
+                status=200,
+                content_type='application/json',
+                body=json.dumps({'html': preview_html}),
             )
             return
         if path.startswith('/static/'):
@@ -228,15 +237,14 @@ def table_page(page):
 
     from django.core.paginator import Paginator
     from django.test import RequestFactory
-    from django.utils import timezone
-
+    last_activity = datetime(2025, 1, 15, 12, tzinfo=dt_timezone.utc)
     topics = [
         SimpleNamespace(
             id=index,
             text=f'Topic {index}',
             workflow_state=SimpleNamespace(name='Draft'),
             entry_count=3,
-            last_activity=timezone.now(),
+            last_activity=last_activity,
         )
         for index in range(1, 41)
     ]
@@ -348,8 +356,6 @@ def topic_lifecycle_page(page, monkeypatch):
     from types import SimpleNamespace
 
     from django.test import RequestFactory
-    from django.utils import timezone
-
     from theme.templatetags import maarifa
 
     edge = SimpleNamespace(label='Start', to_name='In progress')
@@ -361,7 +367,7 @@ def topic_lifecycle_page(page, monkeypatch):
     monkeypatch.setattr(maarifa.config, 'policy_for', lambda actor: object())
 
     user = SimpleNamespace(is_authenticated=True, username='learner')
-    now = timezone.now()
+    now = datetime(2025, 1, 15, 12, tzinfo=dt_timezone.utc)
     topic = SimpleNamespace(
         id=1, text='Learning systems', workflow_entity='topic', workflow_state=None,
     )
@@ -389,3 +395,36 @@ def topic_lifecycle_page(page, monkeypatch):
     )
     page.set_viewport_size({'width': 375, 'height': 812})
     return _serve_theme_page(page, html)
+
+
+@pytest.fixture
+def entry_editor_visual_page(page):
+    """A stable new-entry authoring page for visual snapshots."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    from learning_logs.forms import EntryForm
+
+    request = RequestFactory().get('/new_entry/1/')
+    topic = SimpleNamespace(id=1, text='Learning systems')
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    html = render_to_string(
+        'learning_logs/new_entry.html',
+        {
+            'topic': topic,
+            'form': EntryForm(initial={'body_markdown': 'A note worth keeping.'}),
+            'rich_editor': True,
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
+    )
+    rendered_page = _serve_theme_page(
+        page, html, preview_html='<p>A note worth keeping.</p>'
+    )
+    rendered_page.wait_for_function(
+        "() => document.querySelector('#entry-preview')?.textContent.includes('A note worth keeping.')"
+    )
+    return rendered_page

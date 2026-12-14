@@ -259,6 +259,7 @@ def test_home_hero_has_no_axe_violations(home_page, axe):
 
 
 @pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.responsive
 def test_home_hero_fits_common_viewport_widths(home_page, width):
     """The public hero stays inside the viewport from a narrow phone through desktop."""
     home_page.set_viewport_size({'width': width, 'height': 800})
@@ -269,6 +270,7 @@ def test_home_hero_fits_common_viewport_widths(home_page, width):
 
 
 @pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.responsive
 def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width):
     """The list becomes stacked cards on phones and remains contained on wider screens."""
     table_page.set_viewport_size({'width': width, 'height': 800})
@@ -305,6 +307,7 @@ def test_topic_lifecycle_controls_have_no_axe_violations(topic_lifecycle_page, a
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+@pytest.mark.responsive
 def test_topic_lifecycle_controls_fit_a_mobile_viewport(topic_lifecycle_page):
     assert topic_lifecycle_page.evaluate(
         '() => document.documentElement.scrollWidth <= window.innerWidth'
@@ -329,11 +332,14 @@ def test_sticky_table_header_paints_above_a_scrolled_row_action(table_page):
     """
     band = table_page.locator('.mf-table thead th').first.bounding_box()['height']
 
-    button = table_page.locator('.mf-table__actions-cell .mf-btn').last
-    button.scroll_into_view_if_needed()
-    # Move the button's top edge to sit just inside the header's sticky band.
+    table_page.set_viewport_size({'width': 1280, 'height': 720})
+    button = table_page.locator('.mf-table__actions-cell .mf-btn').nth(7)
+    # Put a middle row directly beneath the sticky header. Using its document
+    # coordinate avoids `scroll_into_view_if_needed` aligning the last row at
+    # the bottom of the viewport, where there may be no remaining scroll room.
     table_page.evaluate(
-        '(y) => window.scrollBy(0, y)', button.bounding_box()['y'] - 8
+        '(element) => window.scrollTo({top: element.getBoundingClientRect().top + window.scrollY - 8, behavior: "instant"})',
+        button.element_handle(),
     )
 
     box = button.bounding_box()

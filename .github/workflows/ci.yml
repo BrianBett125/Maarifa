@@ -59,13 +59,17 @@ jobs:
         run: ruff check .
       - name: Lint templates
         run: djlint theme/templates --lint
+      - name: Check theme contrast
+        run: python bin/check_theme_contrast.py
+      - name: Check theme asset budgets
+        run: python bin/check_theme_budgets.py
       - name: Check migrations are committed
         run: python manage.py makemigrations --check --dry-run
       - name: Run tests
         run: pytest --cov --cov-report=term-missing --cov-fail-under=95
 
   browser:
-    name: Accessibility (Playwright + axe)
+    name: Browser (accessibility, responsive, visual)
     runs-on: ubuntu-latest
     needs: test
     services:
@@ -111,7 +115,11 @@ jobs:
       - name: Install Playwright's Chromium
         run: python -m playwright install --with-deps chromium
       - name: Run browser accessibility tests
-        run: pytest -m browser
+        run: pytest -m "browser and not responsive and not visual"
+      - name: Run responsive viewport tests
+        run: pytest -m "browser and responsive"
+      - name: Run visual regression tests
+        run: pytest -m "browser and visual"
 
   deploy:
     name: Deploy template
