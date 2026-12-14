@@ -25,6 +25,7 @@ from django.test import override_settings
 
 TEST_TEMPLATES_DIR = Path(__file__).parent / 'templates'
 THEME_STATIC_ROOT = Path(settings.BASE_DIR) / 'theme' / 'static'
+LEARNING_LOGS_STATIC_ROOT = Path(settings.BASE_DIR) / 'learning_logs' / 'static'
 
 # A reserved, never-resolvable TLD (.test, RFC 2606): the page is served to the
 # browser entirely by route interception, so no name is ever looked up.
@@ -114,16 +115,18 @@ def _serve_theme_page(page, html):
             )
             return
         if path.startswith('/static/'):
-            asset = THEME_STATIC_ROOT / path.removeprefix('/static/')
-            if asset.is_file():
-                route.fulfill(
-                    status=200,
-                    path=str(asset),
-                    content_type=_CONTENT_TYPES.get(
-                        asset.suffix, 'application/octet-stream'
-                    ),
-                )
-                return
+            rel = path.removeprefix('/static/')
+            for root_dir in (THEME_STATIC_ROOT, LEARNING_LOGS_STATIC_ROOT):
+                asset = root_dir / rel
+                if asset.is_file():
+                    route.fulfill(
+                        status=200,
+                        path=str(asset),
+                        content_type=_CONTENT_TYPES.get(
+                            asset.suffix, 'application/octet-stream'
+                        ),
+                    )
+                    return
         route.fulfill(status=404, content_type='text/plain', body='not found')
 
     page.route('**/*', handle)
@@ -157,3 +160,29 @@ def styleguide_page(page):
     and a dark section, so one pass covers both themes.
     """
     return _serve_theme_page(page, render_to_string('theme/styleguide.html'))
+
+
+@pytest.fixture
+def app_shell_page(page):
+    """The F4 app shell (``theme/base.html``) in the browser with no DB."""
+    from types import SimpleNamespace
+
+    from django.contrib.messages.storage.base import Message
+    from django.template import engines
+    from django.test import RequestFactory
+
+    request = RequestFactory().get('/')
+    user = SimpleNamespace(is_authenticated=False, username='')
+    messages = [Message(level=25, message='Saved.')]  # INFO=20, SUCCESS=25
+    shell_template = (
+        '{% extends "theme/base.html" %}'
+        '{% block page_header %}'
+        '{% include "theme/components/page_header.html" with title="App shell" only %}'
+        '{% endblock page_header %}'
+        '{% block content %}<p>Body</p>{% endblock content %}'
+    )
+    html = engines['django'].from_string(shell_template).render(
+        {'user': user, 'request': request, 'messages': messages},
+        request=request,
+    )
+    return _serve_theme_page(page, html)

@@ -1,0 +1,22 @@
+{% comment %}
+Empty state block (frontend.md §5.11, Phase F4).
+
+Parameters (pass with `only`):
+  title         required heading
+  body          optional explanation sentence
+  icon          optional Lucide sprite icon name (defaults to "book-open")
+  action_url    optional primary CTA href
+  action_label  optional primary CTA text (required if action_url is set)
+{% endcomment %}
+<div class="mf-empty">
+  {% with icon_name=icon|default:"book-open" %}
+    {% include "theme/components/icon.html" with name=icon_name extra_class="mf-empty__icon" only %}
+  {% endwith %}
+  <h2 class="mf-empty__title">{{ title }}</h2>
+  {% if body %}
+    <p class="mf-empty__body">{{ body }}</p>
+  {% endif %}
+  {% if action_url and action_label %}
+    <a class="mf-btn mf-btn--primary" href="{{ action_url }}">{{ action_label }}</a>
+  {% endif %}
+</div>

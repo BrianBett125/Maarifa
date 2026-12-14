@@ -28,6 +28,7 @@
 
 .maarifa-hero h1 {
   margin-bottom: 0.5rem;
+  color: inherit;
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -53,4 +54,12 @@
   border-color: #d6e2c6;
   background: #d6e2c6;
   color: var(--maarifa-forest);
+}
+
+/* Incremental F4 migration shim: @layer base sets `button { color: inherit }`
+   and `a { color: var(--mf-color-accent) }`, which outrank @layer bootstrap
+   on unmigrated screens (login, register, topic). Restore Bootstrap's own
+   button text token until F5-F8 migrate those screens to `.mf-btn`. */
+.btn {
+  color: var(--bs-btn-color);
 }

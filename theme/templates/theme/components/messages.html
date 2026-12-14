@@ -1,0 +1,55 @@
+{% comment %}
+Django messages toast region (frontend.md §5.9, Phase F4).
+Wires `django.contrib.messages` into the app shell. Progressive enhancement:
+toasts are visible without JS, and `toast.js` wires the dismiss buttons.
+
+Parameters (pass with `only`):
+  messages  iterable of Django Message objects (optional)
+{% endcomment %}
+{% if messages %}
+  <div class="mf-toasts" data-toast-root role="region" aria-label="Notifications" aria-live="polite" aria-atomic="false">
+    {% for message in messages %}
+      {% if message.level_tag == 'error' %}
+        <div class="mf-toast mf-toast--danger" role="alert" data-toast-item>
+          <div class="d-flex align-items-start gap-2">
+            {% include "theme/components/icon.html" with name="triangle-alert" extra_class="mf-alert__icon" only %}
+            <div class="mf-alert__body">{{ message }}</div>
+            <button type="button" class="mf-alert__dismiss" aria-label="Dismiss notification" data-toast-dismiss>
+              {% include "theme/components/icon.html" with name="x" only %}
+            </button>
+          </div>
+        </div>
+      {% elif message.level_tag == 'warning' %}
+        <div class="mf-toast mf-toast--warning" role="status" data-toast-item>
+          <div class="d-flex align-items-start gap-2">
+            {% include "theme/components/icon.html" with name="triangle-alert" extra_class="mf-alert__icon" only %}
+            <div class="mf-alert__body">{{ message }}</div>
+            <button type="button" class="mf-alert__dismiss" aria-label="Dismiss notification" data-toast-dismiss>
+              {% include "theme/components/icon.html" with name="x" only %}
+            </button>
+          </div>
+        </div>
+      {% elif message.level_tag == 'success' %}
+        <div class="mf-toast mf-toast--success" role="status" data-toast-item>
+          <div class="d-flex align-items-start gap-2">
+            {% include "theme/components/icon.html" with name="check" extra_class="mf-alert__icon" only %}
+            <div class="mf-alert__body">{{ message }}</div>
+            <button type="button" class="mf-alert__dismiss" aria-label="Dismiss notification" data-toast-dismiss>
+              {% include "theme/components/icon.html" with name="x" only %}
+            </button>
+          </div>
+        </div>
+      {% else %}
+        <div class="mf-toast mf-toast--info" role="status" data-toast-item>
+          <div class="d-flex align-items-start gap-2">
+            {% include "theme/components/icon.html" with name="book-open" extra_class="mf-alert__icon" only %}
+            <div class="mf-alert__body">{{ message }}</div>
+            <button type="button" class="mf-alert__dismiss" aria-label="Dismiss notification" data-toast-dismiss>
+              {% include "theme/components/icon.html" with name="x" only %}
+            </button>
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}

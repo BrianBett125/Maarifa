@@ -1,0 +1,14 @@
+{% comment %}
+Shared page footer (frontend.md Phase F4).
+
+Parameters (pass with `only`): none required.
+{% endcomment %}
+<footer class="mf-footer">
+  <div class="container mf-footer__inner">
+    <p class="mf-footer__note">Maarifa: Learn. Reflect. Understand. Grow.</p>
+    <ul class="mf-footer__nav">
+      <li><a class="mf-nav__link" href="{% url 'learning_logs:index' %}">Home</a></li>
+      <li><a class="mf-nav__link" href="{% url 'learning_logs:topics' %}">Topics</a></li>
+    </ul>
+  </div>
+</footer>

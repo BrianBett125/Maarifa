@@ -94,7 +94,6 @@
 
   .mf-btn--primary:hover {
     background-color: var(--mf-color-brand-hover);
-    color: var(--mf-color-text-inverse);
   }
 
   .mf-btn--accent {
@@ -104,7 +103,6 @@
 
   .mf-btn--accent:hover {
     background-color: var(--mf-color-accent-hover);
-    color: var(--mf-color-text-inverse);
   }
 
   .mf-btn--secondary {
@@ -115,7 +113,6 @@
 
   .mf-btn--secondary:hover {
     background-color: var(--mf-color-surface-sunken);
-    color: var(--mf-color-text);
   }
 
   .mf-btn--ghost {
@@ -125,7 +122,6 @@
 
   .mf-btn--ghost:hover {
     background-color: var(--mf-color-surface-sunken);
-    color: var(--mf-color-text);
   }
 
   .mf-btn--danger {
@@ -135,7 +131,6 @@
 
   .mf-btn--danger:hover {
     background-color: var(--mf-color-danger-hover);
-    color: var(--mf-color-text-inverse);
   }
 
   /* The loading state keeps the size and blocks a second click; the island sets
@@ -212,6 +207,9 @@
 
   .mf-alert__dismiss {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: var(--mf-space-1);
     border: 0;
     border-radius: var(--mf-radius-sm);
@@ -601,12 +599,10 @@
     height: 2rem;
   }
 
-  /* The 44px target comes from the shared `min-height`; a nav link sits inline
-     and still has to be tappable. */
   .mf-nav__link {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    padding-inline: var(--mf-space-2);
     border-radius: var(--mf-radius-md);
     color: var(--mf-color-text);
     text-decoration: none;
@@ -625,6 +621,18 @@
   .mf-nav__user {
     color: var(--mf-color-text-muted);
     font-size: var(--mf-text-sm);
+  }
+
+  .mf-nav__brand,
+  .mf-nav__link,
+  .mf-alert__dismiss,
+  .mf-nav__toggler {
+    min-height: 44px;
+  }
+
+  .mf-alert__dismiss,
+  .mf-nav__toggler {
+    min-width: 44px;
   }
 
   /* --- Footer (F4 shell) --- */

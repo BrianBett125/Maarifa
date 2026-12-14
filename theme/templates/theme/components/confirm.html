@@ -1,0 +1,34 @@
+{% comment %}
+Native <dialog> destructive confirmation modal (frontend.md §5.9, Phase F4).
+Focus trapping, Esc closing, and inert backdrop come from the platform.
+`confirm.js` wires triggers (`[data-confirm-trigger]`) to open it with `showModal()`.
+
+Parameters (pass with `only`):
+  csrf_token     Django CSRF token (needed for the POST form)
+  id             optional dialog id (defaults to "mf-confirm-dialog")
+  title          optional dialog title (defaults to "Confirm action")
+  message        optional confirmation prompt
+  action_url     optional POST action URL
+  confirm_label  optional submit button label (defaults to "Confirm")
+  cancel_label   optional cancel button label (defaults to "Cancel")
+{% endcomment %}
+{% with dialog_id=id|default:"mf-confirm-dialog" %}
+<dialog class="mf-modal"
+        id="{{ dialog_id }}"
+        aria-labelledby="{{ dialog_id }}-title"
+        data-confirm-dialog>
+  <h2 class="mf-modal__title" id="{{ dialog_id }}-title">{{ title|default:"Confirm action" }}</h2>
+  <p class="mf-modal__body" data-confirm-message>{{ message|default:"Are you sure you want to continue?" }}</p>
+  <form method="post" action="{{ action_url|default:'' }}" data-confirm-form>
+    {% csrf_token %}
+    <div class="mf-modal__actions">
+      <button type="button" class="mf-btn mf-btn--secondary" data-confirm-cancel>
+        {{ cancel_label|default:"Cancel" }}
+      </button>
+      <button type="submit" class="mf-btn mf-btn--danger" data-confirm-submit>
+        {{ confirm_label|default:"Confirm" }}
+      </button>
+    </div>
+  </form>
+</dialog>
+{% endwith %}

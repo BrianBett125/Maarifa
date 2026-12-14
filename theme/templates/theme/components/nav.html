@@ -1,0 +1,74 @@
+{% load static %}
+{% comment %}
+Shared masthead navigation (frontend.md §5.9, Phase F4).
+Uses Bootstrap's responsive collapse mechanics (`navbar-expand-md`) skinned
+with Maarifa's `.mf-nav` tokens so it wins without `!important`.
+
+Parameters (pass with `only`):
+  user        current request user
+  csrf_token  Django CSRF token (needed for the logout POST form)
+  request     current HttpRequest (optional; used for aria-current="page")
+{% endcomment %}
+<nav class="navbar navbar-expand-md mf-nav mb-4" aria-label="Primary" data-nav-root>
+  <div class="container">
+    <a class="navbar-brand mf-nav__brand" href="{% url 'learning_logs:index' %}">
+      <img class="mf-nav__mark"
+           src="{% static 'learning_logs/maarifa-mark.svg' %}"
+           alt="">
+      <span>Maarifa</span>
+    </a>
+
+    <button class="navbar-toggler mf-nav__toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse"
+            aria-expanded="false"
+            aria-label="Toggle navigation">
+      {% include "theme/components/icon.html" with name="menu" extra_class="mf-icon--lg" only %}
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto mb-2 mb-md-0">
+        <li class="nav-item">
+          <a class="nav-link mf-nav__link"
+             href="{% url 'learning_logs:topics' %}"
+             {% if request.resolver_match.url_name == 'topics' %}aria-current="page"{% endif %}>
+            Topics
+          </a>
+        </li>
+      </ul>
+
+      <ul class="navbar-nav ms-auto mb-2 mb-md-0 align-items-md-center gap-md-2">
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <span class="navbar-text mf-nav__user me-2">Hello, {{ user.username }}.</span>
+          </li>
+          <li class="nav-item">
+            <form action="{% url 'accounts:logout' %}" method="post" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" name="submit" class="mf-btn mf-btn--secondary">
+                Log out
+              </button>
+            </form>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link mf-nav__link"
+               href="{% url 'accounts:register' %}"
+               {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>
+              Register
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link mf-nav__link"
+               href="{% url 'accounts:login' %}"
+               {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>
+              Log in
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>

@@ -149,3 +149,227 @@ def test_styleguide_binds_only_tokens_that_tokens_css_declares():
 
     assert used, 'expected the styleguide to bind at least one token'
     assert used <= declared, f'undeclared tokens: {sorted(used - declared)}'
+
+
+# --- Phase F4 shared components and shell ------------------------------------
+
+
+def test_status_badge_renders_state_class_and_visible_label():
+    html = render_to_string(
+        'theme/components/status_badge.html',
+        {'state': 'reviewing', 'label': 'Reviewing'},
+    )
+    assert 'mf-badge mf-badge--reviewing' in html
+    assert '>Reviewing<' in html
+
+
+def test_status_badge_defaults_unset_state_to_draft():
+    html = render_to_string('theme/components/status_badge.html', {'state': None})
+    assert 'mf-badge mf-badge--draft' in html
+    assert '>Draft<' in html
+
+
+def test_status_badge_strips_spaces_from_state():
+    html = render_to_string(
+        'theme/components/status_badge.html',
+        {'state': 'In progress', 'label': 'In progress'},
+    )
+    assert 'mf-badge mf-badge--inprogress' in html
+    assert '>In progress<' in html
+
+
+def test_card_renders_header_and_body():
+    html = render_to_string(
+        'theme/components/card.html',
+        {'title': 'Chess notes', 'meta': 'Updated today', 'body': 'En passant'},
+    )
+    assert 'class="mf-card"' in html
+    assert '<h2 class="mf-card__title">Chess notes</h2>' in html
+    assert '<span class="mf-card__meta">Updated today</span>' in html
+    assert 'En passant' in html
+
+
+def test_empty_state_renders_title_body_and_cta():
+    html = render_to_string(
+        'theme/components/empty_state.html',
+        {
+            'title': 'No topics yet',
+            'body': 'Add your first topic to start logging.',
+            'action_url': '/new_topic/',
+            'action_label': 'Add topic',
+        },
+    )
+    assert 'class="mf-empty"' in html
+    assert 'No topics yet' in html
+    assert 'Add your first topic to start logging.' in html
+    assert 'href="/new_topic/"' in html
+    assert 'Add topic' in html
+
+
+def test_page_header_renders_h1_and_action():
+    html = render_to_string(
+        'theme/components/page_header.html',
+        {
+            'title': 'Topics',
+            'subtitle': 'All your learning logs',
+            'action_url': '/new_topic/',
+            'action_label': 'New topic',
+            'action_icon': 'plus',
+        },
+    )
+    assert '<h1 class="mf-page-header__title">Topics</h1>' in html
+    assert 'All your learning logs' in html
+    assert 'href="/new_topic/"' in html
+    assert 'lucide-sprite.svg#mf-icon-plus' in html
+
+
+def test_confirm_renders_native_dialog_with_post_form():
+    html = render_to_string(
+        'theme/components/confirm.html',
+        {
+            'id': 'delete-topic-dialog',
+            'title': 'Delete topic?',
+            'message': 'This removes all entries.',
+            'action_url': '/delete_topic/1/',
+            'confirm_label': 'Delete',
+            'csrf_token': 'tok123',
+        },
+    )
+    assert '<dialog class="mf-modal"' in html
+    assert 'id="delete-topic-dialog"' in html
+    assert 'method="post" action="/delete_topic/1/"' in html
+    assert 'value="tok123"' in html
+    assert 'Delete' in html
+
+
+def test_messages_renders_django_messages_by_level():
+    from django.contrib.messages.storage.base import Message
+
+    html = render_to_string(
+        'theme/components/messages.html',
+        {
+            'messages': [
+                Message(level=25, message='Topic saved.'),
+                Message(level=40, message='Upload failed.'),
+            ]
+        },
+    )
+    assert 'mf-toast--success' in html
+    assert 'Topic saved.' in html
+    assert 'mf-toast--danger' in html
+    assert 'Upload failed.' in html
+    assert 'data-toast-dismiss' in html
+
+
+def test_footer_renders_landmark_and_links():
+    html = render_to_string('theme/components/footer.html')
+    assert '<footer class="mf-footer">' in html
+    assert 'href="/"' in html
+    assert 'href="/topics/"' in html
+
+
+def test_nav_renders_auth_states_and_aria_current():
+    from types import SimpleNamespace
+
+    anon_html = render_to_string(
+        'theme/components/nav.html',
+        {
+            'user': SimpleNamespace(is_authenticated=False, username=''),
+            'request': SimpleNamespace(
+                resolver_match=SimpleNamespace(url_name='login')
+            ),
+            'csrf_token': 'tok',
+        },
+    )
+    assert 'href="/accounts/login/"' in anon_html
+    assert 'aria-current="page"' in anon_html
+    assert 'Log out' not in anon_html
+
+    auth_html = render_to_string(
+        'theme/components/nav.html',
+        {
+            'user': SimpleNamespace(is_authenticated=True, username='alice'),
+            'request': SimpleNamespace(
+                resolver_match=SimpleNamespace(url_name='topics')
+            ),
+            'csrf_token': 'tok-auth',
+        },
+    )
+    assert 'Hello, alice.' in auth_html
+    assert 'method="post"' in auth_html
+    assert 'value="tok-auth"' in auth_html
+    assert 'aria-current="page"' in auth_html
+
+
+def test_base_shell_places_skip_link_first_and_loads_main_js():
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    html = render_to_string(
+        'theme/base.html',
+        {
+            'user': SimpleNamespace(is_authenticated=False, username=''),
+            'request': RequestFactory().get('/'),
+            'messages': [],
+        },
+    )
+    skip_pos = html.index('class="mf-skip-link"')
+    nav_pos = html.index('<nav ')
+    main_pos = html.index('<main id="main-content"')
+    footer_pos = html.index('<footer ')
+    assert skip_pos < nav_pos < main_pos < footer_pos
+    assert '<script type="module" src="/static/theme/js/main.js"></script>' in html
+
+
+# --- F4 surfaces name only classes the stylesheets define ---------------------
+#
+# Phase F5's ``test_surface_classes.py`` pins the auth/error surfaces and names
+# Phase F4 as the owner of the shell's own classes ("covering those is the phase
+# that adds them"). A class a template names but no stylesheet defines renders
+# unstyled and fails silently: no exception, nothing for ruff, djlint, or axe to
+# catch, because the surface is simply never applied. This pins the join in the
+# deterministic lane so a renamed or mistyped class fails here, not in review.
+
+F4_TEMPLATES = (
+    THEME_TEMPLATES / 'base.html',
+    *sorted((THEME_TEMPLATES / 'components').glob('*.html')),
+)
+
+# A class value may interpolate a BEM prefix (``mf-badge--{{ state }}``); that
+# prefix is not statically checkable, so it is dropped rather than reported. A
+# complete class token never ends in ``-``, and the rendered modifier is pinned
+# by ``test_status_badge_renders_state_class_and_visible_label`` above.
+_TEMPLATE_EXPR = re.compile(r'\{[%{].*?[%}]\}', re.DOTALL)
+
+
+def _mf_classes_named_by_f4_templates() -> set[str]:
+    """Every ``mf-*`` token the F4 templates put in a ``class`` attribute."""
+    used: set[str] = set()
+    for path in F4_TEMPLATES:
+        for value in re.findall(r'class="([^"]*)"', path.read_text(encoding='utf-8')):
+            for token in _TEMPLATE_EXPR.sub(' ', value).split():
+                if token.startswith('mf-') and not token.endswith('-'):
+                    used.add(token)
+    return used
+
+
+def _mf_classes_defined_in_css() -> set[str]:
+    """Every ``mf-*`` class selector the authored stylesheets define."""
+    defined: set[str] = set()
+    for path in sorted((THEME_STATIC / 'css').glob('*.css')):
+        defined.update(
+            re.findall(r'\.(mf-[a-z0-9_-]+)', path.read_text(encoding='utf-8'))
+        )
+    return defined
+
+
+def test_f4_templates_name_only_classes_the_stylesheets_define():
+    used = _mf_classes_named_by_f4_templates()
+    # A broken scan must fail here, not pass vacuously by finding nothing.
+    assert used, 'the scan found no mf-* classes; the scan is broken, not the templates'
+    undefined = sorted(used - _mf_classes_defined_in_css())
+    assert not undefined, (
+        'these mf-* classes are named by an F4 template but defined by no '
+        f'stylesheet, so they style nothing: {undefined}'
+    )

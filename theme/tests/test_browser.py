@@ -104,3 +104,71 @@ def test_styleguide_background_flips_with_the_theme(styleguide_page):
     assert light_bg == 'rgb(247, 248, 247)'  # --mf-color-bg, light
     assert dark_bg == 'rgb(11, 18, 32)'  # --mf-color-bg, dark
 
+
+def test_app_shell_has_no_axe_violations(app_shell_page, axe):
+    results = axe.run(app_shell_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+def test_skip_link_is_first_in_tab_order(app_shell_page):
+    app_shell_page.keyboard.press('Tab')
+    active = app_shell_page.evaluate(
+        '() => ({ cls: document.activeElement.className, href: document.activeElement.getAttribute("href") })'
+    )
+    assert 'mf-skip-link' in active['cls']
+    assert active['href'] == '#main-content'
+
+
+def test_toast_dismiss_removes_toast_and_moves_focus_to_main(app_shell_page):
+    dismiss = app_shell_page.locator('[data-toast-dismiss]')
+    assert dismiss.count() == 1
+    dismiss.click()
+    assert app_shell_page.locator('[data-toast-item]').count() == 0
+    assert app_shell_page.evaluate('() => document.activeElement.id') == 'main-content'
+
+
+def test_confirm_dialog_opens_resets_defaults_and_restores_focus(page):
+    from django.template import engines
+    from django.test import RequestFactory
+
+    from theme.tests.conftest import _serve_theme_page
+
+    request = RequestFactory().get('/')
+    tmpl = (
+        '{% extends "theme/base.html" %}'
+        '{% block page_header %}'
+        '{% include "theme/components/page_header.html" with title="Confirm test" only %}'
+        '{% endblock page_header %}'
+        '{% block content %}'
+        '<button type="button" id="btn-custom" data-confirm-trigger '
+        'data-confirm-message="Custom prompt" data-confirm-action="/custom/">Custom</button>'
+        '<button type="button" id="btn-default" data-confirm-trigger>Default</button>'
+        '{% include "theme/components/confirm.html" with csrf_token="t" message="Default prompt" action_url="/default/" only %}'
+        '{% endblock content %}'
+    )
+    html = engines['django'].from_string(tmpl).render(
+        {'user': type('U', (), {'is_authenticated': False, 'username': ''})(), 'request': request, 'messages': []},
+        request=request,
+    )
+    _serve_theme_page(page, html)
+
+    # Scope the dialog's own hooks to the dialog: a trigger carries
+    # `data-confirm-message`/`data-confirm-action` as the override *values*, so a
+    # document-wide selector would match the trigger and the dialog's <p> both.
+    dialog = page.locator('[data-confirm-dialog]')
+    dialog_message = dialog.locator('[data-confirm-message]')
+    dialog_form = dialog.locator('[data-confirm-form]')
+
+    page.locator('#btn-custom').click()
+    assert dialog.evaluate('d => d.open') is True
+    assert dialog_message.text_content() == 'Custom prompt'
+    assert dialog_form.get_attribute('action') == '/custom/'
+
+    page.locator('[data-confirm-cancel]').click()
+    assert dialog.evaluate('d => d.open') is False
+    assert page.evaluate('() => document.activeElement.id') == 'btn-custom'
+
+    page.locator('#btn-default').click()
+    assert dialog_message.text_content() == 'Default prompt'
+    assert dialog_form.get_attribute('action') == '/default/'
+

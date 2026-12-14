@@ -16,27 +16,35 @@ engineer reads before adding the first component.
 
 Phase F1 shipped the app skeleton; Phase F2 wired the shared asset pipeline;
 Phase F3 shipped the design system itself (the token set, the base layer, the
-`.mf-` components) and the styleguide that renders all of it.
+`.mf-` components) and the styleguide that renders all of it; Phase F4 shipped
+the app shell (`theme/base.html` with the skip link, `.mf-nav`, the messages
+region, `main`, and the footer), the reusable component includes, and the JS
+islands, and moved every existing screen onto the shell by shrinking
+`learning_logs/base.html` to an `{% extends %}`.
 
-| Present now (F1–F3) | Added by later phases |
+| Present now (F1–F4) | Added by later phases |
 | --- | --- |
 | `apps.py` (`ThemeConfig`), `__init__.py` | — |
-| `templates/theme/base.html` — the asset-wired layout | the app shell: nav, footer, messages (F4) |
-| `templates/theme/components/icon.html` | the rest of the component includes (F4) |
-| `templates/theme/styleguide.html` + `styleguide_section.html` — the living fixture | keeping it current as components land (F4+) |
+| `templates/theme/base.html` — the app shell (skip link, `.mf-nav`, messages, `main`, footer, island bootstrap) | — |
+| `templates/theme/components/*` — `icon` plus the F4 set: `nav`, `footer`, `messages`, `status_badge`, `card`, `empty_state`, `page_header`, `confirm` | more components as screens need them |
+| `templates/theme/styleguide.html` + `styleguide_section.html` — the living fixture | keeping it current as CSS components land |
 | `static/theme/css/tokens.css` — the full token set, light + dark | — |
 | `static/theme/css/base.css` — element defaults, focus ring, reduced-motion | — |
 | `static/theme/css/components.css` — the `.mf-` components | more components as screens need them |
 | `static/theme/css/{bootstrap,fonts,utilities}.css` | — |
 | `static/theme/fonts/inter/*` — self-hosted Inter woff2 | — |
 | `static/theme/icons/lucide-sprite.svg` — the first 16 icons | icons beyond that slice (later) |
+| `static/theme/js/*` — the JS islands: `main`, `nav`, `toast`, `confirm`, `editor` | new islands as screens need them |
 | `static/theme/vendor/bootstrap/*` — Bootstrap 5.3.8 served locally | — |
 | `tests/` — app, asset, component, contrast, and browser (axe) gates | an eval lane, only if one is ever justified (F10) |
 
 `base.html` preloads the self-hosted Inter, loads Bootstrap from our own origin
 (not the CDN) through the layer wrapper `bootstrap.css`, and then links the five
-design-system stylesheets in cascade order. No existing page extends it yet;
-that migration is F4.
+design-system stylesheets in cascade order. It is the one layout every page
+extends: F4 moved the existing screens onto it by shrinking
+`learning_logs/base.html` to an `{% extends %}` shim, so every page renders
+through the new shell while each screen's own chrome migrates one phase at a
+time (F5–F8).
 
 ## The design system (F3)
 
@@ -164,11 +172,13 @@ Rules:
 
 The only JavaScript is small self-contained islands that enhance one region of
 one page. There is no client framework and no build step (frontend.md §4.1). The
-reference implementation is the existing Markdown preview island,
-[`_markdown_editor.html`](../learning_logs/templates/learning_logs/_markdown_editor.html),
-which becomes `theme/static/theme/js/editor.js` in F4.
+reference implementation is the Markdown preview island, which F4 moved out of
+[`_markdown_editor.html`](../learning_logs/templates/learning_logs/_markdown_editor.html)
+into [`editor.js`](static/theme/js/editor.js); the template now emits only the
+markup the island binds to.
 
-Every island is an ES module that exports `init(root)` and is called once from
+Every island is an ES module that exports `init(root)`, is imported and called
+once by [`main.js`](static/theme/js/main.js), and `main.js` is loaded once from
 `base.html` after `DOMContentLoaded`:
 
 ```js
@@ -254,8 +264,9 @@ shares.
 ## Template inheritance
 
 Screens extend `theme/base.html`. The migration is staged and zero-risk
-(frontend.md §5.14): in F4, `learning_logs/base.html` shrinks to an
-`{% extends "theme/base.html" %}` that fills the inherited blocks, so every
+(frontend.md §5.14): F4 shrank `learning_logs/base.html` to an
+`{% extends "theme/base.html" %}` that fills the inherited blocks (its
+`head` block still links that app's `maarifa.css` and `pygments.css`), so every
 existing page keeps rendering through a name it already uses while the new shell
 is layered underneath. Pages migrate to extending `theme/base.html` directly one
 at a time, after that.
@@ -264,8 +275,10 @@ at a time, after that.
 
 - `apps.py` — `ThemeConfig`, the app configuration; no `ready()` hook, because
   the app holds no models and connects no signals.
-- `templates/theme/base.html` — the base layout seed; the page contract
-  (`title`, `head`, `body` blocks) that F4 builds out.
+- `templates/theme/base.html` — the app shell: the skip link, the `.mf-nav`
+  masthead, the messages region, `main`, the footer, and the island bootstrap.
+  It is the page contract (`title`, `head`, `body`, `page_header`, `content`,
+  `scripts` blocks) every screen composes.
 - `static/theme/` — the served asset root; the app-directories finder only
   registers the app once this directory exists.
 - `tests/` — the app's gate tests.
@@ -274,11 +287,14 @@ at a time, after that.
 
 Gate tests live in `theme/tests/` and run on every commit. `test_app.py` proves
 the app is wired; `test_assets.py` (F2) pins the asset pipeline, the vendored
-lock, and the byte budgets; `test_components.py` covers the `icon.html` include
-and asserts every F3 component is defined in `components.css` and rendered in the
-styleguide, and that the styleguide binds only tokens `tokens.css` declares;
-`test_contrast.py` runs `bin/check_theme_contrast.py`, so a contrast regression
-fails the build. The `browser` lane (`test_browser.py`) renders the fixture page
-and the styleguide in Chromium and runs axe over both; it skips, not fails, where
-Chromium is absent. The design system has no eval lane of its own; its quality
-gate is the contrast and accessibility suite.
+lock, and the byte budgets; `test_components.py` covers the `icon.html` include,
+asserts every F3 component is defined in `components.css` and rendered in the
+styleguide, checks that the styleguide binds only tokens `tokens.css` declares,
+and pins the F4 includes (`status_badge`, `card`, `empty_state`, `page_header`,
+`confirm`, `messages`, `footer`, `nav`, `base` shell order); `test_contrast.py`
+runs `bin/check_theme_contrast.py`, so a contrast regression fails the build. The
+`browser` lane (`test_browser.py`) renders the fixture page, the styleguide, and
+the F4 app shell in Chromium and runs axe over all three, plus the skip-link tab
+order, toast dismissal, and confirm-dialog focus behavior; it skips, not fails,
+where Chromium is absent. The design system has no eval lane of its own; its
+quality gate is the contrast and accessibility suite.

@@ -41,13 +41,27 @@
   {% block head %}{% endblock head %}
 </head>
 <body>
-  {% block body %}{% endblock body %}
+  {% block body %}
+    <a class="mf-skip-link" href="#main-content">Skip to main content</a>
+
+    {% include "theme/components/nav.html" with user=user request=request csrf_token=csrf_token only %}
+
+    {% include "theme/components/messages.html" with messages=messages only %}
+
+    <main id="main-content" class="container" tabindex="-1">
+      {% block page_header %}{% endblock page_header %}
+      {% block content %}{% endblock content %}
+    </main>
+
+    {% include "theme/components/footer.html" only %}
+  {% endblock body %}
 
   {% comment %}
   Bootstrap's JS bundle from our own origin, at the end of the body so it can
   never block first paint.
   {% endcomment %}
   {% bootstrap_javascript %}
+  <script type="module" src="{% static 'theme/js/main.js' %}"></script>
   {% block scripts %}{% endblock scripts %}
 </body>
 </html>

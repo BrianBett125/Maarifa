@@ -1,0 +1,28 @@
+{% comment %}
+Page header with title, optional subtitle, and optional primary action (Phase F4).
+
+Parameters (pass with `only`):
+  title         required H1 text
+  subtitle      optional muted subtitle
+  action_url    optional action button href
+  action_label  optional action button text
+  action_icon   optional Lucide icon name for the action button
+{% endcomment %}
+<div class="mf-page-header">
+  <div>
+    <h1 class="mf-page-header__title">{{ title }}</h1>
+    {% if subtitle %}
+      <p class="mf-page-header__subtitle">{{ subtitle }}</p>
+    {% endif %}
+  </div>
+  {% if action_url and action_label %}
+    <div class="mf-page-header__actions">
+      <a class="mf-btn mf-btn--primary" href="{{ action_url }}">
+        {% if action_icon %}
+          {% include "theme/components/icon.html" with name=action_icon only %}
+        {% endif %}
+        <span>{{ action_label }}</span>
+      </a>
+    </div>
+  {% endif %}
+</div>

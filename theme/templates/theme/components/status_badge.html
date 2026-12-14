@@ -1,0 +1,11 @@
+{% comment %}
+Lifecycle status badge (frontend.md §5.10, Phase F4).
+Always carries the state name as visible text so status is never colour-only.
+
+Parameters (pass with `only`):
+  state  workflow state key: draft | inprogress | reviewing | mastered (defaults to draft)
+  label  human-readable state label (defaults to state or "Draft")
+{% endcomment %}
+{% with resolved_state=state|default:"draft"|lower|cut:" " %}
+<span class="mf-badge mf-badge--{{ resolved_state }}">{{ label|default:state|default:"Draft" }}</span>
+{% endwith %}

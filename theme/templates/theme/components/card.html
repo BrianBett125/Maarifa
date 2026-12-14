@@ -1,0 +1,20 @@
+{% comment %}
+Surface card container (frontend.md §5.9, Phase F4).
+
+Parameters (pass with `only`):
+  title        optional card heading
+  meta         optional secondary metadata (e.g. timestamp)
+  body         optional card body text
+  extra_class  optional extra CSS classes
+{% endcomment %}
+<article class="mf-card{% if extra_class %} {{ extra_class }}{% endif %}">
+  {% if title or meta %}
+    <div class="mf-card__header">
+      {% if title %}<h2 class="mf-card__title">{{ title }}</h2>{% endif %}
+      {% if meta %}<span class="mf-card__meta">{{ meta }}</span>{% endif %}
+    </div>
+  {% endif %}
+  {% if body %}
+    <div>{{ body }}</div>
+  {% endif %}
+</article>

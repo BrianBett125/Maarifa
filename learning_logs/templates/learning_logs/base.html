@@ -1,85 +1,18 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Maarifa{% endblock title %}</title>
+{% extends "theme/base.html" %}
+{% load static %}
 
-  {% load static %}
-  {% load django_bootstrap5 %}
-  {% bootstrap_css %}
-  {% bootstrap_javascript %}
+{% comment %}
+Incremental migration shim (frontend.md §5.14, Phase F4).
+All existing learning_logs and accounts screens continue to extend this
+template while inheriting the new `theme/base.html` shell. Screen-specific
+styles stay here until F6/F8 migrate each page.
+{% endcomment %}
+
+{% block head %}
   <link rel="icon" type="image/svg+xml" href="{% static 'learning_logs/maarifa-mark.svg' %}">
   <link rel="stylesheet" href="{% static 'learning_logs/maarifa.css' %}">
   <!-- Pygments stylesheet (Phase 15): colors the ``.highlight`` spans the
        Markdown renderer emits for fenced code blocks, on the topic page and in
        the editor preview. Generated from Pygments' ``default`` style. -->
   <link rel="stylesheet" href="{% static 'learning_logs/pygments.css' %}">
-
-</head>
-<body>
-  <nav class="navbar navbar-expand-md navbar-light bg-light mb-4 border">
-    <div class="container-fluid">
-      <a class="navbar-brand d-inline-flex align-items-center gap-2"
-          href="{% url 'learning_logs:index' %}">
-        <img class="maarifa-nav-mark"
-            src="{% static 'learning_logs/maarifa-mark.svg' %}" alt="">
-        <span>Maarifa</span>
-      </a>
-
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-        data-bs-target="#navbarCollapse" aria-controls="navbarCollapse"
-        aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="navbarCollapse">
-        <ul class="navbar-nav me-auto mb-2 mb-md-0">
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'learning_logs:topics' %}">
-              Topics</a></li>
-        </ul> <!-- End of links on left side of navbar -->
-
-        <!-- Account-related links -->
-        <ul class="navbar-nav ms-auto mb-2 mb-md-0">
-
-          {% if user.is_authenticated %}
-            <li class="nav-item">
-              <span class="navbar-text me-2">Hello, {{ user.username }}.
-                </span></li>
-          {% else %}
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'accounts:register' %}">
-                  Register</a></li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'accounts:login' %}">
-                  Log in</a></li>
-          {% endif %}
-
-        </ul> <!-- End of account-related links -->
-
-        {% if user.is_authenticated %}
-          <form action="{% url 'accounts:logout' %}" method='post'>
-            {% csrf_token %}
-            <button name='submit' class='btn btn-outline-secondary btn-sm'>
-              Log out</button>
-          </form>
-        {% endif %}
-
-      </div> <!-- Closes collapsible parts of navbar -->
-
-    </div> <!-- Closes navbar's container -->
-  </nav> <!-- End of navbar -->
-
-  <main class="container">
-    <div class="pb-2 mb-2 border-bottom">
-      {% block page_header %}{% endblock page_header %}
-    </div>
-
-    <div>
-      {% block content %}{% endblock content %}
-    </div>
-  </main>
-
-</body>
-</html>
+{% endblock head %}
