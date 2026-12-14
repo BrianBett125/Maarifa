@@ -48,6 +48,21 @@ def test_ci_workflow_blocks_on_lint_migration_drift_and_tests():
     assert 'continue-on-error: true' not in test_job
 
 
+def test_ci_workflow_lints_templates():
+    test_job = _workflow().split('\n  deploy:', maxsplit=1)[0]
+
+    assert 'djlint theme/templates --lint' in test_job
+
+
+def test_ci_workflow_enforces_the_coverage_floor():
+    """The coverage step is the mechanism behind the README badge: the signal
+    lane the badge script measures, gated so it cannot drift down unnoticed."""
+    test_job = _workflow().split('\n  deploy:', maxsplit=1)[0]
+
+    assert '--cov' in test_job
+    assert '--cov-fail-under=95' in test_job
+
+
 def test_deploy_template_waits_for_a_successful_main_push():
     workflow = _workflow()
     deploy_job = workflow.split('\n  deploy:', maxsplit=1)[1]

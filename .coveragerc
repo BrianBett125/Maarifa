@@ -1,0 +1,24 @@
+# Coverage scope for the badge and the CI floor (bin/update_coverage_badge.py
+# reads the numbers this produces). Only product code counts: the test modules,
+# the migrations, and the package markers are left out, so the percentage moves
+# when the app changes, not when the suite changes.
+[run]
+source =
+    core
+    learning_logs
+    accounts
+    ll_project
+    theme
+omit =
+    */tests/*
+    */migrations/*
+    */__init__.py
+
+[report]
+# `raise NotImplementedError` / `...` bodies are placeholders, not untested
+# branches; counting them as misses would punish correct stubs.
+exclude_also =
+    if TYPE_CHECKING:
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    \.\.\.

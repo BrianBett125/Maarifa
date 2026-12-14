@@ -10,164 +10,245 @@
     <img src="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml/badge.svg"
          alt="CI status">
   </a>
+  <a href=".github/badges/coverage.json">
+    <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/BrianBett125/Maarifa/main/.github/badges/coverage.json"
+         alt="Test coverage">
+  </a>
+  <img src="https://img.shields.io/badge/version-1.1-blue" alt="Version 1.1">
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14">
   <img src="https://img.shields.io/badge/django-5.2%20LTS-092E20" alt="Django 5.2 LTS">
-  <img src="https://img.shields.io/badge/tests-880%20passing-brightgreen" alt="880 tests passing">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+  <img src="https://img.shields.io/github/last-commit/BrianBett125/Maarifa" alt="Last commit">
+  <img src="https://img.shields.io/github/commit-activity/m/BrianBett125/Maarifa" alt="Commit activity">
 </p>
 
 <p align="center">
-  <a href="#-getting-started">Getting started</a> &middot;
-  <a href="#-deployment-vercel">Deploy</a> &middot;
-  <a href="#-project-status">Status</a> &middot;
-  <a href="#-architecture">Architecture</a> &middot;
-  <a href="new_plan.md">Roadmap plan</a> &middot;
-  <a href="reference-inventory.md">Design record</a>
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#usage">Usage</a> &middot;
+  <a href="#configuration">Configuration</a> &middot;
+  <a href="#architecture">Architecture</a> &middot;
+  <a href="#testing">Testing</a> &middot;
+  <a href="#deployment-on-vercel">Deploy</a> &middot;
+  <a href="#contributing">Contributing</a>
 </p>
 
 ---
 
-## 💡 Why Maarifa
+## Table of Contents
+
+- [Why Maarifa](#why-maarifa)
+- [Features](#features)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Project Status](#project-status)
+- [Project Structure](#project-structure)
+- [Testing](#testing)
+- [Deployment on Scalingo](#deployment-on-scalingo)
+- [Deployment on Vercel](#deployment-on-vercel)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+
+---
+
+## Why Maarifa
 
 Maarifa (Swahili for *knowledge*) is a Django learning platform for organizing
 topics and recording what you learn under each one, with the goal of measuring
 understanding, finding gaps, and building real expertise.
 
-The project is being built as a **configuration-first** platform: system
-settings, feature flags, roles, and entity workflows are stored as database
-rows, not hardcoded. An operator changes behavior in the admin, not in a
-release. That foundation (the `Setting` store and its typed, scoped accessor)
-is live. Everything after it is config, not a rewrite.
+The project is built as a **configuration-first** platform: system settings,
+feature flags, roles, and entity workflows are stored as database rows, not
+hardcoded. An operator changes behavior in the admin, not in a release. That
+foundation (the `Setting` store and its typed, scoped accessor) is live, and
+everything after it is config rather than a rewrite.
 
 Data is private by construction: every topic belongs to one user, and ownership
 is enforced server-side on every view, so one user can never read or modify
-another's data.
+another user's data.
 
 ---
 
-## 📸 Interface
+## Features
 
-These captures are the visual baseline committed under
-[`reference/screenshots/`](reference/screenshots/). The interface is verified
-against them on every phase that touches the UI.
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="reference/screenshots/topics.png" alt="Topic list">
-      <br><sub>Your topics</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="reference/screenshots/topic_detail.png" alt="Topic detail with entries">
-      <br><sub>Entries under a topic</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="reference/screenshots/new_entry.png" alt="Creating a new entry">
-      <br><sub>Logging a new entry</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="reference/screenshots/edit_entry.png" alt="Editing an entry">
-      <br><sub>Editing an entry</sub>
-    </td>
-  </tr>
-</table>
-
----
-
-## 🧠 Core Features
-
-* 🔐 User authentication (register, login, logout)
-* 📂 Topic management: create, view, rename, and delete
-* 📝 Entry management per topic: create, view, edit, and delete
-* ✍️ Markdown entry editor with a live, server-rendered preview (identical to the
-  stored render) and Pygments-highlighted code blocks, gated behind a feature flag
-* ⚙️ Database-driven configuration: typed settings resolved with precedence
-  `user > space > global`, cached in Redis, editable in the admin with no deploy
-* 🔀 Database-driven workflows: each entity's lifecycle (states and transitions)
-  stored as rows a customer redefines in the admin, with guards naming roles and
-  permissions rather than code
-* 🎨 Bootstrap 5 interface shared across every page
-* 🩺 Health probes for the runtime dependencies (Postgres, Redis, cache)
-* ⚡ Background processing on Celery (worker + beat), ready for scheduled work
+- **Accounts.** Register, log in, log out, with password change and reset from
+  Django's auth views. Already-signed-in users are redirected away from the
+  login and register forms.
+- **Topics and entries.** Create, view, rename, and delete topics; create, view,
+  edit, and delete the entries under each one. Every query is owner-scoped.
+- **Markdown editor with a live preview.** An entry body is authored as
+  Markdown and stored with its sanitized render (`body_html`). The preview is
+  server-rendered by the same pipeline that produces the stored HTML, so what you
+  see is what is saved. Fenced code blocks are highlighted server-side with
+  Pygments.
+- **Attachments.** Upload a file to an entry, download it, and delete it, with
+  owner-scoped storage and a content-type allowlist.
+- **Configuration engine.** Typed settings resolved with precedence
+  `user > space > global`, cached in Redis, and editable in the admin with no
+  deploy (`core.config`).
+- **Feature flags.** `feature_enabled()` gates a feature without shipping code
+  (the Markdown editor is the first flag).
+- **Database-driven workflows.** Each entity's lifecycle (states and
+  transitions) is stored as rows a customer redefines in the admin, with guards
+  naming roles and permissions rather than code.
+- **Audit trail.** An append-only `AuditRecord` sink, wired to login and logout
+  signals and to the workflow engine.
+- **Design system.** A shared look built on design tokens (`--mf-*`), cascade
+  layers, and `mf-` components, with light and dark themes, a skip link, and
+  WCAG 2.2 AA contrast checked in CI.
+- **Health probes.** Liveness checks for the runtime dependencies (Postgres,
+  Redis, cache).
+- **Background processing.** Celery worker and beat, with the beat schedule
+  loaded from database rows, ready for scheduled work.
 
 ---
 
-## 🏗️ Tech Stack
+## Quick Start
 
-| Layer           | Technology                                                            |
-| --------------- | --------------------------------------------------------------------- |
-| Language        | Python 3.14                                                           |
-| Backend         | Django 5.2 (LTS)                                                      |
-| Frontend        | Bootstrap 5 via `django-bootstrap5`                                   |
-| Database        | PostgreSQL 17 with `pgvector` (Docker locally, Neon on Vercel, Scalingo addon otherwise) |
-| Cache / queue   | Redis 7 (Docker locally, Upstash on Vercel, Scalingo addon otherwise) |
-| Background work | Celery worker + Celery beat                                           |
-| Uploads         | Local filesystem, or any S3-compatible bucket (`django-storages`)     |
-| Testing         | `pytest` + `pytest-django` on PostgreSQL                              |
-| Linting         | `ruff`                                                                |
-| CI              | GitHub Actions (lint, migration check, tests)                         |
-| Deployment      | Vercel (serverless) or Scalingo (gunicorn, WhiteNoise, `dj-database-url`) |
+### Prerequisites
 
-Exact versions are pinned in [requirements.txt](requirements.txt).
+- **Python 3.14** (pinned in [.python-version](.python-version)).
+- **Docker** with Compose, to run PostgreSQL and Redis locally (or any reachable
+  PostgreSQL 17 with `pgvector` and Redis 7).
+- **Git**.
+
+There is no SQLite path. The app needs PostgreSQL and Redis in every
+environment, including local development.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/BrianBett125/Maarifa.git
+cd Maarifa
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+For running the app:
+
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+To also run the test suite, the template linter, and the browser lane, install
+the dev requirements instead. They include everything in `requirements.txt`:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+### 4. Start PostgreSQL and Redis
+
+```bash
+docker compose up -d
+```
+
+PostgreSQL is published on host port **5433** (so a system PostgreSQL on 5432
+does not collide) and Redis on **6379**. Confirm both are up:
+
+```bash
+docker compose ps
+```
+
+Both services define health checks, so `ps` reports `healthy` when they are
+ready to accept connections.
+
+### 5. Create your `.env` file
+
+The settings module reads `DJANGO_SECRET_KEY` from the environment and refuses
+to start without it. Copy the template and generate the two keys:
+
+```bash
+cp .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Paste the first value into `.env` as `DJANGO_SECRET_KEY` and the second as
+`SETTINGS_ENCRYPTION_KEY`, replacing the template's `replace-me-...`
+placeholders. The Fernet key encrypts tenant-level operational secrets stored as
+`is_secret` settings; it may be left blank until such a row exists, and the first
+read or write of one then fails loudly instead of falling back to plaintext. The
+template already points `DATABASE_URL` and `REDIS_URL` at the Docker services
+above. The real `.env` is git-ignored and must never be committed.
+
+### 6. Apply migrations
+
+```bash
+python manage.py migrate
+```
+
+### 7. Create a superuser
+
+Configuration is edited in the admin, so this is worth doing:
+
+```bash
+python manage.py createsuperuser
+```
+
+### 8. Run the development server
+
+```bash
+python manage.py runserver
+```
+
+Then open:
+
+- App: <http://127.0.0.1:8000/>
+- Admin: <http://127.0.0.1:8000/admin/>
+
+Sanity check the configuration at any point with:
+
+```bash
+python manage.py check
+```
 
 ---
 
-## 📊 Project Status
+## Usage
 
-Maarifa is built phase by phase from [new_plan.md](new_plan.md). This table is
-the living record of where the build stands; it is updated with every phase
-that lands.
+### Create and grow a topic
 
-**Current release:** V1.1 — Knowledge core (Phases 1–24)
-**Completed:** Phase 16 (Attachments) &nbsp;·&nbsp; **Next:** Phase 17 (Attachment post-processing) &nbsp;·&nbsp; **Tests:** 880 passing
+1. Log in, then open **Topics** and choose **New topic**.
+2. Open the topic and add an entry. Write the body in Markdown; the preview pane
+   renders it with the same pipeline that stores it.
+3. Upload an attachment to an entry, and download it again from the entry page.
 
-| Phase | Deliverable | Status |
-| ----- | ----------- | ------ |
-| 1 | PostgreSQL foundation and env split | ✅ Done |
-| 2 | Redis wiring and cache health | ✅ Done |
-| 3 | Celery app, worker, and beat | ✅ Done |
-| 4 | Object storage and media settings | ✅ Done |
-| 5 | CI/CD pipeline | ✅ Done |
-| 6 | `core` app scaffold | ✅ Done |
-| 7a | `Setting` model, migration, admin, seeds | ✅ Done |
-| 7b | Typed, scoped, cached accessor + secret encryption | ✅ Done |
-| 8 | `FeatureFlag` and `feature_enabled()` | ✅ Done |
-| 9a | Workflow models, admin, and seeds | ✅ Done |
-| 9b | Workflow engine (`workflow_for`), guards, entity FKs | ✅ Done |
-| 10 | RBAC models and `has()` | ✅ Done |
-| 11 | `NotificationTemplate` and `ScheduleConfig` | ✅ Done |
-| 12 | `AuditRecord`, append-only + wiring | ✅ Done |
-| 13 | Markdown render + sanitize pipeline (`render_markdown()`) | ✅ Done |
-| 14 | Entry schema migration (`text` → `body_markdown`, derived `body_html`) | ✅ Done |
-| 15 | Markdown entry editor UI + preview | ✅ Done |
-| 16 | Attachments (upload, validation, owner-scoped storage) | ✅ Done |
-| 17–24 | Thumbnails/scan, versions, search, links, collections, RBAC sweep | ⬜ Planned |
+### Change behavior without a deploy
 
-The full, dated audit of every phase (what changed, what was tested, what was
-deferred) lives in [reference-inventory.md](reference-inventory.md).
+Configuration and workflows live in the database. In the admin
+(`/admin/`) an operator can:
 
----
+- Add or edit a `Setting` row. Values are typed and validated; a `user` or
+  `space` scoped row overrides the global one.
+- Toggle a `FeatureFlag` to turn a gated feature on or off.
+- Redefine a workflow's states and transitions, naming roles and permissions in
+  guards rather than editing code.
 
-## 🧩 Architecture
+### Read configuration from code
 
-Maarifa follows a **services-first** layout: one concern per directory, typed
-contracts at the boundaries, and an independent test suite per unit. Configuration
-is the spine: every one of these apps reads the same configuration engine
-instead of local literals.
-
-* [`core/`](core/README.md) — the database-driven configuration engine
-  (`Setting`, typed/scoped/cached accessor, secret encryption; feature flags and
-  the workflow models and admin are live; RBAC lands here later).
-* [`learning_logs/`](learning_logs) — topics and entries, owner-scoped. An entry
-  body is authored as Markdown and stored with its sanitized render (`body_html`).
-* [`accounts/`](accounts) — registration and authentication.
-* [`ll_project/`](ll_project) — project settings, root URLconf, Celery app,
-  and health probes.
-
-The runtime read path is one function, so every caller sees the same
-precedence, caching, and validation:
+Every caller reads the same accessor, so precedence, caching, and validation are
+identical everywhere:
 
 ```python
 from core.config import settings
@@ -176,326 +257,430 @@ page_size = settings.get('search.page_size', default=20)
 theme = settings.get('ui.theme', scope=request.user)   # user > space > global
 ```
 
-Decision records live with the code: the phased plan is
-[new_plan.md](new_plan.md), the phase-by-phase audit is
-[reference-inventory.md](reference-inventory.md), and the engine's own guide is
-[core/README.md](core/README.md).
+Gate a feature:
+
+```python
+from core.flags import feature_enabled
+
+if feature_enabled('editor.markdown', user=request.user):
+    ...
+```
+
+### Use the design system
+
+Screens extend the one shell layout and compose `{% include %}` components. A
+component is parameterised with `only`, so it can read exactly the values it was
+handed and nothing from the page context:
+
+```django
+{% include "theme/components/status_badge.html" with state=state label=state only %}
+```
+
+Authoring conventions (where a token, a component, or a JS island belongs) are in
+[theme/README.md](theme/README.md).
 
 ---
 
-## 📁 Project Structure
+## Configuration
 
+Settings have two homes: **environment variables** for infrastructure (secrets,
+connection strings, deploy switches) and **`Setting` rows** for application
+behavior an operator changes at runtime. Infrastructure stays in the
+environment; behavior moves to the database.
+
+### Environment variables
+
+Set these in `.env` for local development, or in the host's environment for
+deployment. See [.env.example](.env.example) for the template.
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `DJANGO_SECRET_KEY` | Yes | none | Django secret key. The app raises `ImproperlyConfigured` if it is missing. |
+| `SETTINGS_ENCRYPTION_KEY` | For secret settings | none | Fernet key that encrypts `is_secret` setting rows. Infrastructure, so it is an env var, never a setting. Required only once a secret row exists; a read or write of one without it fails loudly. |
+| `DJANGO_DEBUG` | No | `True` | Set to `False` in production. Turns on HTTPS redirect, HSTS, and secure cookies. |
+| `DJANGO_ALLOWED_HOSTS` | When `DEBUG=False` | empty | Comma-separated hostnames the app will serve. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | For a custom domain | empty | Comma-separated https origins (scheme included) allowed to send POST requests. The Vercel and Scalingo hostnames are added automatically; set this only for a custom domain. |
+| `DATABASE_URL` | No | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Neon on Vercel and the Scalingo addon inject it automatically. |
+| `REDIS_URL` | No | the Docker service (`redis://127.0.0.1:6379/0`) | Redis connection string for the cache, read in every environment. Upstash on Vercel and the Scalingo addon inject it automatically. |
+| `CELERY_BROKER_URL` | No | `REDIS_URL` | Optional dedicated Redis URL for Celery workers and beat. |
+| `S3_BUCKET_NAME` | No | none | Enables S3-compatible upload storage; requires the access key and secret below. |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | none | Credentials for the media bucket. |
+| `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
+| `S3_REGION_NAME` / `S3_CUSTOM_DOMAIN` | No | provider default | Optional bucket region and public media domain. |
+| `VERCEL` | Vercel only | none | Set to `1` by the Vercel runtime. Its presence turns off debug, allows and trusts the deployment hostnames, and requires TLS (`sslmode=require`) to the Neon database. |
+| `STACK` | Scalingo only | none | Set by Scalingo's buildpack. Its presence activates the Scalingo static-file configuration and requires TLS (`sslmode=require`) to the database. |
+
+Partial S3 configuration stops startup instead of silently falling back to local
+storage.
+
+### Runtime settings
+
+Database-backed settings are typed, scoped, and cached. The precedence is
+`user > space > global`, and the accessor is `core.config.settings`. Secret rows
+(`is_secret`) are encrypted with `SETTINGS_ENCRYPTION_KEY`. The engine, its value
+rules, and its cache keys are documented in [core/README.md](core/README.md).
+
+### Test and tooling configuration
+
+| File | Purpose |
+| --- | --- |
+| [pytest.ini](pytest.ini) | `DJANGO_SETTINGS_MODULE`, the `eval` and `browser` markers, and `--create-db --strict-markers`. |
+| [.coveragerc](.coveragerc) | Coverage scope (product code only) for the CI floor and the README badge. |
+| [.djlintrc](.djlintrc) | Template-lint profile for `djlint`. |
+| [docker-compose.yml](docker-compose.yml) | Local PostgreSQL 17 (pgvector) and Redis 7. |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | The CI pipeline (lint, migrations, tests, coverage, browser lane). |
+
+---
+
+## Architecture
+
+Maarifa follows a **services-first** layout: one concern per directory, typed
+contracts at the boundaries, and an independent test suite per unit.
+Configuration is the spine: every app reads the same configuration engine
+instead of local literals.
+
+```mermaid
+flowchart TD
+    Browser["Browser"]
+    subgraph App["Django (server-rendered, no SPA)"]
+        URLs["URLconf<br/>ll_project/urls.py"]
+        Views["Views<br/>learning_logs · accounts · core"]
+        Config["Configuration engine<br/>core.config"]
+        Templates["Templates<br/>theme shell + components"]
+    end
+    PG[("PostgreSQL 17<br/>+ pgvector")]
+    Redis[("Redis 7<br/>cache + Celery broker")]
+    Worker["Celery worker + beat"]
+    Storage[("Media<br/>local or S3-compatible")]
+
+    Browser --> URLs --> Views
+    Views --> Config
+    Views --> Templates
+    Templates --> Browser
+    Views --> PG
+    Views --> Storage
+    Config --> Redis
+    Config --> PG
+    Worker --> Redis
+    Worker --> PG
 ```
+
+The apps:
+
+- [`core/`](core/README.md) is the configuration engine: the `Setting` store and
+  its typed, scoped, cached accessor, feature flags, the workflow models and
+  engine (guards, entity foreign keys), RBAC, notification templates, schedules,
+  the audit sink, and the Markdown-to-sanitized-HTML pipeline.
+- [`learning_logs/`](learning_logs) holds topics, entries, and attachments,
+  owner-scoped. An entry body is authored as Markdown and stored with its
+  sanitized render (`body_html`).
+- [`accounts/`](accounts) is registration and authentication.
+- [`theme/`](theme/README.md) is the design system: shared tokens, stylesheets,
+  JS islands, icons, fonts, the component includes, and the one base layout every
+  page extends. It owns no models, no URLconf, and no business logic.
+- [`ll_project/`](ll_project) is project settings, the root URLconf, the Celery
+  app, and the health probes.
+
+Decision records live next to the code: the phased plan is
+[new_plan.md](new_plan.md), the dated phase-by-phase audit is
+[reference-inventory.md](reference-inventory.md), the frontend design and its
+phases are in [frontend.md](frontend.md), and the design-system conventions are in
+[theme/README.md](theme/README.md).
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Language | Python 3.14 |
+| Backend | Django 5.2 (LTS) |
+| Frontend | Django templates and a custom design system (`theme`): design tokens, CSS cascade layers, and `mf-` components, with Bootstrap 5.3.8 vendored locally as the lowest layer. No SPA, no bundler. |
+| Database | PostgreSQL 17 with `pgvector` (Docker locally, Neon on Vercel, Scalingo addon otherwise) |
+| Cache / queue | Redis 7 (Docker locally, Upstash on Vercel, Scalingo addon otherwise) |
+| Background work | Celery worker and Celery beat |
+| Uploads | Local filesystem, or any S3-compatible bucket (`django-storages`) |
+| Markdown | `Markdown` for parsing, `nh3` for sanitizing, `Pygments` for code highlighting |
+| Testing | `pytest` and `pytest-django` on PostgreSQL, `pytest-cov` for coverage |
+| Linting | `ruff` (Python), `djlint` (templates) |
+| CI | GitHub Actions (lint, template lint, migration check, tests with a coverage floor, browser accessibility lane) |
+| Deployment | Vercel (serverless) or Scalingo (gunicorn, WhiteNoise, `dj-database-url`) |
+
+Exact versions are pinned in [requirements.txt](requirements.txt) and
+[requirements-dev.txt](requirements-dev.txt).
+
+---
+
+## Project Status
+
+Maarifa is built phase by phase from [new_plan.md](new_plan.md). This table is
+the living record of where the build stands and is updated with every phase that
+lands.
+
+**Current release:** V1.1, Knowledge core (Phases 1 through 24)
+
+**Last completed:** Phase 16, Attachments &nbsp;·&nbsp; **Next:** Phase 17,
+Attachment post-processing
+
+| Phase | Deliverable | Status |
+| --- | --- | --- |
+| 1 | PostgreSQL foundation and env split | Done |
+| 2 | Redis wiring and cache health | Done |
+| 3 | Celery app, worker, and beat | Done |
+| 4 | Object storage and media settings | Done |
+| 5 | CI/CD pipeline | Done |
+| 6 | `core` app scaffold | Done |
+| 7a | `Setting` model, migration, admin, seeds | Done |
+| 7b | Typed, scoped, cached accessor and secret encryption | Done |
+| 8 | `FeatureFlag` and `feature_enabled()` | Done |
+| 9a | Workflow models, admin, and seeds | Done |
+| 9b | Workflow engine (`workflow_for`), guards, entity foreign keys | Done |
+| 10 | RBAC models and `has()` | Done |
+| 11 | `NotificationTemplate` and `ScheduleConfig` | Done |
+| 12 | `AuditRecord`, append-only, wired | Done |
+| 13 | Markdown render and sanitize pipeline (`render_markdown()`) | Done |
+| 14 | Entry schema migration (`text` to `body_markdown`, derived `body_html`) | Done |
+| 15 | Markdown entry editor and preview | Done |
+| 16 | Attachments (upload, validation, owner-scoped storage) | Done |
+| 17 to 24 | Thumbnails and scan, versions, search, links, collections, RBAC sweep | Planned |
+
+The frontend has its own phase track (F1 through F12) in
+[frontend.md](frontend.md); F1 through F5 have shipped. The full, dated audit of
+every phase (what changed, what was tested, what was deferred) is in
+[reference-inventory.md](reference-inventory.md).
+
+---
+
+## Project Structure
+
+```text
 Maarifa/ (repository checkout directory)
 ├── manage.py
-├── requirements.txt
-├── pytest.ini                 # pytest configuration
-├── conftest.py                # test bootstrap (documents the test environment)
-├── docker-compose.yml         # local PostgreSQL 17 + pgvector, and Redis
-├── Procfile                   # Scalingo process definitions (web, worker, beat, postdeploy)
-├── vercel.json                # Vercel function config (WSGI entrypoint, maxDuration)
-├── .python-version            # Python version the platforms build with
-├── .env.example               # template for local configuration
-├── new_plan.md                # the phased evolution plan (the roadmap of record)
-├── reference-inventory.md     # dated audit of every phase executed
+├── requirements.txt              # runtime dependencies (pinned)
+├── requirements-dev.txt          # + lint, browser lane, and coverage tooling
+├── pytest.ini                    # pytest configuration and lane markers
+├── .coveragerc                   # coverage scope for the CI floor and badge
+├── .djlintrc                     # template-lint profile
+├── conftest.py                   # test bootstrap (documents the test environment)
+├── docker-compose.yml            # local PostgreSQL 17 + pgvector, and Redis
+├── Procfile                      # Scalingo process definitions (web, worker, beat, postdeploy)
+├── vercel.json                   # Vercel function config (WSGI entrypoint, maxDuration)
+├── .python-version               # Python version the platforms build with
+├── .env.example                  # template for local configuration
+├── new_plan.md                   # the phased evolution plan (the roadmap of record)
+├── frontend.md                   # the frontend design and its phase track
+├── reference-inventory.md        # dated audit of every phase executed
 ├── bin/
-│   └── post_deploy.sh         # runs `migrate` after each deploy
+│   ├── build_theme_assets.py     # fetch and pin the theme's third-party assets
+│   ├── check_theme_budgets.py    # enforce the CSS and JS byte budgets
+│   ├── check_theme_contrast.py   # enforce the WCAG contrast pairs
+│   ├── update_coverage_badge.py  # regenerate the README coverage badge
+│   └── post_deploy.sh            # runs `migrate` after each deploy
 ├── docker/
 │   └── postgres/
-│       └── init.sql           # enables the pgvector extension on first start
-├── .github/workflows/ci.yml   # lint, migration check, and tests on every push
-├── ll_project/                # project settings, URLconf, Celery, health probes
-│   ├── celery.py              # Celery app; beat schedule loaded from ScheduleConfig rows
+│       └── init.sql              # enables the pgvector extension on first start
+├── .github/
+│   ├── workflows/ci.yml          # lint, migrations, tests + coverage, browser lane
+│   ├── PULL_REQUEST_TEMPLATE.md  # the contribution checklist (includes README currency)
+│   └── badges/coverage.json      # the shields.io endpoint document for the coverage badge
+├── ll_project/                   # project settings, URLconf, Celery, health probes
+│   ├── celery.py                 # Celery app; beat schedule loaded from ScheduleConfig rows
 │   ├── settings.py
-│   ├── health.py              # liveness probes for runtime dependencies
+│   ├── health.py                 # liveness probes for runtime dependencies
 │   ├── tasks.py
 │   ├── urls.py
 │   ├── wsgi.py
 │   └── asgi.py
-├── learning_logs/             # topics and entries (entry bodies: Markdown -> sanitized body_html)
-│   ├── migrations/
-│   ├── templates/learning_logs/
-│   ├── tests/
+├── learning_logs/                # topics, entries, and attachments (owner-scoped)
+│   ├── migrations/               # 0001 through 0007
+│   ├── static/learning_logs/     # the logo mark, app stylesheet, Pygments stylesheet
+│   ├── templates/learning_logs/  # the topic and entry screens
+│   ├── tests/                    # gate tests
 │   ├── admin.py
+│   ├── apps.py
 │   ├── forms.py
 │   ├── models.py
 │   ├── urls.py
 │   └── views.py
-├── accounts/                  # registration and authentication
+├── accounts/                     # registration and authentication
 │   ├── migrations/
 │   ├── templates/registration/
 │   ├── tests/
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
 │   ├── urls.py
 │   └── views.py
-├── core/                      # database-driven configuration engine
-│   ├── README.md              # the engine's own guide
+├── core/                         # database-driven configuration engine
+│   ├── README.md                 # the engine's own guide
 │   ├── apps.py
-│   ├── models.py              # config, workflow, RBAC, notification, schedule, audit models
-│   ├── values.py              # value typing, coercion, key and cache-key rules
-│   ├── flags.py               # feature-flag validation, bucketing, evaluation
-│   ├── workflows.py           # workflow entity choices and guard validation
-│   ├── rbac.py                # authorization choices and pure scope logic
-│   ├── notifications.py       # template grammar, validation, and rendering
-│   ├── schedules.py           # crontab fields, validation, expression formatting
-│   ├── rendering.py           # Markdown -> sanitized HTML pipeline (Phase 13)
-│   ├── crypto.py              # Fernet encryption for `is_secret` rows
-│   ├── config.py              # typed, scoped, cached accessor + every read path
-│   ├── audit.py               # append-only audit sink (wired in Phase 12)
-│   ├── middleware.py          # request-id correlation, bound to the audit context
-│   ├── signals.py             # login/logout audit receivers
-│   ├── admin.py               # the Setting, FeatureFlag, workflow, RBAC, and audit admins
+│   ├── models.py                 # config, workflow, RBAC, notification, schedule, audit models
+│   ├── values.py                 # value typing, coercion, key and cache-key rules
+│   ├── flags.py                  # feature-flag validation, bucketing, evaluation
+│   ├── workflows.py              # workflow entity choices and guard validation
+│   ├── rbac.py                   # authorization choices and pure scope logic
+│   ├── notifications.py          # template grammar, validation, and rendering
+│   ├── schedules.py              # crontab fields, validation, expression formatting
+│   ├── rendering.py              # Markdown to sanitized HTML pipeline
+│   ├── crypto.py                 # Fernet encryption for `is_secret` rows
+│   ├── config.py                 # typed, scoped, cached accessor and every read path
+│   ├── media.py                  # upload validation and storage policy
+│   ├── audit.py                  # append-only audit sink
+│   ├── beat.py                   # loads the beat schedule from ScheduleConfig rows
+│   ├── middleware.py             # request-id correlation, bound to the audit context
+│   ├── signals.py                # login and logout audit receivers
+│   ├── admin.py                  # the Setting, FeatureFlag, workflow, RBAC, and audit admins
 │   ├── urls.py
-│   ├── migrations/            # 0001 anchor through 0013 (models and seeds)
-│   └── tests/                 # gate tests
+│   ├── migrations/               # 0001 through 0014 (models and seeds)
+│   └── tests/                    # gate tests
+├── theme/                        # the design system (see theme/README.md)
+│   ├── apps.py
+│   ├── assets.lock.json          # pinned third-party asset provenance
+│   ├── static/theme/
+│   │   ├── css/                  # bootstrap, fonts, tokens, base, components, utilities
+│   │   ├── js/                   # main, nav, toast, confirm, editor
+│   │   ├── icons/lucide-sprite.svg
+│   │   ├── fonts/inter/          # self-hosted Inter woff2
+│   │   └── vendor/bootstrap/     # Bootstrap 5.3.8 served locally
+│   ├── templates/theme/
+│   │   ├── base.html             # the one layout every page extends
+│   │   ├── styleguide.html       # the living design-system fixture
+│   │   ├── components/           # {% include %} components
+│   │   └── ...
+│   ├── templatetags/maarifa.py
+│   └── tests/                    # app, asset, component, contrast, and browser gates
 ├── reference/
-│   └── screenshots/           # visual baseline + capture-manifest.json
-├── evals/                     # eval lane (corpus golden sets); `pytest -m eval`
-│   └── markdown/              # Markdown golden set: corpus/*.md -> golden/*.html
-└── tests/                     # project-level configuration tests
+│   └── screenshots/              # visual baseline + capture-manifest.json
+├── evals/                        # eval lane (corpus golden sets); `pytest -m eval`
+│   ├── markdown/                 # Markdown golden set: corpus/*.md -> golden/*.html
+│   ├── editor/                   # editor preview parity
+│   └── attachments/              # attachment policy
+└── tests/                        # project-level configuration tests
     ├── test_production_settings.py
     ├── test_database_config.py
     ├── test_cache_config.py
     ├── test_cache_health.py
     ├── test_celery.py
     ├── test_storage_config.py
-    └── test_ci_pipeline.py
+    ├── test_vercel_deploy.py
+    ├── test_coverage_badge.py
+    ├── test_ci_pipeline.py
+    └── test_readme.py
 ```
+
+The tree above is a guide, not an exhaustive listing: `__init__.py` and other
+boilerplate are omitted, and a few blocks end in `...` to keep it readable. Every
+path it does name is real.
 
 Templates live inside the app that owns them, not in a top-level `templates/`
-directory.
+directory. Shared frontend assets live in `theme/`, not in a project-level
+`static/`.
 
 ---
 
-## ⚙️ Getting Started
-
-### 1. Clone the repository
-
-```
-git clone https://github.com/BrianBett125/Maarifa.git
-cd Maarifa
-```
-
-### 2. Create and activate a virtual environment
-
-```
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Windows:
-
-```
-.venv\Scripts\activate
-```
-
-### 3. Install dependencies
-
-```
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 4. Start PostgreSQL and Redis
-
-The app runs on PostgreSQL and Redis in every environment (there is no SQLite
-path, and the cache is Redis). Start both local services, a PostgreSQL 17 image
-with `pgvector` and Redis 7, with Docker:
-
-```
-docker compose up -d
-```
-
-PostgreSQL is published on host port **5433** (chosen so a system PostgreSQL on
-5432 does not collide) and Redis on **6379**. The connection strings default to
-those services; set `DATABASE_URL` or `REDIS_URL` to point elsewhere. Check both
-are up with:
-
-```
-docker compose ps
-```
-
-### 5. Create your `.env` file
-
-The settings module reads `DJANGO_SECRET_KEY` from the environment and refuses
-to start without it. Copy the template and generate fresh keys:
-
-```
-cp .env.example .env
-python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-
-Paste the first value into `.env` as `DJANGO_SECRET_KEY` and the second as
-`SETTINGS_ENCRYPTION_KEY`. The Fernet key encrypts tenant-level operational
-secrets stored as `is_secret` settings; it may be left blank until such a row
-exists, and the first read or write of one then fails loudly instead of falling
-back to plaintext. The template already sets `DATABASE_URL` and `REDIS_URL` to
-the Docker services above. The real `.env` is git-ignored and must never be
-committed.
-
-### 6. Apply migrations
-
-```
-python manage.py migrate
-```
-
-### 7. Create a superuser (optional, for the admin site)
-
-Configuration is edited in the admin, so this is worth doing:
-
-```
-python manage.py createsuperuser
-```
-
-### 8. Run the development server
-
-```
-python manage.py runserver
-```
-
-Then open:
-
-* App: http://127.0.0.1:8000/
-* Admin: http://127.0.0.1:8000/admin/
-
----
-
-## 🔑 Environment Variables
-
-Set these in `.env` for local development, or in the host's environment for
-deployment. See [.env.example](.env.example).
-
-| Variable               | Required        | Default | Purpose                                                                                                   |
-| ---------------------- | --------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `DJANGO_SECRET_KEY`    | Yes             | —       | Django secret key. The app raises `ImproperlyConfigured` if it is missing.                                 |
-| `SETTINGS_ENCRYPTION_KEY` | For secret settings | —   | Fernet key that encrypts `is_secret` setting rows. Infrastructure, so it is an env var, never a setting. Required only once a secret row exists; a read or write of one without it fails loudly. |
-| `DJANGO_DEBUG`         | No              | `True`  | Set to `False` in production. Turns on HTTPS redirect, HSTS and secure cookies.                           |
-| `DJANGO_ALLOWED_HOSTS` | When `DEBUG=False` | empty   | Comma-separated hostnames the app will serve.                                                              |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | For a custom domain | empty | Comma-separated https origins (scheme included) allowed to send POST requests. The Vercel and Scalingo hostnames are added automatically; set this only for a custom domain you point at the app. |
-| `DATABASE_URL`         | No              | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Vercel's Neon and Scalingo's PostgreSQL addon inject it automatically. |
-| `REDIS_URL`            | No              | the Docker service (`redis://127.0.0.1:6379/0`) | Redis connection string for the cache, read in every environment. Vercel's Upstash and Scalingo's Redis addon inject it automatically. |
-| `CELERY_BROKER_URL`    | No              | `REDIS_URL` | Optional dedicated Redis URL for Celery workers and beat. |
-| `S3_BUCKET_NAME` | No | — | Enables S3-compatible upload storage; requires the access key and secret below. |
-| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | — | Credentials for the media bucket. |
-| `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
-| `S3_REGION_NAME` / `S3_CUSTOM_DOMAIN` | No | provider default | Optional bucket region and public media domain. |
-| `VERCEL` | Vercel only | — | Set to `1` by the Vercel runtime. Its presence turns off debug, allows and trusts the deployment hostnames, and requires TLS (`sslmode=require`) to the Neon database. |
-| `STACK`                | Scalingo only   | —       | Set by Scalingo's buildpack. Its presence activates the Scalingo static-file configuration and requires TLS (`sslmode=require`) to the database. |
-
----
-
-## 🗄️ Database, Background Jobs & Storage
-
-The database is PostgreSQL everywhere (Docker locally; Neon on Vercel and the
-Scalingo addon in production); the connection string comes from `DATABASE_URL`.
-Start the local services before running any management command:
-
-```
-docker compose up -d
-```
-
-Migrations are committed to the repository. Apply them with:
-
-```
-python manage.py migrate
-```
-
-Only generate new migrations when you change a model:
-
-```
-python manage.py makemigrations
-python manage.py migrate
-```
-
-Never run `makemigrations` on a server; commit the generated files instead. On
-Scalingo, `bin/post_deploy.sh` runs `migrate` automatically after each deploy.
-On Vercel, `vercel.json`'s `buildCommand` runs `migrate` (and `collectstatic`) on
-every deploy, so the Neon schema stays in step with the code (see
-[Deployment (Vercel)](#-deployment-vercel)).
-
-### Background worker and scheduler
-
-In separate terminals, start the processes that consume queued work and manage
-schedules:
-
-```
-celery -A ll_project worker --loglevel=INFO
-celery -A ll_project beat --loglevel=INFO
-```
-
-Beat's schedule is not hardcoded: on startup (`on_after_configure`) it loads its
-entries from the enabled database-backed `ScheduleConfig` rows, so changing the
-cadence or disabling a job in the admin is picked up on the next beat reload with
-no deploy. The static `CELERY_BEAT_SCHEDULE` in settings stays empty and is only
-the base the loader overrides.
-
-### Upload storage
-
-Without S3 environment variables, uploaded media is stored locally in `media/`
-and served from `/media/`. Set `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, and
-`S3_SECRET_ACCESS_KEY` together to use an S3-compatible bucket; optionally set
-its endpoint, region, and custom domain. Partial S3 configuration stops startup
-instead of silently falling back to local storage.
-
----
-
-## ✅ Running the Tests
+## Testing
 
 The suite runs against PostgreSQL (pytest-django builds and drops a throwaway
-`test_maarifa` database) and exercises the Redis cache, so start the services
-first:
+`test_maarifa` database) and exercises the Redis cache, so start the services and
+make sure the `.env` from Quick Start step 5 exists. Without `DJANGO_SECRET_KEY`
+(and `SETTINGS_ENCRYPTION_KEY` once a secret setting row exists) the run stops at
+settings import.
 
-```
+```bash
 docker compose up -d
 ```
 
-With the virtual environment active:
+With the virtual environment active, run the default lane:
 
-```
+```bash
 pytest
 ```
 
 Or without activating it:
 
-```
+```bash
 .venv/bin/python -m pytest
 ```
 
-Run only one area while you work:
+The suite collects over 1,000 tests across the lanes below. The exact count is
+printed at the top of every CI run, so this line never goes stale.
 
+### Lanes
+
+| Lane | Command | What it runs |
+| --- | --- | --- |
+| Gate (default) | `pytest` | Everything: models, views, ownership isolation, CSRF and XSS handling, accessibility attributes, the config engine, deployment settings, and the project-level CI checks. |
+| Eval | `pytest -m eval` | The quality and corpus lane: the Markdown golden set, editor preview parity, and the attachment policy. |
+| Browser | `pytest -m browser` | Playwright drives Chromium and runs axe over the fixture page, the styleguide, and the app shell, plus the skip-link tab order, toast dismissal, and confirm-dialog focus. Skips when Chromium is absent. |
+
+Run one area while you work:
+
+```bash
+pytest learning_logs      # topics, entries, and attachments
+pytest core/tests          # the configuration engine
+pytest tests               # project-level settings, cache, storage, CI, docs
+pytest theme/tests         # the design system gates
 ```
-pytest learning_logs       # topics and entries: CRUD, ownership, CSRF, accessibility
-pytest core/tests           # the configuration engine
-pytest tests                # project-level settings, cache, storage, CI
+
+The browser lane needs Chromium installed once per machine:
+
+```bash
+python -m playwright install --with-deps chromium
 ```
 
-The suite covers models, views, ownership isolation, CSRF and XSS handling,
-accessibility attributes, the typed/scoped/cached settings accessor and secret
-encryption, the production/deployment configuration, the PostgreSQL database
-configuration, and the Redis cache configuration and health probe. CI runs the
-same lint, migration check, and test steps on every push and pull request (see
-[.github/workflows/ci.yml](.github/workflows/ci.yml)).
+### Coverage
 
-Django's own checks:
+Coverage is scoped to product code by [.coveragerc](.coveragerc); CI fails below
+a 95 percent floor:
 
+```bash
+pytest --cov --cov-report=term-missing
 ```
+
+The README badge is not hand-typed. It is a shields.io endpoint document
+([.github/badges/coverage.json](.github/badges/coverage.json)) regenerated from a
+real run:
+
+```bash
+python bin/update_coverage_badge.py          # run the lane and rewrite the badge
+python bin/update_coverage_badge.py --check  # fail if the badge is stale
+```
+
+Run it whenever the tests change and commit the result with them.
+
+### Frontend gates
+
+The design system has its own deterministic gates, all run by the pytest lane:
+
+```bash
+python bin/check_theme_budgets.py    # authored CSS <= 30 KiB, authored JS <= 20 KiB
+python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
+```
+
+### Django checks
+
+```bash
 python manage.py check
 # Production checks (requires a non-debug configuration):
 DJANGO_DEBUG=False DJANGO_ALLOWED_HOSTS=example.com python manage.py check --deploy
 ```
 
+CI runs the same lint, template lint, migration check, and test steps on every
+push and pull request, plus a browser lane, in
+[.github/workflows/ci.yml](.github/workflows/ci.yml).
+
 ---
 
-## 🚀 Deployment (Scalingo)
+## Deployment on Scalingo
 
 The repository already contains the files Scalingo needs:
 
-* `Procfile` — starts gunicorn and runs the post-deploy hook.
-* `bin/post_deploy.sh` — applies migrations after each deploy.
-* `.python-version` — pins the Python build.
-* `ll_project/settings.py` — reads PostgreSQL and Redis from `DATABASE_URL` and
-  `REDIS_URL` in every environment and switches to WhiteNoise when `STACK`
-  contains `scalingo`.
+- [Procfile](Procfile) starts gunicorn and runs the post-deploy hook.
+- [bin/post_deploy.sh](bin/post_deploy.sh) applies migrations after each deploy.
+- [.python-version](.python-version) pins the Python build.
+- [ll_project/settings.py](ll_project/settings.py) reads PostgreSQL and Redis from
+  `DATABASE_URL` and `REDIS_URL` in every environment and switches to WhiteNoise
+  when `STACK` contains `scalingo`.
 
 Steps:
 
@@ -503,10 +688,9 @@ Steps:
    [Scalingo CLI](https://doc.scalingo.com/tools/cli/start), then
    [add your SSH key](https://doc.scalingo.com/platform/getting-started/first-steps#ssh-key-setup).
 
-2. Create the application and add a PostgreSQL addon and a Redis (caching)
-   addon:
+2. Create the application and add a PostgreSQL addon and a Redis addon:
 
-   ```
+   ```bash
    scalingo create maarifa
    ```
 
@@ -516,7 +700,7 @@ Steps:
 
 3. Set the production environment variables:
 
-   ```
+   ```bash
    scalingo --app maarifa env-set \
      DJANGO_SECRET_KEY=<a freshly generated key> \
      SETTINGS_ENCRYPTION_KEY=<a freshly generated Fernet key> \
@@ -531,21 +715,21 @@ Steps:
 4. Add the Scalingo git remote and deploy. Get the exact remote URL (it depends
    on your app's region) with:
 
-   ```
+   ```bash
    scalingo --app maarifa git-show
    ```
 
    Then:
 
-   ```
+   ```bash
    git remote add scalingo <the URL printed above>
    git push scalingo main
    ```
 
-5. The `postdeploy` hook runs `bin/post_deploy.sh`, which applies migrations.
-   Create an admin account on the deployed app:
+5. The `postdeploy` hook runs [bin/post_deploy.sh](bin/post_deploy.sh), which
+   applies migrations. Create an admin account on the deployed app:
 
-   ```
+   ```bash
    scalingo --app maarifa run python manage.py createsuperuser
    ```
 
@@ -555,60 +739,63 @@ Steps:
 
 ---
 
-## ⚡ Deployment (Vercel)
+## Deployment on Vercel
 
 Vercel runs the whole Django app as one serverless function. No `build_files.sh`
 is needed: Vercel finds `manage.py`, resolves the WSGI entrypoint from
-`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs
-`collectstatic` automatically (because `STATIC_ROOT` is set), and serves the
-collected files from its CDN. `{% static %}` keeps working in production.
+`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs the
+[vercel.json](vercel.json) `buildCommand` (`migrate`, then `collectstatic`), and
+serves the collected files from its CDN. `{% static %}` keeps working in
+production. A custom `buildCommand` replaces Vercel's automatic build, so both
+steps are declared there on purpose.
 
 The repository already contains what Vercel needs:
 
-* `vercel.json` — pins the function (`ll_project/wsgi.py`) and its `maxDuration`.
-* `.python-version` — pins Python 3.14.
-* `ll_project/settings.py` — when `VERCEL` is set, turns off debug, adds the
-  deployment hostnames to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, and
-  requires TLS to the database. Static files are left to the Vercel CDN, so
-  WhiteNoise is not added (unlike the Scalingo branch).
+- [vercel.json](vercel.json) pins the function (`ll_project/wsgi.py`) and its
+  `maxDuration`.
+- [.python-version](.python-version) pins Python 3.14.
+- [ll_project/settings.py](ll_project/settings.py), when `VERCEL` is set, turns
+  off debug, adds the deployment hostnames to `ALLOWED_HOSTS` and
+  `CSRF_TRUSTED_ORIGINS`, and requires TLS to the database. Static files are left
+  to the Vercel CDN, so WhiteNoise is not added (unlike the Scalingo branch).
 
 Prerequisites: a Vercel account, the [Vercel CLI](https://vercel.com/docs/cli)
-(`npm i -g vercel`), and a Neon Postgres database plus an Upstash Redis
-database, both added from the Vercel dashboard's **Storage** tab. Adding those
-integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
+(`npm i -g vercel`), and a Neon Postgres database plus an Upstash Redis database,
+both added from the Vercel dashboard's **Storage** tab. Adding those integrations
+sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
 
 1. Install the CLI and log in:
 
-   ```
+   ```bash
    npm i -g vercel
    vercel login
    ```
 
 2. From the repository root, link the directory to a Vercel project:
 
-   ```
+   ```bash
    vercel link
    ```
 
 3. In the Vercel dashboard, create a Neon Postgres database and an Upstash Redis
-   database and connect both to the project (**Storage → Create Database →
-   Connect Project**). Neon enables `pgvector` with
-   `CREATE EXTENSION IF NOT EXISTS vector;` — run that once against the Neon
+   database and connect both to the project (**Storage**, **Create Database**,
+   **Connect Project**). Neon enables `pgvector` with
+   `CREATE EXTENSION IF NOT EXISTS vector;`; run that once against the Neon
    database (see the note on `migrate` below for how to reach it).
 
-4. Set the production environment variables (Project → **Settings →
-   Environment Variables**), or with the CLI:
+4. Set the production environment variables (Project, **Settings**,
+   **Environment Variables**), or with the CLI:
 
-   ```
+   ```bash
    vercel env add DJANGO_SECRET_KEY production
    vercel env add SETTINGS_ENCRYPTION_KEY production
    vercel env add DJANGO_DEBUG production            # value: False
    ```
 
-   `DATABASE_URL` and `REDIS_URL` come from the Neon and Upstash integrations,
-   so do not set them by hand. Generate the two keys with:
+   `DATABASE_URL` and `REDIS_URL` come from the Neon and Upstash integrations, so
+   do not set them by hand. Generate the two keys with:
 
-   ```
+   ```bash
    python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
    python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
    ```
@@ -619,15 +806,16 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    attach a custom domain.
 
 5. Migrations run automatically during the Vercel build: `vercel.json`'s
-   `buildCommand` runs `python manage.py migrate --noinput` (plus `collectstatic`),
-   so the Neon schema can never drift behind the deployed code. A build that
-   cannot reach the database fails the deploy rather than shipping broken code.
+   `buildCommand` runs `python manage.py migrate --noinput` (plus
+   `collectstatic`), so the Neon schema cannot drift behind the deployed code. A
+   build that cannot reach the database fails the deploy rather than shipping
+   broken code.
 
    For a pre-deploy verification gate (or to apply a migration that must not run
    through Neon's pooled connection), pull the environment locally and use the
    direct, non-pooled URL (`DATABASE_URL_UNPOOLED`) for schema changes:
 
-   ```
+   ```bash
    vercel env pull .env.local
    set -a && . ./.env.local && set +a
    python manage.py makemigrations --check --dry-run   # nothing should be pending
@@ -643,7 +831,7 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
 
 6. Deploy to production:
 
-   ```
+   ```bash
    vercel --prod
    ```
 
@@ -651,26 +839,26 @@ integrations sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    create a topic, add an entry, and edit it. Then create an admin account
    against Neon:
 
-   ```
+   ```bash
    set -a && . ./.env.local && set +a
    python manage.py createsuperuser
    ```
 
 Note on background work: Vercel Functions are request-driven, so the Celery
 worker and beat from the Scalingo setup are not started here. Beat's schedule is
-DB-driven (Phase 11 loads it from `ScheduleConfig` rows) but it still needs a
-long-lived beat process, which Vercel Functions are not; when a worker is needed
-it runs as a Vercel queue-triggered function or a Daemon container.
+database-driven but it still needs a long-lived beat process, which Vercel
+Functions are not; when a worker is needed it runs as a Vercel queue-triggered
+function or a Daemon container.
 
 ---
 
-## ⚠️ Troubleshooting
+## Troubleshooting
 
 ### `ImproperlyConfigured: DJANGO_SECRET_KEY is not set`
 
-Create `.env` from the template and set the key (see step 5 above).
+Create `.env` from the template and set the key (see Quick Start, step 5):
 
-```
+```bash
 cp .env.example .env
 ```
 
@@ -679,7 +867,7 @@ cp .env.example .env
 A `Setting` row marked `is_secret` was read or written without a Fernet key.
 Generate one and add it to `.env` (or the host's environment):
 
-```
+```bash
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
@@ -689,7 +877,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 The database is not running. Start it and retry:
 
-```
+```bash
 docker compose up -d db
 docker compose ps
 ```
@@ -701,7 +889,7 @@ If port 5433 is taken by something else, publish on another host port and set
 
 Redis is not running. Start it and retry:
 
-```
+```bash
 docker compose up -d redis
 docker compose ps
 ```
@@ -709,17 +897,36 @@ docker compose ps
 If port 6379 is taken by something else, publish on another host port and set
 `REDIS_URL` (and `REDIS_PORT` for the container) to match.
 
+### `djlint` or `playwright` or `pytest-cov` not found
+
+Those live in the dev requirements:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
 ### `ModuleNotFoundError: No module named 'X'`
 
 Install the pinned dependencies:
 
-```
+```bash
 pip install -r requirements.txt
 ```
 
+### Browser lane skips instead of running
+
+Chromium is not installed. Add it once per machine:
+
+```bash
+python -m playwright install --with-deps chromium
+```
+
+The lane skips rather than fails where Chromium is absent, so the default lane
+stays green without it.
+
 ### Port already in use
 
-```
+```bash
 python manage.py runserver 8001
 ```
 
@@ -729,45 +936,141 @@ Use `python3` instead of `python`.
 
 ---
 
-## 🔮 Roadmap
+## FAQ
 
-Near-term work is the rest of the V1.1 "Knowledge core" release: attachments,
-version history, full-text search, internal links, and collections. Later
-releases add analytics and goals (V1.2), an AI layer (V1.3), and learning paths,
-retention, community, and platform features (V1.4 / V2.0).
+**What does "Maarifa" mean?**
+It is Swahili for *knowledge*, which is what the platform is for.
+
+**Why PostgreSQL and Redis instead of SQLite?**
+The configuration engine depends on real database semantics (typed rows, scoped
+overrides, transactional writes), and the cache and Celery broker are Redis. The
+project deliberately has no SQLite path so local, CI, and production behave the
+same way.
+
+**Can I run it without Docker?**
+Yes. Point `DATABASE_URL` at any PostgreSQL 17 server with `pgvector` and
+`REDIS_URL` at any Redis 7 server. Docker Compose is just the convenient local
+default.
+
+**How do I change behavior without a deploy?**
+Add or edit a `Setting` row in the admin; it is resolved with precedence
+`user > space > global` and cached. Toggle a `FeatureFlag` to turn a gated
+feature on or off. See [Usage](#usage).
+
+**Why is Bootstrap vendored instead of loaded from a CDN?**
+One fewer render-blocking third-party request, and it lets Bootstrap sit in the
+lowest CSS cascade layer so the design system's element rules win. The pinned
+copy is recorded in [theme/assets.lock.json](theme/assets.lock.json).
+
+**Why is there no JavaScript framework or bundler?**
+The app is server-rendered. The only JavaScript is small islands that enhance one
+region of one page, so there is no module graph to bundle and no Node build step.
+See [theme/README.md](theme/README.md).
+
+**Where does a new file go?**
+Product code goes in the owning app; shared frontend assets, components, and JS
+islands go in `theme/`. The routing table for that decision is in
+[theme/README.md](theme/README.md).
+
+**Is there a REST API?**
+Not yet. The roadmap schedules a Django REST Framework layer later (see
+[Roadmap](#roadmap)).
+
+**How is data privacy enforced?**
+Every topic belongs to one user, and every view scopes its query to
+`request.user`, so one account can never read or modify another's data. The
+ownership-isolation tests cover this.
+
+**How is this README kept current?**
+The pull request checklist in
+[.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) requires a
+README update for any significant change, the coverage badge is regenerated from
+a real run, and the project-level tests fail if a README link points at a file
+that no longer exists. See [Contributing](#contributing).
+
+---
+
+## Roadmap
+
+Near-term work is the rest of the V1.1 "Knowledge core" release: attachment
+post-processing, version history, full-text search, internal links, and
+collections. Later releases are V1.2 analytics and goals, V1.3 the AI layer, V1.4
+learning paths and retention, and V2.0 community and platform.
 
 Ideas beyond what the plan already schedules (for example):
 
-* 🏷️ Tagging system
-* 🔌 REST API (Django REST Framework)
+- Tagging system
+- REST API (Django REST Framework)
 
 The authoritative, dependency-ordered list is [new_plan.md](new_plan.md).
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-Contributions are welcome.
+Contributions are welcome. The [pull request template](.github/PULL_REQUEST_TEMPLATE.md)
+is the checklist a change has to satisfy.
 
-1. Fork the repository
-2. Create a feature branch (`git switch -c feature/your-change`)
-3. Make your change and add tests
-4. Run `ruff check .`, `python manage.py makemigrations --check --dry-run`, and `pytest`
-5. Commit and open a pull request
+1. Fork the repository.
+2. Create a feature branch:
 
-Keep a pull request green: CI must pass lint, the migration check, and the test
-suite before it can merge.
+   ```bash
+   git switch -c feature/your-change
+   ```
+
+3. Make your change and add tests. A bug fix ships the regression test that
+   would have caught it.
+4. Run the local gates:
+
+   ```bash
+   ruff check .
+   djlint theme/templates --lint            # if a template changed
+   python manage.py makemigrations --check --dry-run   # if a model changed
+   pytest                                   # includes the docs gate in tests/test_readme.py
+   ```
+
+5. If the test suite changed, regenerate the coverage badge and commit it:
+
+   ```bash
+   python bin/update_coverage_badge.py
+   ```
+
+6. Commit and open a pull request.
+
+Keep a pull request green: CI must pass the Python lint, the template lint, the
+migration check, the test suite with its coverage floor, and the browser
+accessibility lane before it can merge.
+
+### Keeping this README current
+
+This README is the single source of truth, so it is part of the change, not an
+afterthought. Update it when a change touches a user-visible feature, the quick
+start, a dependency, an environment variable, the architecture, deployment, or
+the way the project is tested. The pull request template lists the triggers and
+asks for an explicit "README not affected because ..." when none apply.
+
+Two parts are automated so they cannot rot silently:
+
+- The **badges** come from live sources: CI status and maintenance from GitHub,
+  and coverage from [.github/badges/coverage.json](.github/badges/coverage.json),
+  regenerated by `bin/update_coverage_badge.py`.
+- The **docs gate** in `tests/test_readme.py` fails the suite when the README
+  links to a file that no longer exists, when the table of contents drifts from
+  the headings, when an internal anchor points at no heading, when a required
+  section or badge disappears, when the environment-variable table stops matching
+  [.env.example](.env.example), or when the version badge falls out of step with
+  the release line in [Project Status](#project-status).
 
 ---
 
-## 📄 License
+## License
 
 This project is open-source and available under the MIT License. See
 [LICENSE](LICENSE).
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 **Brian Bett**
 

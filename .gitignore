@@ -50,6 +50,7 @@ celerybeat-schedule-*
 # --- Test / tool caches ---
 .pytest_cache/
 .coverage
+.coverage.json
 htmlcov/
 .tox/
 .mypy_cache/
@@ -61,5 +62,7 @@ htmlcov/
 # --- OS / editors ---
 .DS_Store
 Thumbs.db
+*.swp
+*.swo
 .idea/
 .vscode/

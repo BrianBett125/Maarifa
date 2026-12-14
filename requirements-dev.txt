@@ -16,3 +16,11 @@ djlint==1.54.5
 # stays green without a download.
 playwright==1.65.3
 axe-playwright-python==0.1.10
+
+# Coverage for the CI floor and the README badge. `.coveragerc` scopes the
+# measurement to product code; `bin/update_coverage_badge.py` turns the total
+# into the shields.io endpoint document the README renders. Both are pinned,
+# because the engine version moves the total, so the badge is only reproducible
+# against a pinned collector.
+pytest-cov==7.1.0
+coverage==7.18.0

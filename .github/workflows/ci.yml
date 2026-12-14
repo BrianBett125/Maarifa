@@ -62,7 +62,7 @@ jobs:
       - name: Check migrations are committed
         run: python manage.py makemigrations --check --dry-run
       - name: Run tests
-        run: pytest
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=95
 
   browser:
     name: Accessibility (Playwright + axe)
