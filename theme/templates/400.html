@@ -1,0 +1,7 @@
+{% extends "learning_logs/base.html" %}
+
+{% block title %}Bad request | Maarifa{% endblock title %}
+
+{% block content %}
+  {% include "theme/error_card.html" with code="400" title="Bad request" message="Something in that request did not look right. Go back and try again." only %}
+{% endblock content %}

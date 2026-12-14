@@ -1,16 +1,56 @@
-{% extends 'learning_logs/base.html' %}
-{% load django_bootstrap5 %}
+{% extends "learning_logs/base.html" %}
+{% load maarifa %}
 
-{% block page_header %}
-  <h2>Log in to your account.</h2>
-{% endblock page_header %}
+{% block title %}Log in | Maarifa{% endblock title %}
 
 {% block content %}
+  <div class="mf-narrow">
 
-  <form action="{% url 'accounts:login' %}" method='post'>
-    {% csrf_token %}
-    {% bootstrap_form form %}
-    {% bootstrap_button button_type="submit" content="Log in" %}
-  </form>
+    {% comment %}
+    The error summary (frontend.md §6.2): one `role="alert"` region listing every
+    error, focused on arrival so a screen-reader user hears the failure without
+    hunting for it. `autofocus` moves focus on load, which is exactly when a
+    failed POST has re-rendered the page; a successful GET never renders this
+    block, so the field the user came to fill is not stolen.
+    {% endcomment %}
+    {% if form.errors %}
+      <div class="mf-alert mf-alert--danger" id="form-errors"
+           role="alert" tabindex="-1" autofocus>
+        <div class="mf-alert__body">
+          <p class="mf-alert__title">We could not sign you in.</p>
+          <ul>
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            {% for field in form %}
+              {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
 
+    <div class="mf-card">
+      <div class="mf-card__header">
+        <h1 class="mf-card__title">Log in</h1>
+      </div>
+
+      <form action="{% url 'accounts:login' %}" method="post">
+        {% csrf_token %}
+        {% comment %}
+        Carry the `?next=` destination into the POST: the form posts to a fixed
+        action, so the browser drops the query string and LoginView would fall
+        back to LOGIN_REDIRECT_URL. Without this, a visitor bounced off a
+        protected page lands on the index after signing in instead of back where
+        they were headed (frontend.md §6.3).
+        {% endcomment %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% for field in form %}{% include "registration/_field.html" %}{% endfor %}
+        <button type="submit" class="mf-btn mf-btn--primary">Log in</button>
+      </form>
+
+      <p class="mf-card__meta">
+        No account yet? <a href="{% url 'accounts:register' %}">Register</a>.
+      </p>
+    </div>
+
+  </div>
 {% endblock content %}

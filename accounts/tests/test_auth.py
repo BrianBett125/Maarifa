@@ -46,16 +46,18 @@ def test_login_page_renders(client):
 
 
 def test_login_page_uses_reference_markup(client):
+    # Phase F5 restyled the auth screens into the design-system auth card
+    # (frontend.md §6.3), so the page is asserted against the mf-card pattern
+    # rather than the Bootstrap form markup it replaced.
     html = client.get(reverse('accounts:login')).content.decode()
-    assert 'Log in to your account.' in html
-    # Reference renders the form via django-bootstrap5, not a bare {{ form.as_div }}.
+    assert 'mf-card__title">Log in</h1>' in html
     assert 'csrfmiddlewaretoken' in html
     assert f'action="{reverse("accounts:login")}"' in html
-    # The submit control must be the bootstrap button, not a bare <button>.
+    # The submit control must be the design-system button, not a bare <button>.
     assert re.search(
         r'<button[^>]*type="submit"[^>]*>\s*Log in\s*</button>', html
     ), 'the login form must render a submit button labelled "Log in"'
-    assert 'btn btn-primary' in html
+    assert 'mf-btn mf-btn--primary' in html
 
 
 # --- Login: valid and invalid credentials -----------------------------------
@@ -107,6 +109,44 @@ def test_login_honours_the_next_parameter(client, user):
     )
     assert response.status_code == 302
     assert response['Location'] == target
+
+
+def test_login_form_carries_the_next_destination_into_the_post(client):
+    # A visitor bounced off a protected page arrives at ?next=<target>. The form
+    # posts to a fixed action, so the browser drops the query string: the
+    # destination survives only if the template renders it as a hidden field.
+    # Nothing else covers this wiring (the view's own handling of ``next`` is
+    # asserted above and its open-redirect guard in test_login_rejects_offsite*).
+    target = reverse('learning_logs:topics')
+    response = client.get(reverse('accounts:login'), {'next': target})
+    assert response.status_code == 200
+    assert f'name="next" value="{target}"' in response.content.decode(), (
+        'the login form must carry the ?next= destination into the POST, or a '
+        'returning visitor lands on the index instead of the page they wanted'
+    )
+
+
+def test_login_error_page_autofocuses_only_the_summary(client, db):
+    # Exactly one element may carry ``autofocus``; with two, the winner is
+    # whichever comes first in document order, so the a11y outcome hinges on
+    # markup order rather than intent. On a failed POST the ``role="alert"``
+    # summary must take focus, and Django's ``AuthenticationForm`` also sets
+    # autofocus on the username input -- so the field must not render a second
+    # one. (The clean-load case -- no summary, first field focused -- is what the
+    # browser lane renders.)
+    response = client.post(
+        reverse('accounts:login'),
+        {'username': 'nobody', 'password': 'wrong-password'},
+    )
+    assert response.status_code == 200
+    html = response.content.decode()
+    autofocus = re.findall(r'<[a-z][^>]*\sautofocus(?:[=/ >])', html)
+    assert len(autofocus) == 1, (
+        f'expected exactly one autofocus element, found {len(autofocus)}: {autofocus}'
+    )
+    assert 'mf-alert' in autofocus[0], (
+        'the error summary is what must take focus on a failed sign-in'
+    )
 
 
 @pytest.mark.parametrize(

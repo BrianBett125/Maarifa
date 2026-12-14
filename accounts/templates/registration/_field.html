@@ -1,0 +1,34 @@
+{% load maarifa %}
+{% comment %}
+One bound field, rendered as a design-system control (frontend.md Phase F5).
+
+The label is bound to the control with ``for``. The control's error state is
+wired by the ``field_control`` filter, which sets ``aria-invalid`` and points
+``aria-describedby`` at the ``-help`` and ``-error`` nodes below; the ids the
+filter names are the ids this partial renders, so the wiring and its targets are
+produced by one file and cannot drift.
+
+``login.html`` and ``register.html`` include it once per field, so a screen
+shows exactly the fields its form declares and nothing hand-written.
+{% endcomment %}
+<div class="mf-field">
+  <label class="mf-field__label" for="{{ field.id_for_label }}">
+    {{ field.label }}
+    {% if field.field.required %}<span class="mf-field__required" aria-hidden="true">*</span>{% endif %}
+  </label>
+  {{ field|field_control }}
+  {% if field.help_text %}
+    {% comment %}
+    A <div>, not a <p>: Django's password help_text is a <ul>, and a block list
+    inside a <p> makes the parser close the paragraph early. The id then sits on
+    an empty <p> and the field's aria-describedby points at nothing, so the
+    guidance is silently lost. The wrapper keeps the id around the content.
+    {% endcomment %}
+    <div class="mf-field__help" id="{{ field.auto_id }}-help">{{ field.help_text }}</div>
+  {% endif %}
+  {% if field.errors %}
+    <div class="mf-field-error" id="{{ field.auto_id }}-error">
+      {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+</div>

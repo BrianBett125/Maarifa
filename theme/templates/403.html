@@ -1,0 +1,7 @@
+{% extends "learning_logs/base.html" %}
+
+{% block title %}Not allowed | Maarifa{% endblock title %}
+
+{% block content %}
+  {% include "theme/error_card.html" with code="403" title="Not allowed" message="You do not have permission to open that page." only %}
+{% endblock content %}

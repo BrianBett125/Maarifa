@@ -1,0 +1,7 @@
+{% extends "learning_logs/base.html" %}
+
+{% block title %}Page not found | Maarifa{% endblock title %}
+
+{% block content %}
+  {% include "theme/error_card.html" with code="404" title="Page not found" message="That page does not exist, or it is not yours to see." only %}
+{% endblock content %}

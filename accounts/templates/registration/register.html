@@ -1,12 +1,46 @@
 {% extends "learning_logs/base.html" %}
+{% load maarifa %}
+
+{% block title %}Register | Maarifa{% endblock title %}
 
 {% block content %}
+  <div class="mf-narrow">
 
-  <form action="{% url 'accounts:register' %}" method='post'>
-    {% csrf_token %}
-    {{ form.as_div }}
+    {% comment %}
+    The error summary (frontend.md §6.2): one `role="alert"` region listing every
+    error, focused on load so the failed POST announces itself. A successful GET
+    never renders it.
+    {% endcomment %}
+    {% if form.errors %}
+      <div class="mf-alert mf-alert--danger" id="form-errors"
+           role="alert" tabindex="-1" autofocus>
+        <div class="mf-alert__body">
+          <p class="mf-alert__title">Please fix the errors below.</p>
+          <ul>
+            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            {% for field in form %}
+              {% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
 
-    <button name="submit">Register</button>
-  </form>
+    <div class="mf-card">
+      <div class="mf-card__header">
+        <h1 class="mf-card__title">Create your account</h1>
+      </div>
 
+      <form action="{% url 'accounts:register' %}" method="post">
+        {% csrf_token %}
+        {% for field in form %}{% include "registration/_field.html" %}{% endfor %}
+        <button type="submit" class="mf-btn mf-btn--primary">Register</button>
+      </form>
+
+      <p class="mf-card__meta">
+        Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>.
+      </p>
+    </div>
+
+  </div>
 {% endblock content %}

@@ -1,0 +1,7 @@
+{% extends "learning_logs/base.html" %}
+
+{% block title %}Something went wrong | Maarifa{% endblock title %}
+
+{% block content %}
+  {% include "theme/error_card.html" with code="500" title="Something went wrong" message="An unexpected error stopped this page. It has been recorded; try again in a moment." only %}
+{% endblock content %}

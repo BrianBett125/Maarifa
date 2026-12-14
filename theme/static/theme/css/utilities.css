@@ -3,4 +3,10 @@
    Anything Bootstrap already provides (the grid, spacing) stays Bootstrap. The
    layer is declared so the order is fixed even before the first rule lands. */
 @layer utilities {
+
+  /* The centered reading column the auth screens and error pages share. */
+  .mf-narrow {
+    max-width: 26rem;
+    margin-inline: auto;
+  }
 }

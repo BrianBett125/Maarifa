@@ -1,0 +1,20 @@
+{% comment %}
+The shared body of the four error pages (frontend.md Phase F5).
+
+One card so ``400``/``403``/``404``/``500`` stay identical: a plain-language
+heading, a status line, and a way back. The code is shown as text, not carried
+by a colour alone, so every reader gets it (WCAG 1.4.1).
+
+Pass ``code``, ``title`` and ``message``; the four templates do, and nothing else
+may, so an error page can never drift from the others.
+{% endcomment %}
+<div class="mf-narrow">
+  <div class="mf-card">
+    <div class="mf-card__header">
+      <h1 class="mf-card__title">{{ title }}</h1>
+      <span class="mf-card__meta">Error {{ code }}</span>
+    </div>
+    <p>{{ message }}</p>
+    <a class="mf-btn mf-btn--primary" href="{% url 'learning_logs:index' %}">Back to home</a>
+  </div>
+</div>
