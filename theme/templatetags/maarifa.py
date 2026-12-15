@@ -65,7 +65,17 @@ def feature_enabled(context, key, user=None, space=None):
     template and the ``Http404`` the gated route raises come from one answer. An
     unknown key is off, matching the read path's ``default=False``.
     """
-    return config.feature_enabled(key, user=_subject(context, user), space=space)
+    subject = _subject(context, user)
+    # Static design-system fixtures sometimes render the shell with a tiny
+    # authenticated stand-in instead of a persisted Django user. Such a subject
+    # cannot match a rollout, so the safe result is off without touching DB.
+    if (
+        subject is not None
+        and getattr(subject, 'is_authenticated', False)
+        and not getattr(subject, 'pk', None)
+    ):
+        return False
+    return config.feature_enabled(key, user=subject, space=space)
 
 
 @register.simple_tag(takes_context=True)

@@ -151,6 +151,40 @@ def test_footer_reaches_the_viewport_bottom_on_a_short_page(app_shell_page):
     )
 
 
+def test_delete_event_shows_undo_toast_and_posts_its_form(app_shell_page):
+    """The HTMX event creates the accessible temporary undo action."""
+    app_shell_page.evaluate("""() => document.body.dispatchEvent(new CustomEvent(
+      'item-deleted', {detail: {
+        undoUrl: '/trash/topic/1/restore/', label: 'Topic moved to trash.',
+        undoLabel: 'Undo', dismissLabel: 'Dismiss notification', regionLabel: 'Notifications'
+      }}
+    ))""")
+    toast = app_shell_page.locator('.mf-trash-undo-toast')
+    toast.wait_for()
+    assert toast.get_by_role('button', name='Undo').is_visible()
+    assert toast.locator('form').get_attribute('action') == '/trash/topic/1/restore/'
+    app_shell_page.evaluate("""() => document.querySelector('.mf-trash-undo-toast form')
+      .addEventListener('submit', event => { event.preventDefault(); event.currentTarget.dataset.submitted = 'true'; })""")
+    toast.get_by_role('button', name='Undo').click()
+    assert toast.locator('form').get_attribute('data-submitted') == 'true'
+
+
+def test_trash_screen_has_no_axe_violations(trash_page, axe):
+    results = axe.run(trash_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+@pytest.mark.parametrize('width', [320, 375, 768, 1280, 1440])
+def test_trash_screen_fits_supported_viewports(trash_page, width):
+    trash_page.set_viewport_size({'width': width, 'height': 900})
+    metrics = trash_page.evaluate(
+        '() => ({scroll: document.documentElement.scrollWidth, width: window.innerWidth})'
+    )
+    assert metrics['scroll'] <= metrics['width'], (
+        f'trash overflows at {width}px: scroll width {metrics["scroll"]}'
+    )
+
+
 # --- Phase F6: the public hero, in the browser --------------------------------
 
 

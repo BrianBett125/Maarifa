@@ -94,6 +94,12 @@ def test_cron_expression_joins_the_five_fields_in_order():
 # --- load_beat_schedule (the loader) ---------------------------------------
 
 
+@pytest.fixture
+def without_trash_schedule():
+    """Keep loader unit tests isolated from G0.3's active daily purge row."""
+    ScheduleConfig.objects.filter(name='trash.purge').update(enabled=False)
+
+
 def make_schedule(name, **overrides):
     """Persist a schedule without ``full_clean``, so a bad row can be stored too."""
     defaults = {
@@ -111,11 +117,11 @@ def make_schedule(name, **overrides):
     return config
 
 
-def test_no_enabled_rows_yields_an_empty_schedule():
+def test_no_enabled_rows_yields_an_empty_schedule(without_trash_schedule):
     assert load_beat_schedule() == {}
 
 
-def test_an_enabled_row_becomes_a_beat_entry():
+def test_an_enabled_row_becomes_a_beat_entry(without_trash_schedule):
     make_schedule('test.beat.entry', minute='30', hour='2', day_of_week='1')
     schedule = load_beat_schedule()
 
@@ -126,7 +132,7 @@ def test_an_enabled_row_becomes_a_beat_entry():
     assert (entry['schedule'].minute, entry['schedule'].hour) == ({30}, {2})
 
 
-def test_a_disabled_row_is_not_a_beat_entry():
+def test_a_disabled_row_is_not_a_beat_entry(without_trash_schedule):
     make_schedule('off.entry', enabled=False)
     assert load_beat_schedule() == {}
 
@@ -143,7 +149,7 @@ def test_disabling_a_row_removes_its_beat_entry_after_reload():
     assert 'live.entry' not in load_beat_schedule()
 
 
-def test_a_malformed_row_is_skipped_not_fatal(caplog):
+def test_a_malformed_row_is_skipped_not_fatal(caplog, without_trash_schedule):
     make_schedule('good.entry')
     # ``minute='99'`` skips ``ScheduleConfig.clean`` (raw ``save``) and makes
     # ``crontab`` raise, so the loader must skip this row and keep the rest.
@@ -252,13 +258,17 @@ def test_the_initial_schedules_are_seeded_disabled():
         'analytics.weekly_report',
         'notifications.reminder_sweep',
         'platform.backup',
+        'trash.purge',
     }
     for row in seeded.values():
+        if row.name == 'trash.purge':
+            assert row.enabled is True
+            continue
         assert row.enabled is False
         # The seeded cadence is already past the write gate, so the phase that
         # enables the row does not first have to fix it.
         validate_crontab(row.crontab_fields())
-    assert load_beat_schedule() == {}
+    assert set(load_beat_schedule()) == {'trash.purge'}
 
 
 # --- ScheduleConfig admin ---------------------------------------------------

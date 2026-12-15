@@ -50,4 +50,35 @@ def scope_matches(scope_type, scope_id, space_id):
     return scope_id == space_id
 
 
-__all__ = ['GrantScope', 'SUBJECT_FIELDS', 'scope_matches']
+def assign_owner_role(user):
+    """Give a newly registered account its own-content permissions."""
+    from .models import Role, RoleAssignment
+
+    owner = Role.objects.filter(name='owner').first()
+    if owner is None:
+        return None
+    assignment, _ = RoleAssignment.objects.get_or_create(
+        role=owner,
+        user=user,
+        scope_type=GrantScope.GLOBAL,
+        scope_id=None,
+    )
+    return assignment
+
+
+def ensure_owner_role(user):
+    """Bootstrap legacy private accounts on their first write after RBAC ships."""
+    from django.db.models import Q
+
+    from .models import RoleAssignment
+
+    assignments = RoleAssignment.objects.filter(Q(user=user) | Q(group__in=user.groups.all()))
+    if assignments.exists():
+        return None
+    return assign_owner_role(user)
+
+
+__all__ = [
+    'GrantScope', 'SUBJECT_FIELDS', 'assign_owner_role', 'ensure_owner_role',
+    'scope_matches',
+]

@@ -1,18 +1,22 @@
 {% extends "learning_logs/base.html" %}
+{% load i18n %}
 
 {% block page_header %}
-  {% include "theme/components/page_header.html" with title="Delete entry" subtitle=topic.text only %}
+  {% trans "Delete entry" as delete_title %}
+  {% include "theme/components/page_header.html" with title=delete_title subtitle=topic.text only %}
 {% endblock page_header %}
 
 {% block content %}
-  <section class="mf-card mf-form-card mf-confirm-card" aria-labelledby="delete-entry-title">
-    <p class="mf-alert mf-alert--danger">This action can't be undone.</p>
-    <h2 class="mf-card__title" id="delete-entry-title">Delete this learning note?</h2>
+  <section class="mf-card mf-form-card mf-confirm-card" id="delete-confirmation" aria-labelledby="delete-entry-title">
+    <p class="mf-alert mf-alert--warning">{% trans "Reversible action" %}</p>
+    <h2 class="mf-card__title" id="delete-entry-title">{% trans "Move this learning note to Trash?" %}</h2>
     <div class="mf-entry__body mf-markdown-content">{{ entry.body_html|safe }}</div>
-    <form class="mf-form__actions" action="{% url 'learning_logs:delete_entry' entry.id %}" method="post">
+    <p>{% trans "This entry moves to Trash, where you can restore it until the retention period ends." %}</p>
+    <form class="mf-form__actions" action="{% url 'learning_logs:delete_entry' entry.id %}" method="post"
+          hx-post="{% url 'learning_logs:delete_entry' entry.id %}" hx-target="#delete-confirmation" hx-swap="outerHTML">
       {% csrf_token %}
-      <button type="submit" class="mf-btn mf-btn--danger" name="submit">Delete entry</button>
-      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">Keep entry</a>
+      <button type="submit" class="mf-btn mf-btn--danger" name="submit">{% trans "Move to trash" %}</button>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">{% trans "Keep entry" %}</a>
     </form>
   </section>
 {% endblock content %}

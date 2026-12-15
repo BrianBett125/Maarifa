@@ -1,11 +1,12 @@
 {% comment %}
 Shared application navigation.
 
-Authenticated learners get a compact workspace rail with the two real
-destinations plus account/logout controls. Anonymous visitors get a responsive
-public masthead. No account switcher or notification controls are shown because
-the application has no such routes or data sources.
+Authenticated learners get a compact workspace rail with enabled destinations
+plus account/logout controls. Anonymous visitors get a responsive public
+masthead. No account switcher or notification controls are shown because the
+application has no such routes or data sources.
 {% endcomment %}
+{% load i18n maarifa %}
 {% if user.is_authenticated %}
   <div class="mf-workspace-nav" data-nav-root>
     <nav class="mf-sidebar" id="workspace-navigation" aria-label="Primary navigation" data-nav-sidebar>
@@ -23,9 +24,19 @@ the application has no such routes or data sources.
             <span>Home</span>
           </a>
         </li>
+        {% feature_enabled "trash" as show_trash %}
+        {% if show_trash %}
+          <li>
+            <a class="mf-sidebar__link" href="{% url 'learning_logs:trash' %}"
+               {% if request.resolver_match.url_name == 'trash' %}aria-current="page"{% endif %}>
+              {% include "theme/components/icon.html" with name="trash-2" only %}
+              <span>{% trans "Trash" %}</span>
+            </a>
+          </li>
+        {% endif %}
         <li>
           <a class="mf-sidebar__link" href="{% url 'learning_logs:topics' %}"
-             {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' %}aria-current="page"{% endif %}>
+             {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' and request.resolver_match.url_name != 'trash' %}aria-current="page"{% endif %}>
             {% include "theme/components/icon.html" with name="book-open" only %}
             <span>Topics</span>
           </a>

@@ -1,13 +1,17 @@
 import os
+import json
 from functools import wraps
 
 from django.db.models import Count, F, Max
 from django.db.models.functions import Coalesce
-from django.http import FileResponse, Http404, JsonResponse
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.template.defaultfilters import filesizeformat
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from core.config import (
@@ -16,10 +20,12 @@ from core.config import (
     feature_enabled,
     allowed_media_types,
     max_upload_bytes,
+    has,
     policy_for,
     render_markdown,
     transition,
 )
+from core.rbac import ensure_owner_role
 from core.media import checksum, normalize_content_type
 from core.rendering import RenderInputTooLarge
 from core.config import settings as config_settings
@@ -27,6 +33,7 @@ from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
 from .forms import AttachmentForm, EntryForm, TopicForm
 from .models import Attachment, Entry, Topic
+from . import trash as trash_service
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -39,6 +46,7 @@ RICH_EDITOR_FLAG = 'rich_editor'
 # migration, so the whole capability (the upload form, the list, and the three
 # routes) ships dark and an operator turns it on from the admin with no deploy.
 ATTACHMENTS_FLAG = 'attachments'
+TRASH_FLAG = 'trash'
 
 
 def _rich_editor_enabled(request):
@@ -70,6 +78,29 @@ def _attachments_required(view):
         return view(request, *args, **kwargs)
 
     return wrapped
+
+
+def _trash_required(view):
+    """Hide trash routes and controls when the feature flag is disabled."""
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(TRASH_FLAG, user=request.user):
+            raise Http404('trash is not enabled')
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+def _require_permission(user, codename):
+    """Apply RBAC after the view has established ownership of its target."""
+    if not has(user, codename):
+        raise PermissionDenied
+
+
+def _ensure_legacy_owner_role(user):
+    """Assign the seeded owner role to a legacy account before its first write."""
+    ensure_owner_role(user)
 
 
 def index(request):
@@ -337,17 +368,37 @@ def edit_topic(request, topic_id):
 
 @login_required
 def delete_topic(request, topic_id):
-    """Delete an existing topic and everything filed under it.
+    """Move an existing topic and its live entries to the reversible trash.
 
     The delete is POST-only. A GET shows a confirmation page and changes
     nothing, so a crawler or a prefetch cannot destroy data, and the request
-    still passes through Django's CSRF check. ``Entry.topic`` cascades, so the
-    topic's entries go with it.
+    still passes through Django's CSRF check. The trash service tags exactly
+    the live entries moved with this topic so a later restore cannot resurrect
+    entries the learner had already trashed independently.
     """
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
 
     if request.method == 'POST':
-        topic.delete()
+        _ensure_legacy_owner_role(request.user)
+        _require_permission(request.user, 'topic.delete')
+        trash_service.soft_delete_topic(topic, request.user)
+        if request.headers.get('HX-Request') == 'true':
+            response = render(request, 'learning_logs/fragments/_deleted_notice.html', {
+                'label': _('Topic moved to trash.'),
+                'undo_url': reverse('learning_logs:restore_topic', args=[topic.pk]),
+                'return_url': reverse('learning_logs:topics'),
+            })
+            response['HX-Trigger'] = json.dumps({
+                'item-deleted': {
+                    'undoUrl': reverse('learning_logs:restore_topic', args=[topic.pk]),
+                    'label': _('Topic moved to trash.'),
+                    'undoLabel': _('Undo'),
+                    'dismissLabel': _('Dismiss notification'),
+                    'regionLabel': _('Notifications'),
+                }
+            })
+            return response
+        messages.success(request, _('Topic moved to trash.'))
         return redirect('learning_logs:topics')
 
     context = {'topic': topic}
@@ -355,7 +406,7 @@ def delete_topic(request, topic_id):
 
 @login_required
 def delete_entry(request, entry_id):
-    """Delete an existing entry, leaving its parent topic in place.
+    """Move an existing entry to trash, leaving its parent topic in place.
 
     POST-only for the same reason as ``delete_topic``: the GET renders a
     confirmation and performs no write.
@@ -366,11 +417,138 @@ def delete_entry(request, entry_id):
     topic = entry.topic
 
     if request.method == 'POST':
-        entry.delete()
+        _ensure_legacy_owner_role(request.user)
+        _require_permission(request.user, 'entry.delete')
+        trash_service.soft_delete_entry(entry, request.user)
+        if request.headers.get('HX-Request') == 'true':
+            response = render(request, 'learning_logs/fragments/_deleted_notice.html', {
+                'label': _('Entry moved to trash.'),
+                'undo_url': reverse('learning_logs:restore_entry', args=[entry.pk]),
+                'return_url': reverse('learning_logs:topic', args=[topic.id]),
+            })
+            response['HX-Trigger'] = json.dumps({
+                'item-deleted': {
+                    'undoUrl': reverse('learning_logs:restore_entry', args=[entry.pk]),
+                    'label': _('Entry moved to trash.'),
+                    'undoLabel': _('Undo'),
+                    'dismissLabel': _('Dismiss notification'),
+                    'regionLabel': _('Notifications'),
+                }
+            })
+            return response
+        messages.success(request, _('Entry moved to trash.'))
         return redirect('learning_logs:topic', topic_id=topic.id)
 
     context = {'entry': entry, 'topic': topic}
     return render(request, 'learning_logs/delete_entry.html', context)
+
+
+@login_required
+@_trash_required
+def trash(request):
+    """Show this owner's soft-deleted content, newest deletion first."""
+    page_size, page_size_max = _list_page_size()
+    items, total, page, last_page = trash_service.page_for_user(
+        request.user, request.GET.get('page'), request.GET.get('per_page'),
+        page_size=page_size, page_size_max=page_size_max,
+    )
+    context = {
+        'items': items,
+        'total': total,
+        'page': page,
+        'last_page': last_page,
+        'page_range': range(1, last_page + 1),
+    }
+    return render_page_or_fragment(
+        request,
+        'learning_logs/trash.html',
+        'learning_logs/fragments/_trash_list.html',
+        context,
+    )
+
+
+@login_required
+@_trash_required
+@require_POST
+def restore_topic_view(request, topic_id):
+    try:
+        topic = trash_service.get_trashed_topic(request.user, topic_id)
+    except Topic.DoesNotExist as exc:
+        raise Http404 from exc
+    _require_permission(request.user, 'topic.edit')
+    trash_service.restore_topic(topic, request.user)
+    messages.success(request, _('Topic restored.'))
+    return redirect('learning_logs:trash')
+
+
+@login_required
+@_trash_required
+@require_POST
+def restore_entry_view(request, entry_id):
+    try:
+        entry = trash_service.get_trashed_entry(request.user, entry_id)
+    except Entry.DoesNotExist as exc:
+        raise Http404 from exc
+    _require_permission(request.user, 'entry.edit')
+    if entry.topic.deleted_at is not None:
+        messages.error(request, _('Restore the topic before restoring this entry.'))
+        return HttpResponse(_('Restore the parent topic first.'), status=409)
+    trash_service.restore_entry(entry, request.user)
+    messages.success(request, _('Entry restored.'))
+    return redirect('learning_logs:trash')
+
+
+@login_required
+@_trash_required
+def purge_item(request, kind, object_id):
+    if kind == 'topic':
+        try:
+            obj = trash_service.get_trashed_topic(request.user, object_id)
+        except Topic.DoesNotExist as exc:
+            raise Http404 from exc
+    elif kind == 'entry':
+        try:
+            obj = trash_service.get_trashed_entry(request.user, object_id)
+        except Entry.DoesNotExist as exc:
+            raise Http404 from exc
+    else:
+        raise Http404('Unknown trash item type')
+    _require_permission(
+        request.user, 'topic.delete' if kind == 'topic' else 'entry.delete'
+    )
+    if request.method == 'GET':
+        return render(request, 'learning_logs/permanently_delete.html', {
+            'title': _('Delete forever?'),
+            'item_title': obj.text if kind == 'topic' else obj.body_markdown[:120],
+            'description': _('This permanently removes the item and its attachments. This cannot be undone.'),
+            'confirm_label': _('Delete forever'),
+            'action_url': reverse('learning_logs:purge_item', args=[kind, obj.pk]),
+        })
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+    trash_service.purge_items([(kind, obj)], actor=request.user)
+    messages.success(request, _('Item permanently deleted.'))
+    return redirect('learning_logs:trash')
+
+
+@login_required
+@_trash_required
+def empty_trash(request):
+    _require_permission(request.user, 'topic.delete')
+    _require_permission(request.user, 'entry.delete')
+    if request.method == 'GET':
+        return render(request, 'learning_logs/permanently_delete.html', {
+            'title': _('Empty trash?'),
+            'item_title': _('Everything in Trash'),
+            'description': _('This permanently removes every trashed topic, entry, and attachment. This cannot be undone.'),
+            'confirm_label': _('Empty trash'),
+            'action_url': reverse('learning_logs:empty_trash'),
+        })
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+    trash_service.empty_user_trash(request.user)
+    messages.success(request, _('Trash emptied.'))
+    return redirect('learning_logs:trash')
 
 @login_required
 @require_POST
@@ -514,7 +692,8 @@ def serve_attachment(request, attachment_id):
     storage backend's ``FileNotFoundError`` surface as a 500.
     """
     attachment = get_object_or_404(
-        Attachment, id=attachment_id, entry__topic__owner=request.user
+        Attachment, id=attachment_id, entry__topic__owner=request.user,
+        entry__deleted_at__isnull=True, entry__topic__deleted_at__isnull=True,
     )
     try:
         handle = attachment.file.open('rb')
@@ -540,7 +719,8 @@ def delete_attachment(request, attachment_id):
     database no longer points at.
     """
     attachment = get_object_or_404(
-        Attachment, id=attachment_id, entry__topic__owner=request.user
+        Attachment, id=attachment_id, entry__topic__owner=request.user,
+        entry__deleted_at__isnull=True, entry__topic__deleted_at__isnull=True,
     )
 
     if request.method == 'POST':
