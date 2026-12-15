@@ -516,6 +516,13 @@ def test_tag_chip_input_is_keyboard_operable_and_announced(tag_input_page, axe):
     tag_input_page.locator('html').evaluate(
         '(element) => element.setAttribute("data-theme", "dark")'
     )
+    # Theme tokens update immediately, but component color transitions take
+    # 120ms. axe otherwise samples the blended colors and reports false
+    # contrast violations while the theme is still moving between palettes.
+    tag_input_page.evaluate(
+        '() => Promise.all(document.getAnimations().map(animation => '
+        'animation.finished.catch(() => {})))'
+    )
     results = axe.run(tag_input_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
 
