@@ -765,11 +765,13 @@ scheduled or queued background work must use a worker-capable host.
 
 Vercel runs the whole Django app as one serverless function. No `build_files.sh`
 is needed: Vercel finds `manage.py`, resolves the WSGI entrypoint from
-`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs the
-[vercel.json](vercel.json) `buildCommand` (`migrate`, then `collectstatic`), and
-serves the collected files from its CDN. `{% static %}` keeps working in
-production. A custom `buildCommand` replaces Vercel's automatic build, so both
-steps are declared there on purpose.
+`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), and runs
+[bin/vercel_build.sh](bin/vercel_build.sh). That script runs migrations only for
+Production deployments; Preview and Development only run `collectstatic`, so a
+preview cannot migrate the production database. Vercel serves the collected
+files from its CDN. `{% static %}` keeps working in production. A custom
+`buildCommand` replaces Vercel's automatic build, so this command is declared
+there on purpose.
 
 The repository already contains what Vercel needs:
 
