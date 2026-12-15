@@ -11,9 +11,13 @@
   <section class="mf-card mf-form-card" aria-label="New entry form">
     <form class="mf-form" action="{% url 'learning_logs:new_entry' topic.id %}" method="post">
       {% csrf_token %}
+      {{ form.version }}
+      <div class="mf-field"><label for="{{ form.title.id_for_label }}">Title <span class="mf-field-hint">Optional</span></label>{{ form.title|field_control }}{% for error in form.title.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+      <div data-draft-form data-draft-key="entry:{{ user.id }}:new:{{ topic.id }}" data-server-updated-at="" data-autosave-seconds="{{ autosave_seconds }}"><p role="status" data-draft-status></p><div data-draft-restore hidden><p>A local draft is available.</p><button type="button" data-draft-restore-button>Restore</button> <button type="button" data-draft-discard>Discard</button></div>
       {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
       {% if tags_enabled %}{% include "learning_logs/fragments/_tag_input.html" with tag_input_id="new-entry-tags" current_tags=current_tags only %}{% for error in form.tag_names.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
       {% include "learning_logs/_markdown_editor.html" %}
+      </div>
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Save entry</button>
         <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>

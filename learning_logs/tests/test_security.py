@@ -126,7 +126,7 @@ def test_edit_entry_post_with_the_issued_csrf_token_saves_the_change(user, entry
     url = reverse('learning_logs:edit_entry', args=[entry.id])
     token = _issued_token(client, url)
     response = client.post(
-        url, {'body_markdown': 'Learned the pin.', 'csrfmiddlewaretoken': token}
+        url, {'body_markdown': 'Learned the pin.', 'title': '', 'version': entry.version, 'csrfmiddlewaretoken': token}
     )
     assert response.status_code == 302
     entry.refresh_from_db()
@@ -149,7 +149,7 @@ def test_edit_topic_post_with_the_issued_csrf_token_saves_the_change(user, topic
     client.force_login(user)
     url = reverse('learning_logs:edit_topic', args=[topic.id])
     token = _issued_token(client, url)
-    response = client.post(url, {'text': 'Endgames', 'csrfmiddlewaretoken': token})
+    response = client.post(url, {'text': 'Endgames', 'version': topic.version, 'csrfmiddlewaretoken': token})
     assert response.status_code == 302
     topic.refresh_from_db()
     assert topic.text == 'Endgames'

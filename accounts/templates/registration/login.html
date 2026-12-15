@@ -35,7 +35,7 @@
         <p class="mf-auth-card__description">Pick up where your curiosity left off.</p>
       </div>
 
-      <form action="{% url 'accounts:login' %}" method="post">
+      <form action="{% url 'accounts:login' %}" method="post" data-login-page>
         {% csrf_token %}
         {% comment %}
         Carry the `?next=` destination into the POST: the form posts to a fixed

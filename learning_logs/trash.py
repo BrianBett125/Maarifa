@@ -205,14 +205,18 @@ def page_for_user(user, page, per_page, *, page_size=20, page_size_max=100, now=
         owner=user, deleted_at__isnull=False
     ).annotate(
         kind=models.Value('topic', output_field=models.CharField()),
-        title=models.F('text'),
-    ).values('kind', 'id', 'title', 'deleted_at')
+        trash_title=models.F('text'),
+    ).values('kind', 'id', 'trash_title', 'deleted_at')
     entries = Entry.all_objects.filter(
         topic__owner=user, deleted_at__isnull=False
     ).annotate(
         kind=models.Value('entry', output_field=models.CharField()),
-        title=models.F('body_markdown'),
-    ).values('kind', 'id', 'title', 'deleted_at')
+        trash_title=models.Case(
+            models.When(title='', then=models.F('body_markdown')),
+            default=models.F('title'),
+            output_field=models.TextField(),
+        ),
+    ).values('kind', 'id', 'trash_title', 'deleted_at')
     combined = topics.union(entries).order_by('-deleted_at', '-id', 'kind')
     total = combined.count()
     last_page = max(1, (total + per_page - 1) // per_page)
@@ -224,7 +228,7 @@ def page_for_user(user, page, per_page, *, page_size=20, page_size_max=100, now=
         TrashItem(
             kind=row['kind'],
             id=row['id'],
-            title=row['title'],
+            title=row['trash_title'],
             deleted_at=row['deleted_at'],
             days_left=max(0, retention_days - (now - row['deleted_at']).days),
         )

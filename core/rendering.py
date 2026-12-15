@@ -153,14 +153,14 @@ def validate_flavor(flavor):
 #
 # * ``MAX_RENDER_CHARS`` caps the linear work (parsing, sanitizing, memory).
 # * ``MAX_EMPHASIS_MARKERS`` caps the quadratic work; 8000 markers is far beyond
-#   any real prose (a very heavily formatted 64 KB document uses a few hundred)
+#   any real prose (a very heavily formatted 200 KB document uses a few hundred)
 #   and keeps the worst case under a second.
 #
 # Both are enforced by :func:`check_renderable`, which :func:`render` calls, so
 # every caller -- the entry save path, the backfill migration, and the Phase 15
 # preview endpoint -- is bounded by the same rule and none of them has to
 # remember it.
-MAX_RENDER_CHARS = 64 * 1024
+MAX_RENDER_CHARS = 200_000
 MAX_EMPHASIS_MARKERS = 8000
 
 

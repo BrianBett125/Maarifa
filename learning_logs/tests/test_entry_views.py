@@ -90,7 +90,7 @@ def test_new_entry_post_creates_an_entry_in_the_topic(client, user, topic):
         {'body_markdown': 'Learned about en passant.'},
     )
     assert response.status_code == 302
-    assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
+    assert response['Location'].startswith(reverse('learning_logs:topic', args=[topic.id]))
     assert Entry.objects.get(body_markdown='Learned about en passant.').topic == topic
 
 
@@ -151,11 +151,50 @@ def test_owner_can_open_the_edit_form_prefilled(client, user, topic):
 def test_edit_entry_post_updates_the_entry(client, user, topic):
     entry = Entry.objects.create(topic=topic, body_markdown='Before.')
     client.force_login(user)
-    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'body_markdown': 'After.'})
+    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {'body_markdown': 'After.', 'title': '', 'version': entry.version})
     assert response.status_code == 302
-    assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
+    assert response['Location'].startswith(reverse('learning_logs:topic', args=[topic.id]))
     entry.refresh_from_db()
     assert entry.body_markdown == 'After.'
+    assert entry.version == 2
+
+
+def test_stale_entry_edit_returns_conflict_with_latest_and_submitted_text(client, user, topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='Original')
+    Entry.objects.filter(pk=entry.pk).update(version=2)
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {
+        'body_markdown': 'Mine', 'title': 'My title', 'version': 1,
+    })
+    assert response.status_code == 409
+    assert b'Original' in response.content
+    assert b'Mine' in response.content
+    entry.refresh_from_db()
+    assert entry.body_markdown == 'Original'
+    assert entry.version == 2
+
+
+def test_entry_display_title_uses_title_heading_and_fallback(topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='')
+    entry.title = 'Chosen title'
+    assert entry.display_title == 'Chosen title'
+    entry.title = ''
+    entry.body_markdown = 'Intro line\n\n## Heading title\nBody'
+    assert entry.display_title == 'Heading title'
+    entry.body_markdown = 'A first line\nsecond line'
+    assert entry.display_title == 'A first line'
+
+
+def test_oversized_entry_edit_returns_422_without_writing(client, user, topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='Keep this')
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:edit_entry', args=[entry.id]), {
+        'body_markdown': 'x' * 200001, 'title': '', 'version': entry.version,
+    })
+    assert response.status_code == 422
+    assert b'200,000' in response.content
+    entry.refresh_from_db()
+    assert entry.body_markdown == 'Keep this'
 
 
 def test_edit_entry_requires_text(client, user, topic):
@@ -172,7 +211,7 @@ def test_edit_entry_cannot_reassign_the_topic(client, user, topic, other_topic):
     client.force_login(user)
     client.post(
         reverse('learning_logs:edit_entry', args=[entry.id]),
-        {'body_markdown': 'Still mine.', 'topic': other_topic.id},
+        {'body_markdown': 'Still mine.', 'topic': other_topic.id, 'title': '', 'version': entry.version},
     )
     entry.refresh_from_db()
     assert entry.topic == topic

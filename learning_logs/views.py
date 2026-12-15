@@ -21,6 +21,8 @@ from core.config import (
     feature_enabled,
     allowed_media_types,
     max_upload_bytes,
+    max_editor_chars,
+    editor_autosave_seconds,
     has,
     policy_for,
     render_markdown,
@@ -33,6 +35,7 @@ from core.config import settings as config_settings
 from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
 from .forms import AttachmentForm, EntryForm, TopicForm
+from . import editing as editing_service
 from .models import Attachment, Entry, Topic
 from . import trash as trash_service
 from . import tagging as tagging_service
@@ -357,7 +360,7 @@ def new_topic(request):
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     if request.method != 'POST':
         # No data submitted; create a blank form.
-        form = TopicForm()
+        form = TopicForm(initial={'version': 1})
     else:
         # POST data submitted; process data.
         form = TopicForm(data=request.POST)
@@ -393,7 +396,7 @@ def new_entry(request, topic_id):
 
     if request.method != 'POST':
         # No data submitted; create a blank form.
-        form = EntryForm()
+        form = EntryForm(initial={'version': 1})
     else:
         # POST data submitted; process data.
         form = EntryForm(data=request.POST)
@@ -410,7 +413,7 @@ def new_entry(request, topic_id):
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:
-                return redirect('learning_logs:topic', topic_id=topic_id)
+                return redirect(f"{reverse('learning_logs:topic', args=[topic_id])}?draft_saved=entry:{request.user.id}:new:{topic_id}")
 
     # Display a blank or invalid form.
     context = {
@@ -419,8 +422,11 @@ def new_entry(request, topic_id):
         'rich_editor': _rich_editor_enabled(request),
         'tags_enabled': tags_enabled,
         'current_tags': _tag_form_values(request, request.user, enabled=tags_enabled),
+        'autosave_seconds': editor_autosave_seconds(),
+        'max_chars': max_editor_chars(),
     }
-    return render(request, 'learning_logs/new_entry.html', context)
+    oversized = any(error.code == 'max_chars' for error in form.errors.as_data().get('body_markdown', []))
+    return render(request, 'learning_logs/new_entry.html', context, status=422 if oversized else 200)
 
 @login_required
 def edit_entry(request, entry_id):
@@ -433,22 +439,39 @@ def edit_entry(request, entry_id):
 
     if request.method != 'POST':
         # Initial request; pre-fill form with the current entry.
-        form = EntryForm(instance=entry)
+        form = EntryForm(instance=entry, initial={'version': entry.version}, require_version=True)
     else:
         # POST data submitted; process data.
-        form = EntryForm(instance=entry, data=request.POST)
+        form = EntryForm(instance=entry, data=request.POST, require_version=True)
         if form.is_valid():
             try:
                 with transaction.atomic():
-                    saved_entry = form.save()
+                    saved_entry = editing_service.save_entry(
+                        entry_id=entry.id, owner=request.user,
+                        expected_version=form.cleaned_data['version'],
+                        title=form.cleaned_data['title'],
+                        body_markdown=form.cleaned_data['body_markdown'],
+                    )
                     if tags_enabled:
                         tagging_service.set_tags(
                             saved_entry, _parse_form_tag_names(form.cleaned_data['tag_names'])
                         )
+            except editing_service.ConflictError as exc:
+                if exc.current is None or exc.current.deleted_at is not None:
+                    raise Http404 from exc
+                entry = exc.current
+                form.fields['version'].initial = entry.version
+                return render(request, 'learning_logs/edit_entry.html', {
+                    'entry': entry, 'topic': topic, 'form': form,
+                    'rich_editor': _rich_editor_enabled(request), 'tags_enabled': tags_enabled,
+                    'current_tags': _tag_form_values(request, request.user, entry, enabled=tags_enabled),
+                    'conflict': True, 'submitted_title': request.POST.get('title', ''),
+                    'submitted_body': request.POST.get('body_markdown', ''),
+                }, status=409)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:
-                return redirect('learning_logs:topic', topic_id=topic.id)
+                return redirect(f"{reverse('learning_logs:topic', args=[topic.id])}?draft_saved=entry:{request.user.id}:{entry.id}")
 
     context = {
         'entry': entry,
@@ -457,8 +480,11 @@ def edit_entry(request, entry_id):
         'rich_editor': _rich_editor_enabled(request),
         'tags_enabled': tags_enabled,
         'current_tags': _tag_form_values(request, request.user, entry, enabled=tags_enabled),
+        'autosave_seconds': editor_autosave_seconds(),
+        'max_chars': max_editor_chars(),
     }
-    return render(request, 'learning_logs/edit_entry.html', context)
+    oversized = any(error.code == 'max_chars' for error in form.errors.as_data().get('body_markdown', []))
+    return render(request, 'learning_logs/edit_entry.html', context, status=422 if oversized else 200)
 
 @login_required
 def edit_topic(request, topic_id):
@@ -475,18 +501,32 @@ def edit_topic(request, topic_id):
 
     if request.method != 'POST':
         # Initial request; pre-fill form with the current topic text.
-        form = TopicForm(instance=topic)
+        form = TopicForm(instance=topic, initial={'version': topic.version}, require_version=True)
     else:
         # POST data submitted; process data.
-        form = TopicForm(instance=topic, data=request.POST)
+        form = TopicForm(instance=topic, data=request.POST, require_version=True)
         if form.is_valid():
             try:
                 with transaction.atomic():
-                    saved_topic = form.save()
+                    saved_topic = editing_service.rename_topic(
+                        topic_id=topic.id, owner=request.user,
+                        expected_version=form.cleaned_data['version'],
+                        text=form.cleaned_data['text'],
+                    )
                     if tags_enabled:
                         tagging_service.set_tags(
                             saved_topic, _parse_form_tag_names(form.cleaned_data['tag_names'])
                         )
+            except editing_service.ConflictError as exc:
+                if exc.current is None or exc.current.deleted_at is not None:
+                    raise Http404 from exc
+                topic = exc.current
+                form.fields['version'].initial = topic.version
+                return render(request, 'learning_logs/edit_topic.html', {
+                    'topic': topic, 'form': form, 'tags_enabled': tags_enabled,
+                    'current_tags': _tag_form_values(request, request.user, topic, enabled=tags_enabled),
+                    'conflict': True, 'submitted_text': request.POST.get('text', ''),
+                }, status=409)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:

@@ -62,7 +62,7 @@ application has no such routes or data sources.
           </div>
         </div>
         <a class="mf-sidebar__account-link" href="{% url 'accounts:password_change' %}">Change password</a>
-        <form action="{% url 'accounts:logout' %}" method="post">
+        <form action="{% url 'accounts:logout' %}" method="post" data-clear-drafts>
           {% csrf_token %}
           <button type="submit" name="submit" class="mf-sidebar__logout">
             {% include "theme/components/icon.html" with name="log-out" only %}

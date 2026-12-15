@@ -858,6 +858,24 @@
     margin-top: var(--mf-space-5);
   }
 
+  .mf-conflict-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mf-space-4);
+    margin-block: var(--mf-space-4);
+  }
+
+  .mf-conflict-columns pre {
+    max-height: 24rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 42rem) {
+    .mf-conflict-columns { grid-template-columns: 1fr; }
+  }
+
   .mf-topic-toolbar {
     justify-content: space-between;
     margin-bottom: var(--mf-space-4);

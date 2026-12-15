@@ -1,8 +1,10 @@
 import os
+import re
 from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
 
 from core.workflows import WorkflowEntity
@@ -77,6 +79,7 @@ class Topic(SoftDeleteMixin):
     workflow_entity = WorkflowEntity.TOPIC.value
 
     text = models.CharField(max_length=200)
+    version = models.PositiveIntegerField(default=1, editable=False, validators=[MinValueValidator(1)])
     date_added = models.DateTimeField(auto_now_add=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     workflow_state = models.ForeignKey(
@@ -118,6 +121,8 @@ class Entry(SoftDeleteMixin):
     # turns it into sanitized HTML (``body_html``) on every save, so a template
     # renders ``body_html`` and never the source.
     body_markdown = models.TextField()
+    title = models.CharField(max_length=200, blank=True)
+    version = models.PositiveIntegerField(default=1, editable=False, validators=[MinValueValidator(1)])
     # The sanitized render of ``body_markdown``, refreshed by ``save`` below. Not
     # editable in a form (it is derived) and non-null so every row has a render.
     # Because it is produced by the Phase 13 sanitizer, it is the only entry field
@@ -176,6 +181,20 @@ class Entry(SoftDeleteMixin):
     def __str__(self):
         """Return a simple string representing the entry."""
         return f"{self.body_markdown[:50]}..."
+
+    @property
+    def display_title(self):
+        """A useful short title for titled and untitled notes."""
+        if self.title.strip():
+            return self.title.strip()
+        heading = re.search(r'(?m)^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$', self.body_markdown)
+        candidate = heading.group(1) if heading else next(
+            (line.strip() for line in self.body_markdown.splitlines() if line.strip()),
+            'Learning note',
+        )
+        if len(candidate) > 80:
+            return candidate[:79].rstrip() + '…'
+        return candidate
 
 
 def attachment_upload_to(instance, filename):

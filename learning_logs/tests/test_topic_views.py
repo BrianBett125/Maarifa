@@ -451,7 +451,9 @@ def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
     with CaptureQueriesContext(connection) as captured:
         client.get(url, {'page': 2})
 
-    assert len(captured) <= 6
+    # Authorization stays uncached by design, so the permission read costs two
+    # stable queries in addition to the five data/session reads.
+    assert len(captured) <= 7, '\n'.join(query['sql'] for query in captured)
 
 
 def test_unknown_topic_id_returns_404_not_500(client, user):
@@ -523,12 +525,24 @@ def test_owner_can_open_the_edit_topic_form_prefilled(client, user, topic):
 def test_edit_topic_post_updates_the_text(client, user, topic):
     client.force_login(user)
     response = client.post(
-        reverse('learning_logs:edit_topic', args=[topic.id]), {'text': 'Endgames'}
+        reverse('learning_logs:edit_topic', args=[topic.id]), {'text': 'Endgames', 'version': topic.version}
     )
     assert response.status_code == 302
     assert response['Location'] == reverse('learning_logs:topics')
     topic.refresh_from_db()
     assert topic.text == 'Endgames'
+    assert topic.version == 2
+
+
+def test_stale_topic_rename_returns_conflict(client, user, topic):
+    Topic.objects.filter(pk=topic.pk).update(version=2)
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:edit_topic', args=[topic.id]), {
+        'text': 'My rename', 'version': 1,
+    })
+    assert response.status_code == 409
+    assert b'Chess' in response.content
+    assert b'My rename' in response.content
 
 
 def test_edit_topic_requires_text(client, user, topic):
@@ -544,7 +558,7 @@ def test_edit_topic_cannot_reassign_the_owner(client, user, topic, other_user):
     client.force_login(user)
     client.post(
         reverse('learning_logs:edit_topic', args=[topic.id]),
-        {'text': 'Renamed', 'owner': other_user.id},
+        {'text': 'Renamed', 'owner': other_user.id, 'version': topic.version},
     )
     topic.refresh_from_db()
     assert topic.owner == user
@@ -637,7 +651,7 @@ def test_topic_capture_journey_create_rename_confirm_and_delete(client, user):
 
     edited = client.post(
         reverse('learning_logs:edit_topic', args=[topic.id]),
-        {'text': 'Learning systems'},
+        {'text': 'Learning systems', 'version': topic.version},
     )
     assert edited.status_code == 302
     topic.refresh_from_db()

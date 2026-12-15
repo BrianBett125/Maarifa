@@ -132,7 +132,7 @@ the read path audits (`setting.read.invalid`) and falls back to the default, so 
 misconfigured row never 500s a page. The data migration that backfills
 `body_html` (Phase 14) calls this same pipeline. The pipeline is bounded:
 `render` first runs `check_renderable`, which rejects a body past
-`MAX_RENDER_CHARS` (64 KB) or `MAX_EMPHASIS_MARKERS` (8000) with
+`MAX_RENDER_CHARS` (200,000 characters) or `MAX_EMPHASIS_MARKERS` (8000) with
 `RenderInputTooLarge`. Without it, Python-Markdown's inline-emphasis pass is
 quadratic in the marker count, so an attacker-shaped body (150 KB of `*a*` is
 about 90 seconds of CPU) is a cheap way to pin a worker through `Entry.save` or

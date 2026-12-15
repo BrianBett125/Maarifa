@@ -422,15 +422,15 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash. **In progress:** G0.4, Manual tags.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags. **In progress:** G0.5, Entry titles, optimistic locking, draft safety.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
-| G0.4 | Manual tags | In progress | | Implementation complete; lint, migration checks, Chromium acceptance, and 1,176 tests pass; awaiting merge. |
-| G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
+| G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
+| G0.5 | Entry titles, optimistic locking, draft safety | In progress | | Implementation and acceptance checks complete on `g05-entry-safety`; full suite, lint, migrations, and browser checks pass; awaiting merge. |
 | G0.6 | Account and preferences | Todo | | |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |
 | G1.2 | Version history and restore | Todo | | |

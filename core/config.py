@@ -802,8 +802,34 @@ def render_markdown(text, flavor=None):
     The parsing and sanitizing happen in the pure ``core.rendering.render``; this
     function only resolves the configuration.
     """
+    text = '' if text is None else str(text)
+    text_limit = max_editor_chars()
+    if len(text) > text_limit:
+        raise rendering.RenderInputTooLarge(
+            f'Markdown is too long. The maximum is {text_limit:,} characters.'
+        )
     resolved = flavor if flavor is not None else markdown_flavor()
     return rendering.render(text, resolved)
+
+
+def max_editor_chars():
+    """Configured editor limit, never above the renderer's hard ceiling."""
+    value = settings.get('editor.max_chars', default=200_000)
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        value = 200_000
+    return min(max(value, 1), rendering.MAX_RENDER_CHARS)
+
+
+def editor_autosave_seconds():
+    """Configured local draft debounce, clamped to a practical interval."""
+    value = settings.get('editor.autosave_seconds', default=5)
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        value = 5
+    return min(max(value, 1), 60)
 
 
 # ---------------------------------------------------------------------------

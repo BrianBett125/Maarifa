@@ -2,12 +2,17 @@ from django import forms
 from django.template.defaultfilters import filesizeformat
 
 from core import media, rendering
-from core.config import allowed_media_types, max_upload_bytes
+from core.config import allowed_media_types, max_upload_bytes, max_editor_chars
 
 from .models import Attachment, Topic, Entry
 
 class TopicForm(forms.ModelForm):
     tag_names = forms.CharField(required=False, label='Tags')
+    version = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, require_version=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['version'].required = require_version
 
     class Meta:
         model = Topic
@@ -20,15 +25,21 @@ class TopicForm(forms.ModelForm):
 
 class EntryForm(forms.ModelForm):
     tag_names = forms.CharField(required=False, label='Tags')
+    version = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, require_version=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['version'].required = require_version
 
     class Meta:
         model = Entry
         # ``body_markdown`` is the authoring field: the raw Markdown the author
         # types. ``body_html`` is derived by ``Entry.save`` and is never edited
         # directly, so it is not a form field.
-        fields = ['body_markdown']
+        fields = ['title', 'body_markdown']
         labels = {'body_markdown': ''}
         widgets = {
+            'title': forms.TextInput(attrs={'aria-label': 'Entry title'}),
             'body_markdown': forms.Textarea(
                 attrs={'cols': 80, 'aria-label': 'Entry text'}
             )
@@ -45,10 +56,15 @@ class EntryForm(forms.ModelForm):
         The bound itself stays in ``core.rendering`` -- this only surfaces it.
         """
         value = self.cleaned_data['body_markdown']
+        limit = max_editor_chars()
+        if len(value) > limit:
+            raise forms.ValidationError(
+                f'Entry text must be {limit:,} characters or fewer.', code='max_chars'
+            )
         try:
             rendering.check_renderable(value)
         except rendering.RenderInputTooLarge as exc:
-            raise forms.ValidationError(str(exc)) from exc
+            raise forms.ValidationError(str(exc), code='render_bound') from exc
         return value
 
 

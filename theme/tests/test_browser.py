@@ -660,3 +660,31 @@ def test_confirm_dialog_opens_resets_defaults_and_restores_focus(page):
     assert dialog_message.text_content() == 'Default prompt'
     assert dialog_form.get_attribute('action') == '/default/'
 
+
+def test_entry_editor_offers_and_restores_a_local_draft(entry_editor_visual_page):
+    root = entry_editor_visual_page.locator('[data-draft-form]')
+    draft_key = root.get_attribute('data-draft-key')
+    entry_editor_visual_page.evaluate(
+        """key => localStorage.setItem(`mf:draft:${key}`, JSON.stringify({
+          body: 'Restored browser draft', title: 'Saved title', savedAt: Date.now() + 1000
+        }))""",
+        draft_key,
+    )
+    entry_editor_visual_page.reload()
+    entry_editor_visual_page.get_by_role('button', name='Restore').click()
+    assert entry_editor_visual_page.locator('#id_body_markdown').input_value() == 'Restored browser draft'
+    assert entry_editor_visual_page.locator('#id_title').input_value() == 'Saved title'
+
+
+def test_logout_clears_all_local_drafts(entry_editor_visual_page):
+    entry_editor_visual_page.evaluate("""() => {
+      localStorage.setItem('mf:draft:entry:one', '{}');
+      localStorage.setItem('mf:draft:entry:two', '{}');
+      document.querySelector('[data-clear-drafts]').dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    }""")
+    assert entry_editor_visual_page.evaluate(
+        "() => Object.keys(localStorage).filter(key => key.startsWith('mf:draft:')).length"
+    ) == 0
+

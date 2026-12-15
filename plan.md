@@ -495,6 +495,14 @@ Perf:     topics <= 5 queries; topic detail <= 6 queries, attachments fetched
 - **Tests / evals:** gate (managers, cascade marker, restore matrix, purge task, isolation), browser (undo flow). Corpus eval: delete/restore round trip leaves data byte-identical.
 - **Old ref:** new.
 
+### Contract: G0.5 Entry edits and local drafts (implementation)
+
+- Entry writes use the `version` submitted by the edit form. A matching version is updated atomically and increments once; a mismatch returns HTTP 409 with the current body/version and the submitted body/title. Topic renames use the same conditional update and version increment.
+- New topics and entries start at version 1. Versions are server-owned and never accepted as editable model fields.
+- `editor.max_chars` defaults to 200,000 and is capped by the Markdown renderer's hard limit. An over-limit save returns HTTP 422; the preview endpoint keeps its HTTP 413 response for unrenderable input.
+- Draft storage uses `mf:draft:entry:<user-id>:<entry-id>` for existing entries and `mf:draft:entry:<user-id>:new:<topic-id>` for new entries. Draft writes are debounced; successful saves clear their key, logout clears all Maarifa draft keys, and login return retains the draft.
+- Entry list headings use the explicit title, otherwise the first Markdown heading, otherwise the first non-empty line; the fallback is truncated to 80 characters and empty content reads “Learning note”.
+
 ### Contract: G0.3 Soft delete and trash (implementation)
 
 ```text
@@ -1610,8 +1618,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
-| G0.4 | Manual tags | In progress | | Implementation complete; lint, migration checks, Chromium acceptance, and 1,176 tests pass; awaiting merge. |
-| G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
+| G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
+| G0.5 | Entry titles, optimistic locking, draft safety | In progress | | Implementation and acceptance checks complete on `g05-entry-safety`; full suite, lint, migrations, and browser checks pass; awaiting merge. |
 | G0.6 | Account and preferences | Todo | | |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |
 | G1.2 | Version history and restore | Todo | | |

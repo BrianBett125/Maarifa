@@ -19,7 +19,7 @@
     <article class="mf-card mf-entry">
       <header class="mf-card__header">
         <div>
-          <h2 class="mf-card__title">{% trans "Learning note" %}</h2>
+          <h2 class="mf-card__title">{{ entry.display_title|default:"Learning note" }}</h2>
           <p class="mf-card__meta">
             <time datetime="{{ entry.date_added|date:'c' }}">{{ entry.date_added|date:'M j, Y · H:i' }}</time>
             {% if entry.updated_at != entry.date_added %}<span>{% blocktrans with date=entry.updated_at|date:'M j, Y' %}Updated {{ date }}{% endblocktrans %}</span>{% endif %}
