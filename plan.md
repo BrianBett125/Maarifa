@@ -1557,7 +1557,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
-| G0.2 | HTMX foundation and the standard list | In progress | | Backend contract recorded; frontend and gates in progress. |
+| G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |

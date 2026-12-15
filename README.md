@@ -416,12 +416,12 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation. **Next:** G0.2.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list. **Next:** G0.3.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
-| G0.2 | HTMX foundation and the standard list | In progress | | Backend contract recorded; frontend and gates in progress. |
+| G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |

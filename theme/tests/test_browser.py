@@ -269,6 +269,9 @@ def test_home_hero_fits_common_viewport_widths(home_page, width):
 def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width):
     """The list becomes stacked cards on phones and remains contained on wider screens."""
     table_page.set_viewport_size({'width': width, 'height': 800})
+    table_page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    )
     overflow = table_page.evaluate(
         '() => document.documentElement.scrollWidth - window.innerWidth'
     )
@@ -307,15 +310,25 @@ def test_workspace_drawer_opens_closes_and_returns_focus(table_page, width):
 
 
 def test_topics_index_template_has_no_axe_violations(table_page, axe):
+    table_page.evaluate('() => document.fonts.ready')
+    table_page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    )
     results = axe.run(table_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
     table_page.locator('html').evaluate(
         '(element) => element.setAttribute("data-theme", "dark")'
     )
+    table_page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    )
     results = axe.run(table_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
     table_page.locator('html').evaluate(
         '(element) => element.removeAttribute("data-theme")'
+    )
+    table_page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
     )
 
 
@@ -398,9 +411,13 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
 
     for width in (320, 375, 768, 1280, 1440):
         table_page.set_viewport_size({'width': width, 'height': 812})
-        assert table_page.evaluate(
-            'document.documentElement.scrollWidth <= window.innerWidth'
-        ), f'topics overflow at {width}px'
+        table_page.evaluate(
+            '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+        )
+        overflow = table_page.evaluate(
+            '() => document.documentElement.scrollWidth - window.innerWidth'
+        )
+        assert overflow <= 0, f'topics overflow by {overflow}px at {width}px'
 
     no_js_context = _browser.new_context(java_script_enabled=False)
     no_js_page = no_js_context.new_page()
@@ -446,6 +463,9 @@ def test_topic_lifecycle_controls_have_no_axe_violations(topic_lifecycle_page, a
     assert results.violations_count == 0, '\n' + results.generate_report()
     topic_lifecycle_page.locator('html').evaluate(
         '(element) => element.setAttribute("data-theme", "dark")'
+    )
+    topic_lifecycle_page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
     )
     results = axe.run(topic_lifecycle_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
