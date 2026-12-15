@@ -2,6 +2,7 @@ import os
 from uuid import uuid4
 
 from django.contrib.auth.models import User
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models, transaction
 
 from core.workflows import WorkflowEntity
@@ -229,3 +230,48 @@ class Attachment(models.Model):
         return self.original_name
 
 # Create your models here.
+
+
+class Tag(models.Model):
+    """A learner-owned label reusable across topics and entries."""
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tags')
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=64, allow_unicode=True)
+    color = models.CharField(max_length=24, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'slug'], name='tag_owner_slug_uniq'),
+        ]
+        ordering = ['name', 'id']
+
+    def __str__(self):
+        return self.name
+
+
+class ContentTag(models.Model):
+    """An assignment to an allowlisted learner object."""
+
+    class Source(models.TextChoices):
+        MANUAL = 'manual', 'Manual'
+        AI = 'ai', 'AI'
+
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name='assignments')
+    content_type = models.ForeignKey('contenttypes.ContentType', on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    content_object = GenericForeignKey('content_type', 'object_id')
+    source = models.CharField(max_length=12, choices=Source.choices, default=Source.MANUAL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['tag', 'content_type', 'object_id'],
+                name='content_tag_assignment_uniq',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['content_type', 'object_id'], name='content_tag_object_idx'),
+        ]

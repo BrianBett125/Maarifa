@@ -120,8 +120,9 @@ def test_body_html_is_derived_and_not_form_editable():
     assert field.blank is True
 
 
-def test_entry_form_only_offers_the_markdown_field():
-    assert set(EntryForm().fields) == {'body_markdown'}
+def test_entry_form_keeps_markdown_and_manual_tags_as_its_only_fields():
+    assert set(EntryForm().fields) == {'body_markdown', 'tag_names'}
+    assert 'tag_names' not in {field.name for field in Entry._meta.fields}
 
 
 def test_updated_at_advances_on_save(topic):

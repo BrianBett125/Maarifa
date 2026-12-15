@@ -487,11 +487,11 @@ Perf:     topics <= 5 queries; topic detail <= 6 queries, attachments fetched
 - **Config:** `trash.retention_days` (30); flag `trash`; purge `ScheduleConfig` row (daily).
 - **Edge cases:** EC-02, EC-03, EC-07, EC-10.
 - **Acceptance:**
-  - [ ] Delete then Undo restores the topic with exactly its entries.
-  - [ ] A trashed item 404s on its normal URL and never appears in lists.
-  - [ ] Restoring an entry whose topic is trashed returns 409 with a clear message.
-  - [ ] Purge removes rows, attachment files and (later) index/link rows; the retention `Setting` changes the cutoff with no deploy.
-  - [ ] Cross-user trash access 404s.
+  - [x] Delete then Undo restores the topic with exactly its entries.
+  - [x] A trashed item 404s on its normal URL and never appears in lists.
+  - [x] Restoring an entry whose topic is trashed returns 409 with a clear message.
+  - [x] Purge removes rows and attachment files; the retention `Setting` changes the cutoff with no deploy. Index/link cleanup applies when those features land.
+  - [x] Cross-user trash access 404s.
 - **Tests / evals:** gate (managers, cascade marker, restore matrix, purge task, isolation), browser (undo flow). Corpus eval: delete/restore round trip leaves data byte-identical.
 - **Old ref:** new.
 
@@ -535,12 +535,36 @@ Perf:     trash view <= 6 DB queries with warm settings/flag cache; each of the
 - **Config:** `tags.max_per_item` (10), `tags.max_length` (40); flag `tags`.
 - **Edge cases:** EC-10, EC-17.
 - **Acceptance:**
-  - [ ] "Python", "python " and "PYTHON" resolve to one tag; Swahili diacritics and emoji are handled.
-  - [ ] Merging two tags re-points content with no duplicates and no orphan rows.
-  - [ ] A user can never attach another user's tag; cross-user suggestions never leak.
-  - [ ] Chip input is fully keyboard operable and announced.
+  - [x] "Python", "python " and "PYTHON" resolve to one tag; Unicode diacritics and emoji are handled.
+  - [x] Merging two tags re-points content with no duplicates and no orphan rows.
+  - [x] A user can never attach another user's tag; cross-user suggestions never leak.
+  - [x] Chip input is fully keyboard operable and announced.
 - **Tests / evals:** gate (normalization table, merge, ownership, limits), browser (chip input), axe.
 - **Old ref:** new (the README "tagging system" idea; V1.3 AI tagging reuses it).
+
+### Contract: G0.4 Manual tags (implementation)
+
+```text
+URLs:     tag_suggest | GET  | /tags/suggest/?q=                 | login | tags | -
+          set_tags    | POST | /tags/set/<kind>/<id>/            | login | tags | topic.edit / entry.edit
+          tags        | GET  | /tags/                             | login | tags | -
+          tag_rename  | POST | /tags/<id>/rename/                | login | tags | -
+          tag_merge   | POST | /tags/<id>/merge/<target_id>/     | login | tags | -
+          tag_delete  | POST | /tags/<id>/delete/                | login | tags | -
+Models:   Tag(owner,name,slug,color,created_at); ContentTag(tag,content_type,
+          object_id,source,created_at); content type allowlist: topic, entry
+          Sources: manual, ai; unique content assignment per tag/object
+Service:  normalize Unicode NFKC, collapse whitespace, casefold for slug;
+          set_tags is the only assignment write path; owner and content type
+          checked before writes; rename/merge/delete are atomic and owner scoped
+Limits:   tags.max_per_item=10; tags.max_length=40; FeatureFlag tags seeded off
+Filter:   GET /topics/?tag=<slug>&tag=<slug> applies AND semantics; page links
+          and search preserve all active tag values; counts exclude tombstones
+Events:   tags-changed after successful assignment; suggestions never cross owners
+Errors:   404 for another owner's content or tag; 400 for invalid/too many names
+Perf:     per-item assignments are prefetched for lists; suggestions bounded
+          to 10; list filter uses grouped assignment counts, not Python filtering
+```
 
 ### G0.5 Entry titles, optimistic locking and draft safety
 
@@ -1585,8 +1609,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
-| G0.3 | Soft delete and trash | In progress | | Implementation complete; lint, migration check, focused and full test suites pass; awaiting merge. |
-| G0.4 | Manual tags | Todo | | |
+| G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
+| G0.4 | Manual tags | In progress | | Implementation complete; lint, migration checks, Chromium acceptance, and 1,176 tests pass; awaiting merge. |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
 | G0.6 | Account and preferences | Todo | | |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |

@@ -1545,4 +1545,61 @@
     padding: 0;
     list-style: none;
   }
+
+  /* --- Manual tag chips (G0.4) --- */
+  .mf-tag-editor__chips,
+  .mf-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mf-tag-editor__input { margin-block-start: var(--mf-space-2); }
+  .mf-tag-list { margin-block-start: var(--mf-space-1); }
+
+  .mf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mf-space-1);
+    border: 1px solid var(--mf-color-border);
+    border-radius: 999px;
+    background: var(--mf-color-surface-sunken);
+    color: var(--mf-color-text);
+    padding: 0.125rem var(--mf-space-2);
+    font-size: var(--mf-text-sm);
+    text-decoration: none;
+  }
+
+  .mf-chip button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0 0.125rem;
+  }
+
+  .mf-tag-management {
+    display: grid;
+    gap: var(--mf-space-4);
+  }
+
+  .mf-tag-management__item {
+    display: grid;
+    gap: var(--mf-space-3);
+  }
+
+  .mf-tag-management__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mf-space-2);
+  }
+
+  .mf-tag-management__form .mf-field {
+    min-width: 12rem;
+    flex: 1 1 12rem;
+  }
 }

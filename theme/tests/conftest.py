@@ -360,6 +360,59 @@ def topic_capture_page(page, request):
     return _serve_theme_page(page, html)
 
 
+@pytest.fixture
+def tag_input_page(page):
+    """The actual topic form with its G0.4 chip control enabled."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    from learning_logs.forms import TopicForm
+
+    request = RequestFactory().get('/new_topic/')
+    request.resolver_match = resolve(request.path_info)
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    html = render_to_string(
+        'learning_logs/new_topic.html',
+        {
+            'form': TopicForm(),
+            'tags_enabled': True,
+            'current_tags': ['Python'],
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
+    )
+    return _serve_theme_page(page, html)
+
+
+@pytest.fixture
+def tag_management_page(page):
+    """The actual tags manager with representative rows and safe actions."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    request = RequestFactory().get('/tags/')
+    request.resolver_match = resolve(request.path_info)
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    html = render_to_string(
+        'learning_logs/tags.html',
+        {
+            'tags': [
+                SimpleNamespace(id=1, name='Python', live_count=4),
+                SimpleNamespace(id=2, name='Swahili', live_count=2),
+            ],
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
+    )
+    return _serve_theme_page(page, html)
+
+
 @pytest.fixture(params=('new', 'edit', 'invalid'))
 def entry_editor_page(page, request):
     """The real Markdown authoring form in its clean and validation states."""

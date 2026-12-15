@@ -19,6 +19,7 @@
         </div>
       {% endif %}
       {% include "learning_logs/_topic_field.html" with field=form.text only %}
+      {% if tags_enabled %}{% include "learning_logs/fragments/_tag_input.html" with tag_input_id="new-topic-tags" current_tags=current_tags only %}{% for error in form.tag_names.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Create topic</button>
         <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topics' %}">Cancel</a>

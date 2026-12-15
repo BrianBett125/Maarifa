@@ -3,6 +3,16 @@
   <p class="mf-toolbar__summary" data-autofocus tabindex="-1">
     {% blocktrans count total=entries_page.paginator.count %}{{ total }} note{% plural %}{{ total }} notes{% endblocktrans %}
   </p>
+  {% if tags_enabled %}
+    <form class="mf-toolbar__form" method="get" action="{{ filter_action }}" hx-get="{{ filter_action }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">
+      <label class="visually-hidden" for="entries-tag-filter">{% trans "Filter notes by tags" %}</label>
+      <select class="mf-field" id="entries-tag-filter" name="tag" multiple aria-label="{% trans 'Filter notes by tags' %}">
+        {% for tag in filter_tags %}<option value="{{ tag.slug }}"{% if tag.slug in query.tags %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+      </select>
+      <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Apply tags" %}</button>
+      <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:tags' %}">{% trans "Manage tags" %}</a>
+    </form>
+  {% endif %}
 </div>
 <div class="mf-entry-list">
   {% for entry in entries %}
@@ -16,6 +26,7 @@
           </p>
           {% workflow_state entry as entry_status %}
           {% include "theme/components/status_badge.html" with state=entry_status only %}
+          {% if entry.display_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in entry.display_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
         </div>
         <div class="mf-entry__actions">
           {% workflow_transitions entry as entry_transitions %}
@@ -79,11 +90,11 @@
   <nav class="mf-pagination" aria-label="{% trans 'Entries pagination' %}">
     <p class="mf-toolbar__summary">{% blocktrans with current=entries_page.number total=entries_page.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</p>
     <ul class="mf-pagination__list">
-      <li>{% if entries_page.has_previous %}<a class="mf-pagination__link" rel="prev" href="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Previous" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Previous" %}</span>{% endif %}</li>
+      <li>{% if entries_page.has_previous %}<a class="mf-pagination__link" rel="prev" href="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-get="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Previous" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Previous" %}</span>{% endif %}</li>
       {% for number in entries_page_range %}
         <li>{% if number == entries_page.paginator.ELLIPSIS %}<span class="mf-pagination__link" aria-disabled="true">…</span>{% elif number == entries_page.number %}<span class="mf-pagination__link" aria-current="page">{{ number }}</span>{% else %}<a class="mf-pagination__link" aria-label="{% blocktrans with number=number %}Page {{ number }}{% endblocktrans %}" href="?page={{ number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{{ number }}</a>{% endif %}</li>
       {% endfor %}
-      <li>{% if entries_page.has_next %}<a class="mf-pagination__link" rel="next" href="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Next" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Next" %}</span>{% endif %}</li>
+        <li>{% if entries_page.has_next %}<a class="mf-pagination__link" rel="next" href="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-get="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Next" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Next" %}</span>{% endif %}</li>
     </ul>
   </nav>
 {% endif %}

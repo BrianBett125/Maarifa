@@ -13,6 +13,7 @@
   <div class="mf-topic-toolbar">
     {% workflow_state topic as status_name %}
     {% include "theme/components/status_badge.html" with state=status_name only %}
+    {% if topic_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
     <div class="mf-topic-toolbar__actions">
       {% workflow_transitions topic as topic_transitions %}
       {% for edge in topic_transitions %}

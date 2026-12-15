@@ -34,9 +34,19 @@ application has no such routes or data sources.
             </a>
           </li>
         {% endif %}
+        {% feature_enabled "tags" as show_tags %}
+        {% if show_tags %}
+          <li>
+            <a class="mf-sidebar__link" href="{% url 'learning_logs:tags' %}"
+               {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name == 'tags' %}aria-current="page"{% endif %}>
+              {% include "theme/components/icon.html" with name="file-text" only %}
+              <span>{% trans "Tags" %}</span>
+            </a>
+          </li>
+        {% endif %}
         <li>
           <a class="mf-sidebar__link" href="{% url 'learning_logs:topics' %}"
-             {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' and request.resolver_match.url_name != 'trash' %}aria-current="page"{% endif %}>
+             {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' and request.resolver_match.url_name != 'trash' and request.resolver_match.url_name != 'tags' %}aria-current="page"{% endif %}>
             {% include "theme/components/icon.html" with name="book-open" only %}
             <span>Topics</span>
           </a>
