@@ -1,19 +1,23 @@
 {% extends "learning_logs/base.html" %}
+{% load i18n %}
 
 {% block page_header %}
-  {% include "theme/components/page_header.html" with title="Delete topic" subtitle="Review the impact before you continue." heading_id="delete-topic-heading" heading_tabindex="-1" heading_autofocus=True only %}
+  {% trans "Delete topic" as delete_title %}
+  {% trans "Review the impact before you continue." as delete_subtitle %}
+  {% include "theme/components/page_header.html" with title=delete_title subtitle=delete_subtitle heading_id="delete-topic-heading" heading_tabindex="-1" heading_autofocus=True only %}
 {% endblock page_header %}
 
 {% block content %}
   {% with count=topic.entry_set.count %}
-    <section class="mf-card mf-form-card mf-confirm-card" aria-labelledby="delete-topic-title">
-      <p class="mf-alert mf-alert--danger">Irreversible action</p>
-      <h2 class="mf-card__title" id="delete-topic-title">Delete “{{ topic.text }}”?</h2>
-      <p>This will permanently remove the topic and its {{ count }} entr{{ count|pluralize:"y,ies" }}. You can't undo this action.</p>
-      <form class="mf-form__actions" action="{% url 'learning_logs:delete_topic' topic.id %}" method="post">
+    <section class="mf-card mf-form-card mf-confirm-card" id="delete-confirmation" aria-labelledby="delete-topic-title">
+      <p class="mf-alert mf-alert--warning">{% trans "Reversible action" %}</p>
+      <h2 class="mf-card__title" id="delete-topic-title">{% blocktrans with title=topic.text %}Move “{{ title }}” to Trash?{% endblocktrans %}</h2>
+      <p>{% blocktrans with count=count %}This moves the topic and its {{ count }} entries to Trash. You can restore them until the retention period ends.{% endblocktrans %}</p>
+      <form class="mf-form__actions" action="{% url 'learning_logs:delete_topic' topic.id %}" method="post"
+            hx-post="{% url 'learning_logs:delete_topic' topic.id %}" hx-target="#delete-confirmation" hx-swap="outerHTML">
         {% csrf_token %}
-        <button type="submit" class="mf-btn mf-btn--danger" name="submit">Delete topic</button>
-        <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">Keep topic</a>
+        <button type="submit" class="mf-btn mf-btn--danger" name="submit">{% trans "Move to trash" %}</button>
+        <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' topic.id %}">{% trans "Keep topic" %}</a>
       </form>
     </section>
   {% endwith %}

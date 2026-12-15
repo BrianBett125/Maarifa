@@ -595,15 +595,17 @@ def test_delete_topic_confirmation_counts_its_entries(client, user, topic):
     assert '2 entries' in html
 
 
-def test_delete_topic_post_deletes_the_topic_and_its_entries(client, user, topic):
+def test_delete_topic_post_trashes_the_topic_and_its_entries(client, user, topic):
     Entry.objects.create(topic=topic, body_markdown='Goes with the topic.')
     client.force_login(user)
     response = client.post(reverse('learning_logs:delete_topic', args=[topic.id]))
     assert response.status_code == 302
     assert response['Location'] == reverse('learning_logs:topics')
     assert not Topic.objects.filter(pk=topic.pk).exists()
-    # Entry.topic cascades, so the topic's entries go with it.
+    deleted_topic = Topic.all_objects.get(pk=topic.pk)
+    assert deleted_topic.deleted_at is not None
     assert Entry.objects.filter(topic_id=topic.pk).count() == 0
+    assert Entry.all_objects.filter(topic_id=topic.pk, deleted_with=deleted_topic.deletion_token).count() == 1
 
 
 def test_user_cannot_open_another_users_topic_delete_form(client, user, other_topic):
@@ -643,7 +645,7 @@ def test_topic_capture_journey_create_rename_confirm_and_delete(client, user):
 
     confirmation = client.get(reverse('learning_logs:delete_topic', args=[topic.id]))
     assert confirmation.status_code == 200
-    assert 'Delete “Learning systems”?' in confirmation.content.decode()
+    assert 'Move “Learning systems” to Trash?' in confirmation.content.decode()
     assert Topic.objects.filter(pk=topic.pk).exists()
 
     deleted = client.post(reverse('learning_logs:delete_topic', args=[topic.id]))

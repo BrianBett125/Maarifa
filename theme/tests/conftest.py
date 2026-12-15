@@ -277,6 +277,44 @@ def table_page(page):
     return _serve_theme_page(page, html)
 
 
+@pytest.fixture
+def trash_page(page):
+    """The real trash screen with synthetic rows, rendered without a DB."""
+    from types import SimpleNamespace
+
+    from django.test import RequestFactory
+
+    request = RequestFactory().get('/trash/')
+    request.resolver_match = resolve(request.path_info)
+    user = SimpleNamespace(is_authenticated=True, username='learner')
+    now = datetime(2026, 12, 15, 9, tzinfo=dt_timezone.utc)
+    items = [
+        SimpleNamespace(
+            kind='topic', id=12, title='Programming fundamentals',
+            deleted_at=now, days_left=30,
+        ),
+        SimpleNamespace(
+            kind='entry', id=34, title='A note with a long description',
+            deleted_at=now, days_left=29,
+        ),
+    ]
+    html = render_to_string(
+        'learning_logs/trash.html',
+        {
+            'items': items,
+            'total': len(items),
+            'page': 1,
+            'last_page': 1,
+            'page_range': [1],
+            'user': user,
+            'request': request,
+            'messages': [],
+        },
+        request=request,
+    )
+    return _serve_theme_page(page, html)
+
+
 @pytest.fixture(params=('new', 'edit', 'invalid', 'invalid_edit', 'delete'))
 def topic_capture_page(page, request):
     """Actual F7 topic forms and confirmation, rendered without a database."""

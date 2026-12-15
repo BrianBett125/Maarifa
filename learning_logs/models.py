@@ -2,12 +2,72 @@ import os
 from uuid import uuid4
 
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
 
 from core.workflows import WorkflowEntity
 
 
-class Topic(models.Model):
+class LiveQuerySet(models.QuerySet):
+    """Keep normal queryset deletes reversible too."""
+
+    def delete(self):
+        deleted_count = 0
+        per_model = {}
+        with transaction.atomic():
+            for obj in self.select_for_update().iterator():
+                count, details = obj.delete()
+                deleted_count += count
+                for label, amount in details.items():
+                    per_model[label] = per_model.get(label, 0) + amount
+        return deleted_count, per_model
+
+    delete.alters_data = True
+
+
+class LiveManager(models.Manager.from_queryset(LiveQuerySet)):
+    """Return only records that have not been sent to the trash."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
+class SoftDeleteMixin(models.Model):
+    """Common tombstone fields and manager behavior for learner content."""
+
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='+',
+    )
+
+    objects = LiveManager()
+    all_objects = models.Manager()
+
+    def delete(self, using=None, keep_parents=False):
+        """Treat instance deletion as a reversible delete by default.
+
+        Permanent removal is deliberately available only through the trash
+        service's explicit purge path, which uses ``all_objects``.
+        """
+        from . import trash
+
+        from core.audit import current_actor
+
+        actor = current_actor()
+        if isinstance(self, Topic):
+            changed = trash.soft_delete_topic(self, actor)
+        else:
+            changed = trash.soft_delete_entry(self, actor)
+        return (1, {self._meta.label: 1}) if changed else (0, {})
+
+    class Meta:
+        abstract = True
+
+
+class Topic(SoftDeleteMixin):
     """A topic the user is learning about"""
 
     # The entity type core.config.workflow_for resolves for this model. A plain
@@ -29,13 +89,25 @@ class Topic(models.Model):
             'initial state. Only core.config.transition moves it.'
         ),
     )
+    # A per-delete token links only the entries soft-deleted as part of this
+    # topic deletion. Independently trashed entries have a null deleted_with.
+    deletion_token = models.UUIDField(null=True, blank=True, editable=False)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=['owner', 'date_added'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='topic_live_owner_date_idx',
+            ),
+        ]
 
     def __str__(self):
         """Return a string representation of the model."""
         return self.text
 
 
-class Entry(models.Model):
+class Entry(SoftDeleteMixin):
     """Something specific learned about a topic."""
 
     workflow_entity = WorkflowEntity.ENTRY.value
@@ -63,9 +135,17 @@ class Entry(models.Model):
             'initial state. Only core.config.transition moves it.'
         ),
     )
+    deleted_with = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name_plural = 'entries'
+        indexes = [
+            models.Index(
+                fields=['topic', '-date_added', '-id'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='entry_live_topic_date_idx',
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         """Persist the entry, keeping ``body_html`` in step with the Markdown.

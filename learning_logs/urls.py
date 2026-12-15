@@ -23,6 +23,11 @@ urlpatterns = [
         path('edit_entry/<int:entry_id>/', views.edit_entry, name='edit_entry'),
         # page for deleting an entry
         path('delete_entry/<int:entry_id>/', views.delete_entry, name='delete_entry'),
+        path('trash/', views.trash, name='trash'),
+        path('trash/topic/<int:topic_id>/restore/', views.restore_topic_view, name='restore_topic'),
+        path('trash/entry/<int:entry_id>/restore/', views.restore_entry_view, name='restore_entry'),
+        path('trash/<str:kind>/<int:object_id>/purge/', views.purge_item, name='purge_item'),
+        path('trash/empty/', views.empty_trash, name='empty_trash'),
         # endpoint that renders Markdown to sanitized HTML for the editor preview
         path('preview/', views.preview_markdown, name='preview_markdown'),
         # attach a file to an entry (Phase 16)

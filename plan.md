@@ -495,6 +495,33 @@ Perf:     topics <= 5 queries; topic detail <= 6 queries, attachments fetched
 - **Tests / evals:** gate (managers, cascade marker, restore matrix, purge task, isolation), browser (undo flow). Corpus eval: delete/restore round trip leaves data byte-identical.
 - **Old ref:** new.
 
+### Contract: G0.3 Soft delete and trash (implementation)
+
+```text
+URLs:     trash            | GET  | /trash/                     | login | trash | -
+          restore_topic    | POST | /trash/topic/<id>/restore/ | login | trash | topic.edit
+          restore_entry    | POST | /trash/entry/<id>/restore/ | login | trash | entry.edit
+          purge_item       | GET/POST | /trash/<kind>/<id>/purge/ | login | trash | topic.delete / entry.delete
+          empty_trash      | GET/POST | /trash/empty/             | login | trash | topic.delete / entry.delete
+Context:  trash.html -> items: list[TrashItem(kind,id,title,deleted_at,days_left)],
+          total, page, last_page; both list streams are owner-scoped and bounded
+Fragments:_trash_list.html <- GET /trash/ (HX-Request) -> #trash-list outerHTML
+Forms:    restore and confirmed purge -> POST + CSRF; GET to permanent-delete
+          routes renders a no-JS confirmation; delete confirmation -> POST
+          (normal redirect or HTMX fragment with undo details)
+Events:   item-deleted {undoUrl,label} -> 10-second Undo toast; item-restored,
+          item-purged are represented by the normal success message/redirect
+Audit:    soft_delete, restore, purge, target kind:id; topic cascades audit each
+          entry moved or purged with it
+Config:   trash.retention_days (global int, default 30), flag trash, daily
+          ScheduleConfig row trash.purge -> learning_logs.tasks.purge_trash;
+          task is a no-op while flag trash is disabled
+Errors:   404 for another user's or non-trashed item; 404 when flag is off;
+          409 restoring an entry whose parent topic is still trashed
+Perf:     trash view <= 6 DB queries with warm settings/flag cache; each of the
+          two merged result streams is bounded to page * per_page
+```
+
 ### G0.4 Manual tags
 
 - **Objective:** learners organize notes with their own tags; the same model later carries AI tags.
@@ -1558,7 +1585,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
-| G0.3 | Soft delete and trash | Todo | | |
+| G0.3 | Soft delete and trash | In progress | | Implementation complete; lint, migration check, focused and full test suites pass; awaiting merge. |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
 | G0.6 | Account and preferences | Todo | | |

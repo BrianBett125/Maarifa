@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import User
 from django.urls import reverse
+from core.models import Role, RoleAssignment
 
 
 @pytest.fixture
@@ -258,6 +259,9 @@ def test_register_creates_a_user_logs_in_and_redirects(client, db):
     assert response['Location'] == reverse(settings.LOGIN_REDIRECT_URL)
     new_user = User.objects.get(username='newcomer')
     assert client.session.get(SESSION_KEY) == str(new_user.pk)
+    assert RoleAssignment.objects.filter(
+        user=new_user, role=Role.objects.get(name='owner')
+    ).exists()
 
 
 def test_register_rejects_mismatched_passwords(client, db):

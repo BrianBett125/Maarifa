@@ -81,7 +81,10 @@ another user's data.
   Django's auth views. Already-signed-in users are redirected away from the
   login and register forms.
 - **Topics and entries.** Create, view, rename, and delete topics; create, view,
-  edit, and delete the entries under each one. Every query is owner-scoped.
+  edit, and delete the entries under each one. Deletes go to Trash for
+  restoration before the configured retention period expires. Trash is gated by
+  the `trash` feature flag, which is seeded off; the daily purge task requires
+  a running Celery worker and beat process.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -416,13 +419,13 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list. **Next:** G0.3.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list. **In progress:** G0.3, Soft delete and trash.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
-| G0.3 | Soft delete and trash | Todo | | |
+| G0.3 | Soft delete and trash | In progress | | Implementation and 1,142-test verification pass; awaiting merge. |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
 | G0.6 | Account and preferences | Todo | | |

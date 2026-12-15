@@ -1,0 +1,61 @@
+{% load i18n %}
+<section id="trash-list" aria-labelledby="trash-list-heading">
+  <h2 class="visually-hidden" id="trash-list-heading">{% trans "Deleted items" %}</h2>
+  {% if items %}
+    <div class="mf-table-wrap mf-trash-table-wrap">
+      <table class="mf-table mf-table--responsive mf-trash-table">
+        <caption class="visually-hidden">{% trans "Items in trash and available actions" %}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{% trans "Item" %}</th>
+            <th scope="col">{% trans "Type" %}</th>
+            <th scope="col">{% trans "Deleted" %}</th>
+            <th scope="col">{% trans "Days left" %}</th>
+            <th scope="col"><span class="visually-hidden">{% trans "Actions" %}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr class="mf-trash-row">
+              <td data-label="{% trans 'Item' %}"><span class="mf-trash-title">{{ item.title|truncatechars:90 }}</span></td>
+              <td data-label="{% trans 'Type' %}">{% if item.kind == 'topic' %}{% trans "Topic" %}{% else %}{% trans "Entry" %}{% endif %}</td>
+              <td data-label="{% trans 'Deleted' %}"><time datetime="{{ item.deleted_at|date:'c' }}">{{ item.deleted_at|date:"M j, Y" }}</time></td>
+              <td data-label="{% trans 'Days left' %}">{{ item.days_left }}</td>
+              <td class="mf-trash-actions" data-label="{% trans 'Actions' %}">
+                <details class="mf-menu">
+                  <summary class="mf-btn mf-btn--secondary">{% trans "Actions" %}</summary>
+                  <div class="mf-menu__panel">
+                    <form method="post" action="{% if item.kind == 'topic' %}{% url 'learning_logs:restore_topic' item.id %}{% else %}{% url 'learning_logs:restore_entry' item.id %}{% endif %}">
+                      {% csrf_token %}
+                      <button type="submit" class="mf-btn mf-btn--secondary">{% trans "Restore" %}</button>
+                    </form>
+                    <a class="mf-btn mf-btn--danger" href="{% url 'learning_logs:purge_item' item.kind item.id %}"
+                       data-confirm-trigger data-confirm-target="trash-purge-dialog"
+                       data-confirm-action="{% url 'learning_logs:purge_item' item.kind item.id %}"
+                       data-confirm-message="{% blocktrans with title=item.title|truncatechars:80 %}Permanently delete ‘{{ title }}’? This cannot be undone.{% endblocktrans %}">
+                      {% trans "Delete forever" %}
+                    </a>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if last_page > 1 %}
+      <nav class="mf-pagination" aria-label="{% trans 'Trash pages' %}">
+        {% if page > 1 %}<a class="mf-btn mf-btn--secondary" href="?page={{ page|add:'-1' }}" hx-get="?page={{ page|add:'-1' }}" hx-target="#trash-list" hx-swap="outerHTML">{% trans "Previous" %}</a>{% endif %}
+        <span>{% blocktrans with page=page last_page=last_page %}Page {{ page }} of {{ last_page }}{% endblocktrans %}</span>
+        {% if page < last_page %}<a class="mf-btn mf-btn--secondary" href="?page={{ page|add:'1' }}" hx-get="?page={{ page|add:'1' }}" hx-target="#trash-list" hx-swap="outerHTML">{% trans "Next" %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="trash-2" only %}</span>
+      <h2 class="mf-empty__title">{% trans "Trash is empty" %}</h2>
+      <p class="mf-empty__text">{% trans "Deleted topics and entries will stay here until you restore or permanently delete them." %}</p>
+      <a class="mf-btn mf-btn--primary" href="{% url 'learning_logs:topics' %}">{% trans "Back to topics" %}</a>
+    </div>
+  {% endif %}
+</section>

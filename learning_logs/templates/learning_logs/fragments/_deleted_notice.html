@@ -1,0 +1,12 @@
+{% load i18n %}
+<section class="mf-card mf-deleted-notice" id="delete-confirmation" aria-live="polite">
+  <h2 class="mf-card__title">{{ label }}</h2>
+  <p>{% trans "You can undo this for a limited time from this message or from Trash." %}</p>
+  <div class="mf-form__actions">
+    <form method="post" action="{{ undo_url }}">
+      {% csrf_token %}
+      <button type="submit" class="mf-btn mf-btn--primary">{% trans "Undo" %}</button>
+    </form>
+    <a class="mf-btn mf-btn--secondary" href="{{ return_url }}">{% trans "Continue" %}</a>
+  </div>
+</section>

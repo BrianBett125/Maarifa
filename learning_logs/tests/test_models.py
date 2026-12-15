@@ -100,11 +100,13 @@ def test_entry_date_added_is_automatic(topic):
 # --- Cascade deletes -------------------------------------------------------
 
 
-def test_deleting_topic_cascades_to_entries(topic):
+def test_deleting_topic_moves_it_and_its_entries_to_trash(topic):
     Entry.objects.create(topic=topic, body_markdown='One')
     Entry.objects.create(topic=topic, body_markdown='Two')
     topic.delete()
     assert Entry.objects.count() == 0
+    assert Entry.all_objects.filter(topic=topic, deleted_at__isnull=False).count() == 2
+    assert Topic.all_objects.filter(pk=topic.pk, deleted_at__isnull=False).exists()
 
 
 def test_deleting_user_cascades_to_topics(user, topic):

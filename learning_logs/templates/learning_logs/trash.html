@@ -1,0 +1,29 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Trash" %} · Maarifa{% endblock title %}
+
+{% block page_header %}
+  <header class="mf-page-header">
+    <div>
+      <h1 class="mf-page-header__title">{% trans "Trash" %}</h1>
+      <p class="mf-page-header__subtitle">{% trans "Restore deleted learning material or remove it permanently." %}</p>
+    </div>
+    {% if total %}
+      <a class="mf-btn mf-btn--danger" href="{% url 'learning_logs:empty_trash' %}"
+         data-confirm-trigger data-confirm-target="trash-empty-dialog"
+         data-confirm-action="{% url 'learning_logs:empty_trash' %}"
+         data-confirm-message="{% trans 'Permanently delete everything in trash? This cannot be undone.' %}">{% trans "Empty trash" %}</a>
+    {% endif %}
+  </header>
+{% endblock page_header %}
+
+{% block content %}
+  {% include "learning_logs/fragments/_trash_list.html" %}
+  {% trans "Delete forever" as purge_title %}
+  {% trans "Permanently delete this item? This cannot be undone." as purge_message %}
+  {% trans "Empty trash" as empty_title %}
+  {% trans "Permanently delete everything in trash? This cannot be undone." as empty_message %}
+  {% include "theme/components/confirm.html" with id="trash-purge-dialog" title=purge_title message=purge_message confirm_label=purge_title csrf_token=csrf_token only %}
+  {% include "theme/components/confirm.html" with id="trash-empty-dialog" title=empty_title message=empty_message confirm_label=empty_title csrf_token=csrf_token only %}
+{% endblock content %}

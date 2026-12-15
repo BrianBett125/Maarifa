@@ -757,6 +757,30 @@
 
   .mf-confirm-card > .mf-form__actions { margin-top: var(--mf-space-5); }
 
+  .mf-trash-table-wrap { max-width: 100%; overflow: visible; }
+  .mf-trash-title { display: block; max-width: 36rem; overflow-wrap: anywhere; }
+  .mf-trash-actions { display: flex; align-items: center; gap: var(--mf-space-2); }
+  .mf-trash-actions form { margin: 0; }
+  .mf-trash-actions .mf-btn { min-height: 44px; }
+  .mf-menu { position: relative; }
+  .mf-menu > summary { list-style: none; cursor: pointer; }
+  .mf-menu > summary::-webkit-details-marker { display: none; }
+  .mf-menu__panel { position: absolute; z-index: 2; inset-inline-end: 0; display: grid; gap: var(--mf-space-2); min-width: 12rem; padding: var(--mf-space-3); border: 1px solid var(--mf-color-border-strong); border-radius: var(--mf-radius-md); background: var(--mf-color-surface); box-shadow: 0 0.5rem 1.5rem rgba(15, 23, 42, 0.16); }
+  .mf-menu__panel form .mf-btn { width: 100%; }
+  .mf-trash-undo-toast { display: flex; align-items: center; gap: var(--mf-space-3); }
+  .mf-trash-undo-toast > span { flex: 1; }
+
+  @media (max-width: 900px) {
+    .mf-trash-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .mf-trash-table, .mf-trash-table tbody, .mf-trash-table tr, .mf-trash-table td { display: block; width: 100%; }
+    .mf-trash-table tr { padding: var(--mf-space-3); border: 1px solid var(--mf-color-border); border-radius: var(--mf-radius-md); margin-block: var(--mf-space-3); }
+    .mf-trash-table td { display: grid; grid-template-columns: minmax(6rem, 32%) 1fr; gap: var(--mf-space-2); padding: var(--mf-space-1) 0; border: 0; }
+    .mf-trash-table td::before { content: attr(data-label); color: var(--mf-color-text-muted); font-weight: 600; }
+    .mf-trash-table .mf-trash-actions { display: flex; flex-wrap: wrap; }
+    .mf-trash-table .mf-trash-actions::before { width: 100%; }
+    .mf-trash-undo-toast { align-items: flex-start; flex-wrap: wrap; }
+  }
+
   .mf-form > div {
     margin-bottom: var(--mf-space-4);
   }

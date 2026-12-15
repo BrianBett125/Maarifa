@@ -22,6 +22,54 @@ function bootstrap() {
     focusTarget.focus({ preventScroll: true });
   });
 
+  document.body.addEventListener('item-deleted', (event) => {
+    const { undoUrl, label, undoLabel, dismissLabel, regionLabel } = event.detail || {};
+    if (!undoUrl || !label || !undoLabel || !dismissLabel || !regionLabel) return;
+    let root = document.querySelector('[data-toast-root]');
+    if (!root) {
+      root = document.createElement('div');
+      root.className = 'mf-toasts';
+      root.dataset.toastRoot = '';
+      root.setAttribute('role', 'region');
+      root.setAttribute('aria-label', regionLabel);
+      root.setAttribute('aria-live', 'polite');
+      root.setAttribute('aria-atomic', 'false');
+      document.body.prepend(root);
+      initToast(root, document.getElementById('main-content'));
+    }
+    const toast = document.createElement('div');
+    toast.className = 'mf-toast mf-toast--success mf-trash-undo-toast';
+    toast.setAttribute('role', 'status');
+    toast.dataset.toastItem = '';
+    const text = document.createElement('span');
+    text.textContent = label || 'Moved to trash.';
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = undoUrl;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = csrfToken || '';
+    const undo = document.createElement('button');
+    undo.type = 'submit';
+    undo.className = 'mf-btn mf-btn--secondary mf-btn--sm';
+    undo.textContent = undoLabel;
+    form.append(csrf, undo);
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'mf-alert__dismiss';
+    dismiss.setAttribute('aria-label', dismissLabel);
+    dismiss.dataset.toastDismiss = '';
+    dismiss.textContent = '×';
+    toast.append(text, form, dismiss);
+    root.append(toast);
+    window.setTimeout(() => {
+      const restoreFocus = toast.contains(document.activeElement);
+      toast.remove();
+      if (restoreFocus) document.getElementById('main-content')?.focus();
+    }, 10000);
+  });
+
   const main = document.getElementById('main-content');
   document.querySelectorAll('[data-nav-root]').forEach((el) => initNav(el));
   document.querySelectorAll('[data-toast-root]').forEach((el) => initToast(el, main));

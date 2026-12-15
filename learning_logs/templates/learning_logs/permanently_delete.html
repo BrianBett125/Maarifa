@@ -1,0 +1,21 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} · Maarifa{% endblock title %}
+
+{% block page_header %}
+  {% include "theme/components/page_header.html" with title=title only %}
+{% endblock page_header %}
+
+{% block content %}
+  <section class="mf-card mf-form-card mf-confirm-card" aria-labelledby="permanent-delete-title">
+    <p class="mf-alert mf-alert--danger">{% trans "Permanent action" %}</p>
+    <h2 class="mf-card__title" id="permanent-delete-title">{{ item_title }}</h2>
+    <p>{{ description }}</p>
+    <form class="mf-form__actions" method="post" action="{{ action_url }}">
+      {% csrf_token %}
+      <button type="submit" class="mf-btn mf-btn--danger">{{ confirm_label }}</button>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:trash' %}">{% trans "Keep in trash" %}</a>
+    </form>
+  </section>
+{% endblock content %}

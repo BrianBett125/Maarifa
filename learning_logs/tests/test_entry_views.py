@@ -228,7 +228,7 @@ def test_delete_entry_confirmation_page_performs_no_write(client, user, topic):
     assert Entry.objects.filter(pk=entry.pk).exists()
 
 
-def test_delete_entry_post_deletes_only_that_entry(client, user, topic):
+def test_delete_entry_post_trashes_only_that_entry(client, user, topic):
     entry = Entry.objects.create(topic=topic, body_markdown='Goes away.')
     kept = Entry.objects.create(topic=topic, body_markdown='Stays.')
     client.force_login(user)
@@ -236,6 +236,7 @@ def test_delete_entry_post_deletes_only_that_entry(client, user, topic):
     assert response.status_code == 302
     assert response['Location'] == reverse('learning_logs:topic', args=[topic.id])
     assert not Entry.objects.filter(pk=entry.pk).exists()
+    assert Entry.all_objects.filter(pk=entry.pk, deleted_at__isnull=False).exists()
     # The parent topic and its other entries are untouched.
     assert Topic.objects.filter(pk=topic.pk).exists()
     assert Entry.objects.filter(pk=kept.pk).exists()

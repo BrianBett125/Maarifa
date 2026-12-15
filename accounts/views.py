@@ -1,6 +1,9 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
+from django.db import transaction
+
+from core.rbac import assign_owner_role
 
 def register(request):
     """Register a new user.
@@ -21,7 +24,9 @@ def register(request):
         # Process completed form.
         form = UserCreationForm(data=request.POST)
         if form.is_valid():
-            new_user = form.save()
+            with transaction.atomic():
+                new_user = form.save()
+                assign_owner_role(new_user)
             # Log the user in and then redirect to home page.
             login(request, new_user)
             return redirect('learning_logs:index')
