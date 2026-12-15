@@ -1,0 +1,16 @@
+{% load i18n %}
+<div class="mf-tag-editor" data-tag-editor>
+  <label class="mf-form__label" for="{{ tag_input_id }}">{% trans "Tags" %}</label>
+  <p class="mf-field-hint" id="{{ tag_input_id }}-help">{% trans "Separate tags with commas. Press Enter to add a tag." %}</p>
+  <ul class="mf-tag-editor__chips" data-tag-chips aria-label="{% trans 'Selected tags' %}">
+    {% for name in current_tags %}<li class="mf-chip" data-tag-chip>{{ name }}<button type="button" data-tag-remove aria-label="{% blocktrans with name=name %}Remove {{ name }}{% endblocktrans %}">×</button></li>{% endfor %}
+  </ul>
+  <input class="mf-field mf-tag-editor__input" id="{{ tag_input_id }}" name="tag_names" type="text"
+         value="{% if current_tags %}{{ current_tags|join:', ' }}{% endif %}"
+         data-tag-input
+         aria-describedby="{{ tag_input_id }}-help" list="{{ tag_input_id }}-suggestions"
+         hx-get="{% url 'learning_logs:tag_suggest' %}" hx-trigger="input changed delay:200ms"
+         hx-target="#{{ tag_input_id }}-suggestions" hx-include="this">
+  <datalist id="{{ tag_input_id }}-suggestions"></datalist>
+  <div class="visually-hidden" data-tag-announcement aria-live="polite" aria-atomic="true"></div>
+</div>

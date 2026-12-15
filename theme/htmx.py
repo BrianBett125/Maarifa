@@ -30,6 +30,7 @@ class ListQuery:
     page: int
     per_page: int
     tag: str
+    tags: tuple[str, ...] = ()
 
     @classmethod
     def parse(
@@ -62,13 +63,20 @@ class ListQuery:
         default_size = max(1, _positive_int(page_size, default=20))
         per_page = min(per_page, safe_max) if params.get('per_page') else min(default_size, safe_max)
 
+        raw_tags = (
+            params.getlist('tag') if hasattr(params, 'getlist')
+            else ([params.get('tag')] if params.get('tag') else [])
+        )
+        tags = tuple(dict.fromkeys(value.strip() for value in raw_tags if value.strip()))
+
         return cls(
             q=params.get('q', '').strip(),
             sort=sort,
             direction=direction,
             page=page,
             per_page=per_page,
-            tag=params.get('tag', '').strip(),
+            tag=tags[0] if tags else '',
+            tags=tags,
         )
 
 

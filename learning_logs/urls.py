@@ -28,6 +28,12 @@ urlpatterns = [
         path('trash/entry/<int:entry_id>/restore/', views.restore_entry_view, name='restore_entry'),
         path('trash/<str:kind>/<int:object_id>/purge/', views.purge_item, name='purge_item'),
         path('trash/empty/', views.empty_trash, name='empty_trash'),
+        path('tags/suggest/', views.tag_suggest, name='tag_suggest'),
+        path('tags/set/<str:kind>/<int:object_id>/', views.set_tags_view, name='set_tags'),
+        path('tags/', views.tags_view, name='tags'),
+        path('tags/<int:tag_id>/rename/', views.tag_rename, name='tag_rename'),
+        path('tags/<int:tag_id>/merge/', views.tag_merge, name='tag_merge'),
+        path('tags/<int:tag_id>/delete/', views.tag_delete, name='tag_delete'),
         # endpoint that renders Markdown to sanitized HTML for the editor preview
         path('preview/', views.preview_markdown, name='preview_markdown'),
         # attach a file to an entry (Phase 16)

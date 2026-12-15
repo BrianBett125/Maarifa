@@ -487,6 +487,62 @@ def test_topic_capture_surfaces_have_no_axe_violations(topic_capture_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+def test_tag_chip_input_is_keyboard_operable_and_announced(tag_input_page, axe):
+    suggestions = []
+
+    def suggest(route):
+        suggestions.append(route.request.url)
+        route.fulfill(
+            status=200,
+            content_type='text/html',
+            body='<option value="Swahili"></option>',
+        )
+
+    tag_input_page.route('**/tags/suggest/**', suggest)
+    tag_input = tag_input_page.get_by_label('Tags', exact=True)
+    assert tag_input_page.locator('[data-tag-chip]').count() == 1, tag_input_page.content()
+    assert tag_input_page.locator('input[type="hidden"][name="tag_names"]').count() == 1, tag_input_page.content()
+    tag_input.fill('Swahili')
+    tag_input_page.locator('#new-topic-tags-suggestions option').wait_for(state='attached')
+    assert suggestions and 'q=Swahili' in suggestions[0]
+    tag_input.press('Enter')
+    assert tag_input_page.get_by_text('Swahili', exact=True).is_visible()
+    assert tag_input_page.locator('input[type="hidden"][name="tag_names"]').input_value() == '["Python","Swahili"]'
+    assert tag_input_page.locator('[data-tag-announcement]').inner_text() == 'Added Swahili.'
+    tag_input.press('Backspace')
+    assert not tag_input_page.get_by_text('Swahili', exact=True).count()
+    results = axe.run(tag_input_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+    tag_input_page.locator('html').evaluate(
+        '(element) => element.setAttribute("data-theme", "dark")'
+    )
+    results = axe.run(tag_input_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+def test_tag_management_has_no_axe_violations(tag_management_page, axe):
+    results = axe.run(tag_management_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
+@pytest.mark.responsive
+@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+def test_tag_management_fits_supported_viewports(tag_management_page, width):
+    tag_management_page.set_viewport_size({'width': width, 'height': 900})
+    assert tag_management_page.evaluate(
+        '() => document.documentElement.scrollWidth <= window.innerWidth'
+    )
+
+
+@pytest.mark.responsive
+@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+def test_tag_input_fits_supported_viewports(tag_input_page, width):
+    tag_input_page.set_viewport_size({'width': width, 'height': 900})
+    assert tag_input_page.evaluate(
+        '() => document.documentElement.scrollWidth <= window.innerWidth'
+    )
+
+
 def test_entry_editor_surfaces_have_no_axe_violations(entry_editor_page, axe):
     results = axe.run(entry_editor_page)
     assert results.violations_count == 0, '\n' + results.generate_report()

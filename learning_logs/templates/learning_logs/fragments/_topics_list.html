@@ -13,6 +13,15 @@
       <input class="mf-field mf-toolbar__search" id="topics-search" type="search" name="q"
              value="{{ query.q }}" placeholder="{% trans 'Search topics' %}">
     </div>
+    {% if tags_enabled %}
+      <div class="mf-toolbar__field">
+        <label class="visually-hidden" for="topics-tag-filter">{% trans "Filter topics by tags" %}</label>
+        <select class="mf-field" id="topics-tag-filter" name="tag" multiple aria-label="{% trans 'Filter topics by tags' %}">
+          {% for tag in filter_tags %}<option value="{{ tag.slug }}"{% if tag.slug in query.tags %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:tags' %}">{% trans "Manage tags" %}</a>
+    {% endif %}
     <div class="mf-toolbar__field">
       <label class="visually-hidden" for="topics-sort">{% trans "Sort topics by" %}</label>
       <select class="mf-field" id="topics-sort" name="sort">
@@ -31,7 +40,7 @@
       </select>
     </div>
     <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Apply" %}</button>
-    {% if query.q or sort or direction == 'desc' %}
+    {% if query.q or query.tags or sort or direction == 'desc' %}
       <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:topics' %}"
          hx-get="{% url 'learning_logs:topics' %}" hx-target="#topics-list"
          hx-swap="innerHTML" hx-push-url="true">{% trans "Clear filters" %}</a>
@@ -45,19 +54,19 @@
     <thead>
       <tr>
         <th scope="col"{% if sort == 'text' %} aria-sort="{% if direction == 'desc' %}descending{% else %}ascending{% endif %}"{% endif %}>
-          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=text&amp;dir={% if sort == 'text' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
-             hx-get="?q={{ query.q|urlencode }}&amp;sort=text&amp;dir={% if sort == 'text' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
+          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=text&amp;dir={% if sort == 'text' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
+             hx-get="?q={{ query.q|urlencode }}&amp;sort=text&amp;dir={% if sort == 'text' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
              hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Topic" %}</a>
         </th>
         <th scope="col"{% if sort == 'status' %} aria-sort="{% if direction == 'desc' %}descending{% else %}ascending{% endif %}"{% endif %}>
-          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=status&amp;dir={% if sort == 'status' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
-             hx-get="?q={{ query.q|urlencode }}&amp;sort=status&amp;dir={% if sort == 'status' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
+          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=status&amp;dir={% if sort == 'status' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
+             hx-get="?q={{ query.q|urlencode }}&amp;sort=status&amp;dir={% if sort == 'status' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
              hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Status" %}</a>
         </th>
         <th scope="col" data-numeric>{% trans "Entries" %}</th>
         <th scope="col"{% if sort == 'updated' %} aria-sort="{% if direction == 'desc' %}descending{% else %}ascending{% endif %}"{% endif %}>
-          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=updated&amp;dir={% if sort == 'updated' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
-             hx-get="?q={{ query.q|urlencode }}&amp;sort=updated&amp;dir={% if sort == 'updated' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}"
+          <a class="mf-table__sort" href="?q={{ query.q|urlencode }}&amp;sort=updated&amp;dir={% if sort == 'updated' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
+             hx-get="?q={{ query.q|urlencode }}&amp;sort=updated&amp;dir={% if sort == 'updated' and direction == 'asc' %}desc{% else %}asc{% endif %}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}"
              hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Last updated" %}</a>
         </th>
         <th scope="col"><span class="visually-hidden">{% trans "Actions" %}</span></th>
@@ -68,6 +77,7 @@
         <tr>
           <th scope="row" class="mf-table__topic">
             <a class="mf-table__row-link" href="{% url 'learning_logs:topic' topic.id %}">{{ topic.text }}</a>
+            {% if topic.display_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic.display_tags %}<a class="mf-chip" href="{% url 'learning_logs:topics' %}?tag={{ tag.slug|urlencode }}">{{ tag.name }}</a>{% endfor %}</span>{% endif %}
           </th>
           <td data-label="{% trans 'Status' %}">
             {% workflow_state topic as status_name %}
@@ -92,19 +102,19 @@
     <nav class="mf-pagination" aria-label="{% trans 'Topics pagination' %}">
       <p class="mf-toolbar__summary">{% blocktrans with current=page_obj.number total=page_obj.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</p>
       <ul class="mf-pagination__list">
-        <li>{% if page_obj.has_previous %}<a class="mf-pagination__link" rel="prev" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Previous" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Previous" %}</span>{% endif %}</li>
+      <li>{% if page_obj.has_previous %}<a class="mf-pagination__link" rel="prev" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.previous_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.previous_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Previous" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Previous" %}</span>{% endif %}</li>
         {% for number in page_range %}
           <li>
             {% if number == page_obj.paginator.ELLIPSIS %}<span class="mf-pagination__link" aria-disabled="true">…</span>
             {% elif number == page_obj.number %}<span class="mf-pagination__link" aria-current="page">{{ number }}</span>
-            {% else %}<a class="mf-pagination__link" aria-label="{% blocktrans with number=number %}Page {{ number }}{% endblocktrans %}" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ number }}&amp;per_page={{ query.per_page }}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ number }}&amp;per_page={{ query.per_page }}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{{ number }}</a>{% endif %}
+            {% else %}<a class="mf-pagination__link" aria-label="{% blocktrans with number=number %}Page {{ number }}{% endblocktrans %}" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{{ number }}</a>{% endif %}
           </li>
         {% endfor %}
-        <li>{% if page_obj.has_next %}<a class="mf-pagination__link" rel="next" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.next_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.next_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Next" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Next" %}</span>{% endif %}</li>
+      <li>{% if page_obj.has_next %}<a class="mf-pagination__link" rel="next" href="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.next_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-get="?q={{ query.q|urlencode }}&amp;sort={{ sort }}&amp;dir={{ direction }}&amp;page={{ page_obj.next_page_number }}&amp;per_page={{ query.per_page }}{% if preserved_filters %}&amp;{{ preserved_filters }}{% endif %}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Next" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Next" %}</span>{% endif %}</li>
       </ul>
     </nav>
   {% endif %}
-{% elif query.q %}
+{% elif query.q or query.tags %}
   <div class="mf-empty">
     <h2 class="mf-empty__title">{% trans "No topics match those filters" %}</h2>
     <p>{% blocktrans with term=query.q %}No topics matched “{{ term }}”. Clear your filters to see all topics.{% endblocktrans %}</p>

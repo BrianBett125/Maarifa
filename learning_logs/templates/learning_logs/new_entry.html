@@ -12,6 +12,7 @@
     <form class="mf-form" action="{% url 'learning_logs:new_entry' topic.id %}" method="post">
       {% csrf_token %}
       {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
+      {% if tags_enabled %}{% include "learning_logs/fragments/_tag_input.html" with tag_input_id="new-entry-tags" current_tags=current_tags only %}{% for error in form.tag_names.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
       {% include "learning_logs/_markdown_editor.html" %}
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Save entry</button>

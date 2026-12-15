@@ -2,9 +2,10 @@ import os
 import json
 from functools import wraps
 
-from django.db.models import Count, F, Max
+from django.db import transaction
+from django.db.models import Count, F, Max, Q
 from django.db.models.functions import Coalesce
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -34,6 +35,8 @@ from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 from .forms import AttachmentForm, EntryForm, TopicForm
 from .models import Attachment, Entry, Topic
 from . import trash as trash_service
+from . import tagging as tagging_service
+from .models import Tag
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -47,6 +50,7 @@ RICH_EDITOR_FLAG = 'rich_editor'
 # routes) ships dark and an operator turns it on from the admin with no deploy.
 ATTACHMENTS_FLAG = 'attachments'
 TRASH_FLAG = 'trash'
+TAGS_FLAG = 'tags'
 
 
 def _rich_editor_enabled(request):
@@ -87,6 +91,18 @@ def _trash_required(view):
     def wrapped(request, *args, **kwargs):
         if not feature_enabled(TRASH_FLAG, user=request.user):
             raise Http404('trash is not enabled')
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
+def _tags_required(view):
+    """Hide tag routes and controls while the feature flag is disabled."""
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(TAGS_FLAG, user=request.user):
+            raise Http404('tags are not enabled')
         return view(request, *args, **kwargs)
 
     return wrapped
@@ -163,8 +179,11 @@ def topics(request):
         Topic.objects.filter(owner=request.user)
         .select_related('workflow_state')
         .annotate(
-            entry_count=Count('entry'),
-            last_activity=Coalesce(Max('entry__updated_at'), F('date_added')),
+            entry_count=Count('entry', filter=Q(entry__deleted_at__isnull=True)),
+            last_activity=Coalesce(
+                Max('entry__updated_at', filter=Q(entry__deleted_at__isnull=True)),
+                F('date_added'),
+            ),
         )
     )
 
@@ -183,8 +202,15 @@ def topics(request):
     )
     if query.q:
         topics = topics.filter(text__icontains=query.q)
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
+    if tags_enabled and query.tags:
+        topics = tagging_service.filter_topics(topics, request.user, query.tags)
     topics = topics.order_by(*_topic_ordering(query.sort, query.direction))
     page_obj, paginator = page_queryset(topics, query.page, query.per_page)
+    if tags_enabled:
+        tag_map = tagging_service.tags_for_objects(request.user, page_obj.object_list)
+        for row in page_obj.object_list:
+            row.display_tags = tag_map.get(row.pk, [])
 
     context = {
         'page_obj': page_obj,
@@ -196,6 +222,9 @@ def topics(request):
         'sort': query.sort,
         'direction': query.direction,
         'query': query,
+        'tags_enabled': tags_enabled,
+        'filter_tags': Tag.objects.filter(owner=request.user) if tags_enabled else (),
+        'preserved_filters': _preserved_filters(request),
     }
     return render_page_or_fragment(
         request,
@@ -246,7 +275,18 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     entries = topic.entry_set.select_related('workflow_state').order_by(
         '-date_added', '-pk'
     )
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
+    topic_tags = (
+        tagging_service.tags_for_object(request.user, topic)
+        if tags_enabled else []
+    )
+    if tags_enabled and query.tags:
+        entries = tagging_service.filter_entries(entries, request.user, query.tags)
     entries_page, paginator = page_queryset(entries, query.page, query.per_page)
+    if tags_enabled:
+        tag_map = tagging_service.tags_for_objects(request.user, entries_page.object_list)
+        for row in entries_page.object_list:
+            row.display_tags = tag_map.get(row.pk, [])
     return {
         'topic': topic,
         # Attachments are hidden unless the feature flag is enabled. Avoid an
@@ -262,6 +302,11 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
             paginator.get_elided_page_range(entries_page.number, on_each_side=2, on_ends=1)
         ),
         'query': query,
+        'tags_enabled': tags_enabled,
+        'topic_tags': topic_tags,
+        'filter_tags': Tag.objects.filter(owner=request.user) if tags_enabled else (),
+        'preserved_filters': _preserved_filters(request),
+        'filter_action': reverse('learning_logs:topic', args=[topic.pk]),
         'attachments_enabled': attachments_enabled,
         'attachment_allowed_types': media_types,
         'attachment_max_upload_bytes': upload_limit,
@@ -270,9 +315,46 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         'attachment_form_entry': attachment_form_entry,
     }
 
+
+def _preserved_filters(request):
+    params = request.GET.copy()
+    for key in ('page', 'sort', 'dir', 'q', 'per_page'):
+        params.pop(key, None)
+    return params.urlencode()
+
+
+def _parse_form_tag_names(raw):
+    raw = (raw or '').strip()
+    if not raw:
+        return []
+    if raw.startswith('['):
+        names = json.loads(raw)
+        if not isinstance(names, list):
+            raise ValidationError(_('Tag data must be a list.'))
+        return names
+    return raw.split(',')
+
+
+def _tag_form_values(request, user, obj=None, *, enabled):
+    if not enabled:
+        return []
+    if request.method == 'POST':
+        try:
+            return _parse_form_tag_names(request.POST.get('tag_names', ''))
+        except (ValidationError, json.JSONDecodeError):
+            return []
+    if obj is None:
+        return []
+    return [
+        tag.name for tag in tagging_service.tags_for_object(
+            user, obj, manual_only=True
+        )
+    ]
+
 @login_required
 def new_topic(request):
     """Add a new topic."""
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     if request.method != 'POST':
         # No data submitted; create a blank form.
         form = TopicForm()
@@ -280,13 +362,26 @@ def new_topic(request):
         # POST data submitted; process data.
         form = TopicForm(data=request.POST)
         if form.is_valid():
-            new_topic = form.save(commit=False)
-            new_topic.owner = request.user
-            new_topic.save()
-            return redirect('learning_logs:topics')
+            try:
+                with transaction.atomic():
+                    new_topic = form.save(commit=False)
+                    new_topic.owner = request.user
+                    new_topic.save()
+                    if tags_enabled:
+                        tagging_service.set_tags(
+                            new_topic, _parse_form_tag_names(form.cleaned_data['tag_names'])
+                        )
+            except (ValidationError, json.JSONDecodeError) as exc:
+                form.add_error('tag_names', exc)
+            else:
+                return redirect('learning_logs:topics')
 
     # Display a blank or invalid form.
-    context = {'form': form}
+    context = {
+        'form': form,
+        'tags_enabled': tags_enabled,
+        'current_tags': _tag_form_values(request, request.user, enabled=tags_enabled),
+    }
     return render(request, 'learning_logs/new_topic.html', context)
 
 @login_required
@@ -294,6 +389,7 @@ def new_entry(request, topic_id):
     """Add a new entry for a particular topic."""
     # Scope to the owner: another user's topic and a nonexistent id both 404.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
 
     if request.method != 'POST':
         # No data submitted; create a blank form.
@@ -302,16 +398,27 @@ def new_entry(request, topic_id):
         # POST data submitted; process data.
         form = EntryForm(data=request.POST)
         if form.is_valid():
-            new_entry = form.save(commit=False)
-            new_entry.topic = topic
-            new_entry.save()
-            return redirect('learning_logs:topic', topic_id=topic_id)
+            try:
+                with transaction.atomic():
+                    new_entry = form.save(commit=False)
+                    new_entry.topic = topic
+                    new_entry.save()
+                    if tags_enabled:
+                        tagging_service.set_tags(
+                            new_entry, _parse_form_tag_names(form.cleaned_data['tag_names'])
+                        )
+            except (ValidationError, json.JSONDecodeError) as exc:
+                form.add_error('tag_names', exc)
+            else:
+                return redirect('learning_logs:topic', topic_id=topic_id)
 
     # Display a blank or invalid form.
     context = {
         'topic': topic,
         'form': form,
         'rich_editor': _rich_editor_enabled(request),
+        'tags_enabled': tags_enabled,
+        'current_tags': _tag_form_values(request, request.user, enabled=tags_enabled),
     }
     return render(request, 'learning_logs/new_entry.html', context)
 
@@ -322,6 +429,7 @@ def edit_entry(request, entry_id):
     # both 404, so the view never confirms that a private entry exists.
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
     topic = entry.topic
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
 
     if request.method != 'POST':
         # Initial request; pre-fill form with the current entry.
@@ -330,14 +438,25 @@ def edit_entry(request, entry_id):
         # POST data submitted; process data.
         form = EntryForm(instance=entry, data=request.POST)
         if form.is_valid():
-            form.save()
-            return redirect('learning_logs:topic', topic_id=topic.id)
+            try:
+                with transaction.atomic():
+                    saved_entry = form.save()
+                    if tags_enabled:
+                        tagging_service.set_tags(
+                            saved_entry, _parse_form_tag_names(form.cleaned_data['tag_names'])
+                        )
+            except (ValidationError, json.JSONDecodeError) as exc:
+                form.add_error('tag_names', exc)
+            else:
+                return redirect('learning_logs:topic', topic_id=topic.id)
 
     context = {
         'entry': entry,
         'topic': topic,
         'form': form,
         'rich_editor': _rich_editor_enabled(request),
+        'tags_enabled': tags_enabled,
+        'current_tags': _tag_form_values(request, request.user, entry, enabled=tags_enabled),
     }
     return render(request, 'learning_logs/edit_entry.html', context)
 
@@ -352,6 +471,7 @@ def edit_topic(request, topic_id):
     reassign the topic.
     """
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
 
     if request.method != 'POST':
         # Initial request; pre-fill form with the current topic text.
@@ -360,10 +480,24 @@ def edit_topic(request, topic_id):
         # POST data submitted; process data.
         form = TopicForm(instance=topic, data=request.POST)
         if form.is_valid():
-            form.save()
-            return redirect('learning_logs:topics')
+            try:
+                with transaction.atomic():
+                    saved_topic = form.save()
+                    if tags_enabled:
+                        tagging_service.set_tags(
+                            saved_topic, _parse_form_tag_names(form.cleaned_data['tag_names'])
+                        )
+            except (ValidationError, json.JSONDecodeError) as exc:
+                form.add_error('tag_names', exc)
+            else:
+                return redirect('learning_logs:topics')
 
-    context = {'topic': topic, 'form': form}
+    context = {
+        'topic': topic,
+        'form': form,
+        'tags_enabled': tags_enabled,
+        'current_tags': _tag_form_values(request, request.user, topic, enabled=tags_enabled),
+    }
     return render(request, 'learning_logs/edit_topic.html', context)
 
 @login_required
@@ -549,6 +683,115 @@ def empty_trash(request):
     trash_service.empty_user_trash(request.user)
     messages.success(request, _('Trash emptied.'))
     return redirect('learning_logs:trash')
+
+
+@login_required
+@_tags_required
+def tag_suggest(request):
+    matches = tagging_service.suggestions(
+        request.user, request.GET.get('q', request.GET.get('tag_names', '')), limit=10
+    )
+    return render(request, 'learning_logs/fragments/_tag_suggestions.html', {
+        'tags': matches,
+    })
+
+
+def _owned_taggable(kind, object_id, user):
+    if kind == 'topic':
+        return get_object_or_404(Topic, pk=object_id, owner=user)
+    if kind == 'entry':
+        return get_object_or_404(Entry, pk=object_id, topic__owner=user)
+    raise Http404('Unknown taggable content type')
+
+
+@login_required
+@_tags_required
+@require_POST
+def set_tags_view(request, kind, object_id):
+    obj = _owned_taggable(kind, object_id, request.user)
+    _require_permission(request.user, 'topic.edit' if kind == 'topic' else 'entry.edit')
+    raw_names = request.POST.get('tag_names', '')
+    try:
+        names = json.loads(raw_names) if raw_names.lstrip().startswith('[') else raw_names.split(',')
+        if not isinstance(names, list):
+            raise ValueError
+        tagging_service.set_tags(obj, names)
+    except (ValueError, TypeError, ValidationError) as exc:
+        message = '; '.join(exc.messages) if isinstance(exc, ValidationError) else _('Invalid tag data.')
+        return HttpResponse(message, status=400)
+    if request.headers.get('HX-Request') == 'true':
+        response = HttpResponse(status=204)
+        response['HX-Trigger'] = json.dumps({'tags-changed': {'kind': kind, 'id': object_id}})
+        return response
+    messages.success(request, _('Tags updated.'))
+    target = reverse('learning_logs:topics') if kind == 'topic' else reverse(
+        'learning_logs:topic', args=[obj.topic_id]
+    )
+    return redirect(target)
+
+
+@login_required
+@_tags_required
+def tags_view(request):
+    _require_permission(request.user, 'topic.edit')
+    tags = list(Tag.objects.filter(owner=request.user))
+    counts = tagging_service.live_assignment_counts(request.user)
+    for tag in tags:
+        tag.live_count = counts.get(tag.pk, 0)
+    return render(request, 'learning_logs/tags.html', {'tags': tags})
+
+
+@login_required
+@_tags_required
+@require_POST
+def tag_rename(request, tag_id):
+    get_object_or_404(Tag, pk=tag_id, owner=request.user)
+    _require_permission(request.user, 'topic.edit')
+    try:
+        tagging_service.rename_tag(request.user, tag_id, request.POST.get('name', ''))
+    except Tag.DoesNotExist as exc:
+        raise Http404 from exc
+    except ValidationError as exc:
+        messages.error(request, '; '.join(exc.messages))
+        return redirect('learning_logs:tags')
+    messages.success(request, _('Tag renamed.'))
+    return redirect('learning_logs:tags')
+
+
+@login_required
+@_tags_required
+@require_POST
+def tag_merge(request, tag_id):
+    try:
+        target_id = int(request.POST.get('target_id', ''))
+        get_object_or_404(Tag, pk=tag_id, owner=request.user)
+        get_object_or_404(Tag, pk=target_id, owner=request.user)
+        _require_permission(request.user, 'topic.edit')
+        tagging_service.merge_tags(request.user, tag_id, target_id)
+    except Tag.DoesNotExist as exc:
+        raise Http404 from exc
+    except (ValidationError, ValueError) as exc:
+        if isinstance(exc, ValueError):
+            messages.error(request, _('Choose a tag to merge into.'))
+            return redirect('learning_logs:tags')
+        messages.error(request, '; '.join(exc.messages))
+        return redirect('learning_logs:tags')
+    messages.success(request, _('Tags merged.'))
+    return redirect('learning_logs:tags')
+
+
+@login_required
+@_tags_required
+@require_POST
+def tag_delete(request, tag_id):
+    get_object_or_404(Tag, pk=tag_id, owner=request.user)
+    _require_permission(request.user, 'topic.edit')
+    try:
+        tagging_service.delete_tag(request.user, tag_id)
+    except Tag.DoesNotExist as exc:
+        raise Http404 from exc
+    messages.success(request, _('Tag deleted.'))
+    return redirect('learning_logs:tags')
 
 @login_required
 @require_POST

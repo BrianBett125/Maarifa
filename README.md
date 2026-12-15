@@ -85,6 +85,9 @@ another user's data.
   restoration before the configured retention period expires. Trash is gated by
   the `trash` feature flag, which is seeded off; the daily purge task requires
   a running Celery worker and beat process.
+- **Manual tags.** When the `tags` feature flag is enabled, add reusable labels
+  to topics and entries, filter lists by every selected tag, and merge or rename
+  labels from the tag manager. The flag is seeded off.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -419,14 +422,14 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list. **In progress:** G0.3, Soft delete and trash.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash. **In progress:** G0.4, Manual tags.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
-| G0.3 | Soft delete and trash | In progress | | Implementation and 1,142-test verification pass; awaiting merge. |
-| G0.4 | Manual tags | Todo | | |
+| G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
+| G0.4 | Manual tags | In progress | | Implementation complete; lint, migration checks, Chromium acceptance, and 1,176 tests pass; awaiting merge. |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
 | G0.6 | Account and preferences | Todo | | |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |

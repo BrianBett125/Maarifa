@@ -1,0 +1,45 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Manage tags" %} | Maarifa{% endblock title %}
+{% block page_header %}
+  {% trans "Manage tags" as title %}
+  {% trans "Rename, combine, and remove your labels." as subtitle %}
+  {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock page_header %}
+
+{% block content %}
+  {% if tags %}
+    <div class="mf-tag-management">
+      {% for tag in tags %}
+        <section class="mf-card mf-tag-management__item" aria-labelledby="tag-title-{{ tag.id }}">
+          <h2 id="tag-title-{{ tag.id }}" class="mf-card__title">{{ tag.name }}</h2>
+          <p class="mf-card__meta">{% blocktrans count total=tag.live_count %}{{ total }} live item{% plural %}{{ total }} live items{% endblocktrans %}</p>
+          <form method="post" action="{% url 'learning_logs:tag_rename' tag.id %}" class="mf-tag-management__form">
+            {% csrf_token %}
+            <label class="visually-hidden" for="tag-name-{{ tag.id }}">{% blocktrans with name=tag.name %}Rename {{ name }}{% endblocktrans %}</label>
+            <input class="mf-field" id="tag-name-{{ tag.id }}" name="name" value="{{ tag.name }}" required>
+            <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Rename" %}</button>
+          </form>
+          {% if tags|length > 1 %}
+            <form method="post" action="{% url 'learning_logs:tag_merge' tag.id %}" class="mf-tag-management__form">
+              {% csrf_token %}
+              <label class="visually-hidden" for="merge-target-{{ tag.id }}">{% trans "Merge into tag" %}</label>
+              <select class="mf-field" id="merge-target-{{ tag.id }}" name="target_id" required>
+                {% for target in tags %}{% if target.id != tag.id %}<option value="{{ target.id }}">{{ target.name }}</option>{% endif %}{% endfor %}
+              </select>
+              <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Merge" %}</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{% url 'learning_logs:tag_delete' tag.id %}" data-confirm="{% trans 'Delete this tag and remove its assignments?' %}">
+            {% csrf_token %}<button class="mf-btn mf-btn--danger mf-btn--sm" type="submit">{% trans "Delete" %}</button>
+          </form>
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% trans "No tags yet" as empty_title %}
+    {% trans "Add tags to a topic or entry and they will appear here." as empty_body %}
+    {% include "theme/components/empty_state.html" with title=empty_title body=empty_body only %}
+  {% endif %}
+{% endblock content %}

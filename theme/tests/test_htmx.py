@@ -1,4 +1,4 @@
-"""G0.2 gate tests for shared HTMX rendering and list query normalization."""
+"""Gate tests for shared HTMX rendering and list query normalization."""
 
 from django.test import RequestFactory
 import pytest
@@ -20,7 +20,6 @@ def test_list_query_whitelists_sort_and_bounds_paging():
         page_size=20,
         page_size_max=100,
     )
-
     assert query.sort == ''
     assert query.direction == 'asc'
     assert query.page == 1
@@ -37,10 +36,18 @@ def test_list_query_uses_setting_page_size_and_silently_defaults_invalid_values(
         page_size=37,
         page_size_max=100,
     )
-
     assert (query.sort, query.direction, query.page, query.per_page) == (
         'updated', 'desc', 1, 37
     )
+
+
+def test_list_query_preserves_multiple_unique_tag_filters():
+    request = RequestFactory().get('/topics/?tag=python&tag=study&tag=python')
+
+    query = ListQuery.parse(request.GET)
+
+    assert query.tag == 'python'
+    assert query.tags == ('python', 'study')
 
 
 @pytest.mark.eval

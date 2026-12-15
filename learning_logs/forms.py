@@ -7,6 +7,8 @@ from core.config import allowed_media_types, max_upload_bytes
 from .models import Attachment, Topic, Entry
 
 class TopicForm(forms.ModelForm):
+    tag_names = forms.CharField(required=False, label='Tags')
+
     class Meta:
         model = Topic
         fields = ['text']
@@ -17,6 +19,8 @@ class TopicForm(forms.ModelForm):
         widgets = {'text': forms.TextInput(attrs={'aria-label': 'Topic text'})}
 
 class EntryForm(forms.ModelForm):
+    tag_names = forms.CharField(required=False, label='Tags')
+
     class Meta:
         model = Entry
         # ``body_markdown`` is the authoring field: the raw Markdown the author
