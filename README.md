@@ -87,7 +87,14 @@ another user's data.
   a running Celery worker and beat process.
 - **Manual tags.** When the `tags` feature flag is enabled, add reusable labels
   to topics and entries, filter lists by every selected tag, and merge or rename
-  labels from the tag manager. The flag is seeded off.
+  labels from the tag manager. Names are normalized per owner, and the flag is
+  seeded off.
+- **Safer entry editing.** Entries can have optional titles and versioned edits;
+  stale saves return a conflict instead of overwriting newer work. The Markdown
+  editor keeps recoverable local drafts and clears them on logout.
+- **Account preferences.** G0.6 adds user-scoped theme, language,
+  time-zone, and density settings, with request-time locale and time-zone
+  activation.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -422,7 +429,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags. **In progress:** G0.5, Entry titles, optimistic locking, draft safety.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -430,8 +437,8 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
 | G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
-| G0.5 | Entry titles, optimistic locking, draft safety | In progress | | Implementation and acceptance checks complete on `g05-entry-safety`; full suite, lint, migrations, and browser checks pass; awaiting merge. |
-| G0.6 | Account and preferences | Todo | | |
+| G0.5 | Entry titles, optimistic locking, draft safety | Done | 2026-12-15 | Merged to `main` as `38f92c3`; 1,182 tests, lint, migration checks, browser acceptance, and visual checks pass. |
+| G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; full suite and Chromium checks pass. |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |
 | G1.2 | Version history and restore | Todo | | |
 | G1.3 | Search and the command palette | Todo | | |

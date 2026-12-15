@@ -7,6 +7,7 @@ import { init as initConfirm } from './confirm.js';
 import { init as initEditor } from './editor.js';
 import { init as initTagChips } from './tag-chips.js';
 import { initDrafts } from './drafts.js';
+import { initTheme } from './theme.js';
 
 function bootstrap() {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -79,6 +80,7 @@ function bootstrap() {
   document.querySelectorAll('[data-editor-root]').forEach((el) => initEditor(el));
   document.querySelectorAll('[data-tag-editor]').forEach((el) => initTagChips(el));
   initDrafts();
+  initTheme();
 }
 
 if (document.readyState === 'loading') {

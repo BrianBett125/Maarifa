@@ -1,9 +1,24 @@
 {% load static %}{% load django_bootstrap5 %}<!doctype html>
-<html lang="en">
+<html lang="{{ request.ui_preferences.language|default:'en' }}" data-theme-preference="{{ request.ui_preferences.theme|default:'system' }}" data-density="{{ request.ui_preferences.density|default:'comfortable' }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  <script>
+    (() => {
+      const root = document.documentElement;
+      let preference = root.dataset.themePreference || 'system';
+      if (root.dataset.authenticated !== 'true') {
+        try {
+          const saved = localStorage.getItem('mf:theme');
+          if (['system', 'light', 'dark'].includes(saved)) preference = saved;
+        } catch (_) {}
+      }
+      const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      root.dataset.themePreference = preference;
+      root.dataset.theme = preference === 'system' ? (dark ? 'dark' : 'light') : preference;
+    })();
+  </script>
   <title>{% block title %}Maarifa{% endblock title %}</title>
 
   {% comment %}

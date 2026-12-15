@@ -227,6 +227,82 @@ class Settings:
             return self._invalid(key, invalid, default)
         return self._missing(key, default)
 
+    def get_many(self, keys, scope=None, *, defaults=None):
+        """Resolve several settings with one query for all uncached rows.
+
+        Each row still uses the normal setting-row cache key, so model writes
+        invalidate values read here exactly as they do for :meth:`get`. This is
+        intended for request middleware that needs a small, fixed preference
+        set without making one database round-trip per key.
+        """
+        keys = tuple(dict.fromkeys(keys))
+        if not keys:
+            return {}
+        defaults = defaults or {}
+        chain = _resolution_chain(scope)
+        rows = {}
+        pending = {}
+        for key in keys:
+            for scope_type, scope_id in chain:
+                pair = (key, scope_type, scope_id)
+                cache_key = setting_cache_key(key, scope_type, scope_id)
+                cached = cache.get(cache_key)
+                if cached == _CACHE_MISS:
+                    rows[pair] = None
+                elif cached is None:
+                    pending[pair] = cache_key
+                else:
+                    rows[pair] = cached
+
+        if pending:
+            predicates = Q()
+            for key, scope_type, scope_id in pending:
+                predicates |= Q(
+                    key=key, scope_type=scope_type, scope_id=scope_id
+                )
+            found = Setting.objects.filter(predicates).values(
+                'key', 'scope_type', 'scope_id', 'value', 'value_type', 'is_secret'
+            )
+            for row in found:
+                pair = (row['key'], row['scope_type'], row['scope_id'])
+                value_row = {
+                    'value': row['value'],
+                    'value_type': row['value_type'],
+                    'is_secret': row['is_secret'],
+                }
+                rows[pair] = value_row
+                cache.set(pending[pair], value_row, _CACHE_TIMEOUT)
+            for pair, cache_key in pending.items():
+                if pair not in rows:
+                    rows[pair] = None
+                    cache.set(cache_key, _CACHE_MISS, _CACHE_TIMEOUT)
+
+        resolved = {}
+        for key in keys:
+            invalid = None
+            for scope_type, scope_id in chain:
+                row = rows.get((key, scope_type, scope_id))
+                if row is None:
+                    continue
+                try:
+                    resolved[key] = _coerce(row)
+                    break
+                except _BadValue as exc:
+                    audit_emit(
+                        'setting.read.invalid',
+                        key=key,
+                        scope=_scope_label(scope_type, scope_id),
+                        error=str(exc),
+                    )
+                    invalid = (scope_type, scope_id, exc)
+            else:
+                default = defaults.get(key, _UNSET)
+                if invalid is not None:
+                    resolved[key] = self._invalid(key, invalid, default)
+                else:
+                    resolved[key] = self._missing(key, default)
+        return resolved
+
     def invalidate(self, key, scope_type=ScopeType.GLOBAL, scope_id=None):
         """Drop the cached row for one ``(key, scope)``.
 

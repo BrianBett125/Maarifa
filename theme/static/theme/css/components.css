@@ -888,6 +888,30 @@
     margin-inline: auto;
   }
 
+  .mf-settings-layout {
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .mf-settings-form {
+    display: grid;
+    gap: var(--mf-space-6);
+  }
+
+  .mf-settings-form section {
+    display: grid;
+    gap: var(--mf-space-3);
+    padding-bottom: var(--mf-space-5);
+    border-bottom: 1px solid var(--mf-color-border);
+  }
+
+  .mf-settings-form section h2 {
+    margin: 0;
+    font-size: var(--mf-text-xl);
+  }
+
+  .mf-settings-form section .mf-field { margin: 0; }
+
   .mf-entry__body {
     padding-block: var(--mf-space-4);
   }

@@ -688,3 +688,27 @@ def test_logout_clears_all_local_drafts(entry_editor_visual_page):
         "() => Object.keys(localStorage).filter(key => key.startsWith('mf:draft:')).length"
     ) == 0
 
+
+def test_anonymous_theme_preference_loads_from_local_storage_and_toggles(home_page):
+    home_page.evaluate("() => localStorage.setItem('mf:theme', 'dark')")
+    home_page.reload()
+    assert home_page.locator('html').get_attribute('data-theme') == 'dark'
+    home_page.locator('[data-theme-toggle]').click()
+    assert home_page.locator('html').get_attribute('data-theme-preference') == 'system'
+    assert home_page.evaluate("() => localStorage.getItem('mf:theme')") == 'system'
+
+
+def test_authenticated_theme_toggle_persists_through_htmx(entry_editor_visual_page):
+    entry_editor_visual_page.route(
+        '**/settings/theme/',
+        lambda route: route.fulfill(
+            status=204,
+            headers={'HX-Trigger': '{"theme-changed":{"theme":"light"}}'},
+        ),
+    )
+    entry_editor_visual_page.locator('[data-theme-toggle]').click()
+    entry_editor_visual_page.wait_for_function(
+        "() => document.documentElement.dataset.themePreference === 'light'"
+    )
+    assert entry_editor_visual_page.locator('html').get_attribute('data-theme') == 'light'
+

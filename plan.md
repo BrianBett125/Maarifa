@@ -611,12 +611,21 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `ui.theme`, `ui.language`, `ui.timezone`, `ui.density` defaults (global rows).
 - **Edge cases:** EC-12.
 - **Acceptance:**
-  - [ ] Theme choice persists across sessions and devices.
-  - [ ] An invalid time zone is rejected with a field error.
-  - [ ] Timestamps render in the user's zone; "today" boundaries use it.
-  - [ ] No flash of the wrong theme on load.
+  - [x] Theme choice persists across sessions and devices.
+  - [x] An invalid time zone is rejected with a field error.
+  - [x] Timestamps render in the user's zone; "today" boundaries use it.
+  - [x] No flash of the wrong theme on load.
 - **Tests / evals:** gate (validation, middleware activation, query budget), browser (toggle, no-flash), axe in both themes.
 - **Old ref:** A8.3 (theme persistence) pulled forward.
+
+### Contract: G0.6 Preferences and request activation (implementation)
+
+- The four `ui.*` preferences are stored as user-scoped `Setting` rows with global defaults: theme `system`, language `en`, time zone `UTC`, and density `comfortable`. The available language list contains English only until Swahili translations land in G5.5.
+- `core.preferences.preferences_for(user)` reads all four values through one batch settings accessor. Cold misses are resolved with at most one settings-table query; subsequent requests use the existing setting-row cache. Invalid values fall back to safe defaults and are audited.
+- Preference middleware runs after authentication, applies the selected language and IANA time zone during response rendering, and deactivates both after the response. It adds the resolved values to `request.ui_preferences` for templates.
+- `GET|POST /settings/` validates and audits user preference writes. `POST /settings/theme/` is authenticated, accepts only `light|dark|system`, persists the user-scoped setting, and returns 204 with `HX-Trigger: {"theme-changed":{"theme":"…"}}`.
+- Authenticated theme and density are rendered on the root element before styles load. Anonymous pages resolve `system` from `prefers-color-scheme`, honor `mf:theme` in localStorage, and persist toggles locally. Theme settings update without a page reload.
+- Settings page includes Appearance, Language and region, and Account sections, a detected-time-zone offer, and a password-change link. Unsupported languages are not offered.
 
 ---
 
@@ -1619,8 +1628,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G0.2 | HTMX foundation and the standard list | Done | 2026-12-15 | Merged; CI, browser, responsive, visual, and Vercel deployment checks pass. |
 | G0.3 | Soft delete and trash | Done | 2026-12-15 | Merged as PR #17; 1,142 tests, lint, migration check, focused suite pass. |
 | G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
-| G0.5 | Entry titles, optimistic locking, draft safety | In progress | | Implementation and acceptance checks complete on `g05-entry-safety`; full suite, lint, migrations, and browser checks pass; awaiting merge. |
-| G0.6 | Account and preferences | Todo | | |
+| G0.5 | Entry titles, optimistic locking, draft safety | Done | 2026-12-15 | Merged to `main` as `38f92c3`; 1,182 tests, lint, migration checks, browser acceptance, and visual checks pass. |
+| G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; 1,191 tests, lint, migration checks, and Chromium checks pass. |
 | G1.1 | Attachment post-processing and direct uploads | Todo | | |
 | G1.2 | Version history and restore | Todo | | |
 | G1.3 | Search and the command palette | Todo | | |

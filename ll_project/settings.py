@@ -95,6 +95,7 @@ MIDDLEWARE = [
     'django_htmx.middleware.HtmxMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.preferences_middleware.PreferencesMiddleware',
     # Binds a request id and the request to core.audit, so a config write made
     # while handling a request records who did it and under which request id
     # (Phase 12). After AuthenticationMiddleware so request.user is resolved.

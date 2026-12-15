@@ -99,6 +99,12 @@
     --mf-dur-base: 200ms;
     --mf-ease:     cubic-bezier(0.2, 0.6, 0.2, 1);
   }
+
+  [data-density="compact"] {
+    --mf-space-1: 0.2rem;   --mf-space-2: 0.375rem; --mf-space-3: 0.5rem;
+    --mf-space-4: 0.75rem;  --mf-space-5: 1.125rem; --mf-space-6: 1.5rem;
+    --mf-space-7: 2.25rem;  --mf-space-8: 3rem;
+  }
 }
 
 /* Dark theme (§5.13): a first-class token set, not an inversion. Every

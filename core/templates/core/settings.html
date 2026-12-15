@@ -1,0 +1,44 @@
+{% extends "learning_logs/base.html" %}
+{% load maarifa %}
+
+{% block title %}Settings | Maarifa{% endblock title %}
+
+{% block page_header %}
+  {% include "theme/components/page_header.html" with title="Settings" subtitle="Make Maarifa work the way you do." only %}
+{% endblock page_header %}
+
+{% block content %}
+  <div class="mf-settings-layout">
+    <form class="mf-card mf-form-card mf-settings-form" action="{% url 'core:settings' %}" method="post" data-timezone-settings>
+      {% csrf_token %}
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert"><p class="mf-alert__title">Review your settings</p>{{ form.non_field_errors }}</div>{% endif %}
+
+      <section aria-labelledby="settings-appearance-heading">
+        <h2 id="settings-appearance-heading">Appearance</h2>
+        <div class="mf-field"><label for="{{ form.theme.id_for_label }}">Color theme</label>{{ form.theme|field_control }}{% for error in form.theme.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <div class="mf-field"><label for="{{ form.density.id_for_label }}">Interface density</label>{{ form.density|field_control }}{% for error in form.density.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+      </section>
+
+      <section aria-labelledby="settings-region-heading">
+        <h2 id="settings-region-heading">Language and region</h2>
+        <div class="mf-field"><label for="{{ form.language.id_for_label }}">Language</label>{{ form.language|field_control }}{% for error in form.language.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <div class="mf-field"><label for="{{ form.timezone.id_for_label }}">Time zone</label>{{ form.timezone|field_control }}<p class="mf-field-hint" id="{{ form.timezone.auto_id }}-help">{{ form.timezone.help_text }}</p>{% for error in form.timezone.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <div class="mf-alert mf-alert--info" data-timezone-offer data-default-offer="{{ timezone_offer|yesno:'true,false' }}" hidden>
+          <p>Use your detected time zone <strong data-detected-timezone></strong>?</p>
+          <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-use-detected-timezone>Use this time zone</button>
+          <button type="button" class="mf-btn mf-btn--ghost mf-btn--sm" data-dismiss-timezone-offer>Keep current</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="settings-account-heading">
+        <h2 id="settings-account-heading">Account</h2>
+        <p>Manage your sign-in credentials.</p>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:password_change' %}">Change password</a>
+      </section>
+
+      <div class="mf-form__actions">
+        <button type="submit" class="mf-btn mf-btn--primary">Save preferences</button>
+      </div>
+    </form>
+  </div>
+{% endblock content %}

@@ -28,11 +28,11 @@ def test_core_app_loads_its_own_appconfig_class():
 
 
 def test_core_urls_are_mounted_under_their_prefix():
-    """The app's URLconf imports and is mounted, ready for config routes."""
+    """Learner-facing preference routes are owned by the core URLconf."""
     from core import urls
 
     assert urls.app_name == 'core'
-    assert urls.urlpatterns == []
+    assert {pattern.name for pattern in urls.urlpatterns} == {'settings', 'set_theme'}
 
     namespaces = {
         pattern.namespace
