@@ -96,8 +96,8 @@ def test_cron_expression_joins_the_five_fields_in_order():
 
 @pytest.fixture
 def without_trash_schedule():
-    """Keep loader unit tests isolated from G0.3's active daily purge row."""
-    ScheduleConfig.objects.filter(name='trash.purge').update(enabled=False)
+    """Keep loader unit tests isolated from active maintenance schedules."""
+    ScheduleConfig.objects.filter(name__in=['trash.purge', 'attachments.sweep']).update(enabled=False)
 
 
 def make_schedule(name, **overrides):
@@ -259,16 +259,17 @@ def test_the_initial_schedules_are_seeded_disabled():
         'notifications.reminder_sweep',
         'platform.backup',
         'trash.purge',
+        'attachments.sweep',
     }
     for row in seeded.values():
-        if row.name == 'trash.purge':
+        if row.name in {'trash.purge', 'attachments.sweep'}:
             assert row.enabled is True
             continue
         assert row.enabled is False
         # The seeded cadence is already past the write gate, so the phase that
         # enables the row does not first have to fix it.
         validate_crontab(row.crontab_fields())
-    assert set(load_beat_schedule()) == {'trash.purge'}
+    assert set(load_beat_schedule()) == {'trash.purge', 'attachments.sweep'}
 
 
 # --- ScheduleConfig admin ---------------------------------------------------

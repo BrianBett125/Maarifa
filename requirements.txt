@@ -10,6 +10,8 @@ celery==5.5.3
 # Media storage. S3 is selected only when its deployment credentials exist.
 django-storages==1.14.6
 boto3==1.40.59
+puremagic==2.3.0
+Pillow==13.0.0
 
 # Fernet encryption for is_secret Setting rows (core.crypto). The key is
 # infrastructure (SETTINGS_ENCRYPTION_KEY), never a Setting itself.

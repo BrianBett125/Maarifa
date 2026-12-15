@@ -439,7 +439,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
 | G0.5 | Entry titles, optimistic locking, draft safety | Done | 2026-12-15 | Merged to `main` as `38f92c3`; 1,182 tests, lint, migration checks, browser acceptance, and visual checks pass. |
 | G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; full suite and Chromium checks pass. |
-| G1.1 | Attachment post-processing and direct uploads | Todo | | |
+| G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Async signature scanning, EXIF-free originals and thumbnails, owner-checked S3 presign/confirm/status and thumbnail routes, local multipart fallback, per-owner dedupe, and 24-hour orphan cleanup. Full suite: 1,196 passed; final attachment/eval lane: 53 passed. |
 | G1.2 | Version history and restore | Todo | | |
 | G1.3 | Search and the command palette | Todo | | |
 | G1.4 | Internal links and backlinks | Todo | | |

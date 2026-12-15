@@ -17,12 +17,15 @@ Run just this lane:
 """
 
 import pytest
+import io
+import zipfile
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from core import media
 from core.config import allowed_media_types, max_upload_bytes
@@ -110,17 +113,39 @@ def test_the_verdict_follows_the_configured_policy(
 
 # --- Round trip: every default-allowed type attaches and downloads ----------
 
+def _image(format):
+    stream = io.BytesIO()
+    Image.new('RGB', (1, 1), 'red').save(stream, format=format)
+    return stream.getvalue()
+
+
+def _odt():
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as archive:
+        archive.writestr('mimetype', 'application/vnd.oasis.opendocument.text', compress_type=zipfile.ZIP_STORED)
+        archive.writestr('content.xml', '<document/>')
+    return stream.getvalue()
+
+
+def _docx():
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('[Content_Types].xml', '<Types/>')
+        archive.writestr('word/document.xml', '<document/>')
+    return stream.getvalue()
+
+
 _CORPUS = {
-    'image/png': b'\x89PNG\r\n\x1a\n' + b'png',
-    'image/jpeg': b'\xff\xd8\xff' + b'jpeg',
-    'image/gif': b'GIF89a' + b'gif',
-    'image/webp': b'RIFF....WEBP' + b'webp',
-    'application/pdf': b'%PDF-1.4' + b'pdf',
-    'text/plain': b'plain text',
-    'text/markdown': b'# markdown',
-    'application/msword': b'\xd0\xcf\x11\xe0' + b'doc',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': b'PK\x03\x04' + b'docx',
-    'application/vnd.oasis.opendocument.text': b'PK\x03\x04' + b'odt',
+    'image/png': _image('PNG'),
+    'image/jpeg': _image('JPEG'),
+    'image/gif': _image('GIF'),
+    'image/webp': _image('WEBP'),
+    'application/pdf': b'%PDF-1.4\n%minimal accepted PDF signature\n',
+    'text/plain': b'plain text\n',
+    'text/markdown': b'# markdown\n',
+    'application/msword': b'\xd0\xcf\x11\xe0' + b'\0' * 64,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': _docx(),
+    'application/vnd.oasis.opendocument.text': _odt(),
 }
 
 
@@ -154,7 +179,8 @@ def test_the_default_allow_list_matches_the_seeded_row():
 def test_each_default_allowed_type_round_trips(owner, content_type):
     client, entry = owner
     payload = _CORPUS[content_type]
-    uploaded = SimpleUploadedFile('file.bin', payload, content_type=content_type)
+    suffix = '.md' if content_type == 'text/markdown' else '.txt' if content_type == 'text/plain' else '.bin'
+    uploaded = SimpleUploadedFile(f'file{suffix}', payload, content_type=content_type)
 
     response = client.post(
         reverse('learning_logs:upload_attachment', args=[entry.id]), {'file': uploaded}
@@ -165,6 +191,15 @@ def test_each_default_allowed_type_round_trips(owner, content_type):
     assert attachment.content_type == content_type
     assert attachment.size == len(payload)
 
+    from learning_logs.tasks import scan_attachment
+    scan_attachment.run(attachment.pk)
+    attachment.refresh_from_db()
+    assert attachment.status == Attachment.STATUS_READY, attachment.scan_verdict
+
     download = client.get(reverse('learning_logs:serve_attachment', args=[attachment.id]))
     assert download.status_code == 200
-    assert b''.join(download.streaming_content) == payload, content_type
+    data = b''.join(download.streaming_content)
+    if content_type.startswith('image/'):
+        assert Image.open(io.BytesIO(data)).size == (1, 1)
+    else:
+        assert data == payload, content_type

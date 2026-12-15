@@ -44,14 +44,10 @@
       {% if attachments_enabled %}
         <ul class="mf-attachment-list" aria-label="{% trans 'Attachments for this entry' %}">
           {% for attachment in entry.attachments.all %}
-            <li>
-              <a href="{% url 'learning_logs:serve_attachment' attachment.id %}">{{ attachment.original_name }}</a>
-              <span class="mf-card__meta">{{ attachment.size|filesizeformat }}</span>
-              <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_attachment' attachment.id %}">{% trans "Remove" %}</a>
-            </li>
+            {% include "learning_logs/fragments/_attachment_row.html" with attachment=attachment %}
           {% endfor %}
         </ul>
-        <form class="mf-attachment-upload" action="{% url 'learning_logs:upload_attachment' entry.id %}" method="post" enctype="multipart/form-data">
+        <form class="mf-attachment-upload" action="{% url 'learning_logs:upload_attachment' entry.id %}" method="post" enctype="multipart/form-data" data-presign="{% url 'learning_logs:presign_attachment' entry.id %}" data-direct-upload="true">
           {% csrf_token %}
           {% if attachment_form_entry == entry %}
             {% if attachment_form.file.errors %}
@@ -65,15 +61,20 @@
               <label class="visually-hidden" for="{{ attachment_form.file.id_for_label }}">{% trans "Attach a file" %}</label>
               {{ attachment_form.file|field_control }}
               <p class="mf-field-hint" id="{{ attachment_form.file.auto_id }}-help">{{ attachment_form.file.help_text }}</p>
+              <label for="attachment-alt-{{ entry.id }}">{% trans "Image description (optional)" %}</label>
+              <input class="mf-field" id="attachment-alt-{{ entry.id }}" type="text" name="alt_text" maxlength="500">
             </div>
           {% else %}
             <div class="mf-attachment-upload__control">
               <label class="visually-hidden" for="attachment-file-{{ entry.id }}">{% trans "Attach a file" %}</label>
               <input id="attachment-file-{{ entry.id }}" type="file" name="file" accept="{{ attachment_allowed_types|join:',' }}" aria-describedby="attachment-policy-{{ entry.id }}">
               <p class="mf-field-hint" id="attachment-policy-{{ entry.id }}">{{ attachment_policy_hint }}</p>
+              <label for="attachment-alt-{{ entry.id }}">{% trans "Image description (optional)" %}</label>
+              <input class="mf-field" id="attachment-alt-{{ entry.id }}" type="text" name="alt_text" maxlength="500">
             </div>
           {% endif %}
           <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" name="submit">{% trans "Attach file" %}</button>
+          <p class="mf-field-hint" data-upload-status role="status" aria-live="polite"></p>
         </form>
       {% endif %}
     </article>

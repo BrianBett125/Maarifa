@@ -963,3 +963,14 @@ def max_upload_bytes():
             error=str(exc),
         )
         return media.max_bytes(media.DEFAULT_MAX_UPLOAD_MB)
+
+
+def max_attachments_per_entry():
+    """Resolve the per-entry attachment ceiling, failing safely to 20."""
+    value = settings.get('media.max_per_entry', default=20)
+    try:
+        return min(max(int(value), 0), 1000)
+    except (TypeError, ValueError):
+        audit_emit('setting.read.invalid', key='media.max_per_entry',
+                   scope=str(ScopeType.GLOBAL), error='expected an integer from 0 to 1000')
+        return 20

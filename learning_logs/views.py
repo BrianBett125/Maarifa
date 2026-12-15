@@ -3,6 +3,7 @@ import json
 from functools import wraps
 
 from django.db import transaction
+from django.core.files.storage import default_storage
 from django.db.models import Count, F, Max, Q
 from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -14,6 +15,7 @@ from django.contrib import messages
 from django.template.defaultfilters import filesizeformat
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET
 
 from core.config import (
     TransitionNotAllowed,
@@ -21,6 +23,7 @@ from core.config import (
     feature_enabled,
     allowed_media_types,
     max_upload_bytes,
+    max_attachments_per_entry,
     max_editor_chars,
     editor_autosave_seconds,
     has,
@@ -29,7 +32,7 @@ from core.config import (
     transition,
 )
 from core.rbac import ensure_owner_role
-from core.media import checksum, normalize_content_type
+from core.media import normalize_content_type
 from core.rendering import RenderInputTooLarge
 from core.config import settings as config_settings
 from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
@@ -434,6 +437,7 @@ def edit_entry(request, entry_id):
     # Scope through the topic owner: another user's entry and a nonexistent id
     # both 404, so the view never confirms that a private entry exists.
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+
     topic = entry.topic
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
 
@@ -886,7 +890,8 @@ def _apply_upload_metadata(attachment, uploaded):
     attachment.original_name = os.path.basename(uploaded.name)
     attachment.content_type = normalize_content_type(uploaded.content_type or '')
     attachment.size = uploaded.size
-    attachment.checksum = checksum(uploaded)
+    attachment.checksum = ''
+    attachment.status = Attachment.STATUS_PENDING
 
 
 @login_required
@@ -910,12 +915,22 @@ def upload_attachment(request, entry_id):
     """
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
 
+    if entry.attachments.count() >= max_attachments_per_entry():
+        form = AttachmentForm(request.POST, request.FILES)
+        form.add_error('file', _('This entry has reached its attachment limit.'))
+        return render(request, 'learning_logs/topic.html', _topic_context(
+            entry.topic, request, attachment_form=form, attachment_form_entry=entry,
+        ))
+
     form = AttachmentForm(request.POST, request.FILES)
     if form.is_valid():
         attachment = form.save(commit=False)
         attachment.entry = entry
+        attachment.alt_text = request.POST.get('alt_text', '').strip()[:500]
         _apply_upload_metadata(attachment, form.cleaned_data['file'])
         attachment.save()
+        from .tasks import scan_attachment
+        transaction.on_commit(lambda: scan_attachment.delay(attachment.pk))
         return redirect('learning_logs:topic', topic_id=entry.topic_id)
 
     context = _topic_context(
@@ -925,6 +940,103 @@ def upload_attachment(request, entry_id):
         attachment_form_entry=entry,
     )
     return render(request, 'learning_logs/topic.html', context)
+
+
+@login_required
+@_attachments_required
+@require_POST
+def presign_attachment(request, entry_id):
+    """Create an owner-scoped pending row and presigned S3 PUT URL."""
+    entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+    if not hasattr(default_storage, 'bucket'):
+        return JsonResponse({'error': 'Direct uploads require configured S3 storage.'}, status=503)
+    try:
+        name = os.path.basename(request.POST['name'])[:255]
+        content_type = normalize_content_type(request.POST['content_type'])
+        size = int(request.POST['size'])
+        from core import media
+        media.check_upload(content_type, size, allowed_media_types(), max_upload_bytes())
+    except (KeyError, ValueError, TypeError) as exc:
+        return JsonResponse({'error': str(exc) or 'Invalid upload metadata.'}, status=400)
+    if entry.attachments.count() >= max_attachments_per_entry():
+        return JsonResponse({'error': 'This entry has reached its attachment limit.'}, status=400)
+    attachment = Attachment(entry=entry, original_name=name, content_type=content_type, size=size,
+                            alt_text=request.POST.get('alt_text', '').strip()[:500])
+    attachment.file.name = attachment.file.field.generate_filename(attachment, name)
+    attachment.save()
+    storage = default_storage
+    client = storage.bucket.meta.client
+    try:
+        url = client.generate_presigned_url(
+            'put_object',
+            Params={'Bucket': storage.bucket_name, 'Key': attachment.file.name, 'ContentType': content_type},
+            ExpiresIn=600,
+        )
+    except Exception:
+        attachment.delete()
+        return JsonResponse({'error': 'Could not prepare upload.'}, status=503)
+    return JsonResponse({'id': attachment.pk, 'url': url, 'content_type': content_type,
+                         'confirm_url': reverse('learning_logs:confirm_attachment', args=[attachment.pk]),
+                         'status_url': reverse('learning_logs:attachment_status', args=[attachment.pk])})
+
+
+@login_required
+@_attachments_required
+@require_POST
+def confirm_attachment(request, attachment_id):
+    """Verify an uploaded object exists with the promised size, then scan it."""
+    attachment = get_object_or_404(Attachment, pk=attachment_id, entry__topic__owner=request.user,
+                                   status=Attachment.STATUS_PENDING)
+    if not hasattr(default_storage, 'bucket'):
+        return JsonResponse({'error': 'Direct uploads require configured S3 storage.'}, status=503)
+    try:
+        obj = default_storage.bucket.Object(attachment.file.name)
+        obj.load()
+        actual_size = int(obj.content_length)
+    except Exception:
+        return JsonResponse({'error': 'Uploaded object is not available yet.'}, status=409)
+    if actual_size != attachment.size or actual_size > max_upload_bytes():
+        attachment.status = Attachment.STATUS_QUARANTINED
+        attachment.scan_verdict = 'size_mismatch'
+        attachment.save(update_fields=['status', 'scan_verdict'])
+        default_storage.delete(attachment.file.name)
+        return JsonResponse({'error': 'Uploaded size did not match.'}, status=400)
+    from .tasks import scan_attachment
+    transaction.on_commit(lambda: scan_attachment.delay(attachment.pk))
+    return JsonResponse({'id': attachment.pk, 'status': attachment.status}, status=202)
+
+
+@login_required
+@_attachments_required
+@require_GET
+def attachment_status(request, attachment_id):
+    attachment = get_object_or_404(Attachment, pk=attachment_id, entry__topic__owner=request.user)
+    if getattr(request, 'htmx', False):
+        return render(request, 'learning_logs/fragments/_attachment_row.html', {'attachment': attachment})
+    return JsonResponse({'id': attachment.pk, 'status': attachment.status,
+                         'reason': attachment.scan_verdict if attachment.status in ('rejected', 'quarantined') else '',
+                         'reused': 'duplicate object reused' in attachment.scan_verdict})
+
+
+@login_required
+@_attachments_required
+@require_GET
+def attachment_thumbnail(request, attachment_id, size):
+    """Stream a ready thumbnail through the same owner boundary as originals."""
+    attachment = get_object_or_404(
+        Attachment, pk=attachment_id, entry__topic__owner=request.user,
+        status=Attachment.STATUS_READY,
+    )
+    name = attachment.thumbnails.get(size)
+    if not name:
+        raise Http404('thumbnail not found')
+    try:
+        handle = default_storage.open(name, 'rb')
+    except FileNotFoundError as exc:
+        raise Http404('thumbnail is missing from storage') from exc
+    response = FileResponse(handle, content_type='image/jpeg')
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @login_required
@@ -977,6 +1089,7 @@ def serve_attachment(request, attachment_id):
     attachment = get_object_or_404(
         Attachment, id=attachment_id, entry__topic__owner=request.user,
         entry__deleted_at__isnull=True, entry__topic__deleted_at__isnull=True,
+        status=Attachment.STATUS_READY,
     )
     try:
         handle = attachment.file.open('rb')
@@ -1008,8 +1121,10 @@ def delete_attachment(request, attachment_id):
 
     if request.method == 'POST':
         topic_id = attachment.entry.topic_id
-        attachment.file.delete(save=False)
+        stored_name = attachment.file.name
         attachment.delete()
+        if stored_name and not Attachment.objects.filter(file=stored_name).exists():
+            default_storage.delete(stored_name)
         return redirect('learning_logs:topic', topic_id=topic_id)
 
     context = {'attachment': attachment, 'topic': attachment.entry.topic}

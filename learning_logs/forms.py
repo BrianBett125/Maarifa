@@ -119,4 +119,5 @@ class AttachmentForm(forms.ModelForm):
         except media.UploadPolicyError as exc:
             raise forms.ValidationError(str(exc)) from exc
         return uploaded
+        return uploaded
 

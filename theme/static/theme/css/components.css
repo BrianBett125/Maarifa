@@ -972,6 +972,13 @@
     gap: var(--mf-space-2);
   }
 
+  .mf-attachment-thumbnail {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: var(--mf-radius-sm);
+  }
+
   .mf-attachment-upload {
     margin-top: var(--mf-space-3);
     padding-top: var(--mf-space-3);

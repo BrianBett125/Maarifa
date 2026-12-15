@@ -1,0 +1,13 @@
+{% load i18n %}
+<li id="attachment-{{ attachment.id }}" data-attachment-status="{{ attachment.status }}"
+    {% if attachment.status == 'pending' %}hx-get="{% url 'learning_logs:attachment_status' attachment.id %}" hx-trigger="every 1.5s" hx-swap="outerHTML"{% endif %}>
+  {% if attachment.status == 'ready' %}
+    {% if attachment.thumbnails.small %}<img class="mf-attachment-thumbnail" src="{% url 'learning_logs:attachment_thumbnail' attachment.id 'small' %}" alt="{{ attachment.alt_text|default:attachment.original_name }}" loading="lazy">{% endif %}
+    <a href="{% url 'learning_logs:serve_attachment' attachment.id %}">{{ attachment.original_name }}</a>
+    {% if attachment.width and attachment.height %}<span class="mf-card__meta">{{ attachment.width }} × {{ attachment.height }}{% if attachment.alt_text %} — {{ attachment.alt_text }}{% endif %}</span>{% endif %}
+  {% else %}
+    <span>{{ attachment.original_name }} — {{ attachment.status|title }}{% if attachment.scan_verdict and attachment.status != 'pending' %}: {{ attachment.scan_verdict }}{% endif %}</span>
+  {% endif %}
+  <span class="mf-card__meta">{{ attachment.size|filesizeformat }}</span>
+  <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_attachment' attachment.id %}">{% trans "Remove" %}</a>
+</li>

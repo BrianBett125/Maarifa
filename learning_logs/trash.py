@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from django.db import transaction, models
 from django.utils import timezone
+from django.core.files.storage import default_storage
 
 from core import audit
 from core.config import feature_enabled, settings
@@ -107,10 +108,12 @@ def retention_cutoff(*, now=None):
 
 
 def _remove_attachment_files(attachments):
-    """Delete storage objects first; a storage error leaves database rows intact."""
-    for attachment in attachments:
-        if attachment.file:
-            attachment.file.delete(save=False)
+    """Delete unreferenced objects first; shared deduplicated bytes stay live."""
+    doomed_ids = {row.pk for row in attachments}
+    names = {row.file.name for row in attachments if row.file}
+    for name in names:
+        if not Attachment.objects.filter(file=name).exclude(pk__in=doomed_ids).exists():
+            default_storage.delete(name)
 
 
 def purge_items(items, *, actor=None):

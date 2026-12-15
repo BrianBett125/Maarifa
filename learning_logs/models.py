@@ -239,6 +239,19 @@ class Attachment(models.Model):
     checksum = models.CharField(
         max_length=64, blank=True, help_text='SHA-256 hex digest of the file bytes.'
     )
+    STATUS_PENDING = 'pending'
+    STATUS_READY = 'ready'
+    STATUS_REJECTED = 'rejected'
+    STATUS_QUARANTINED = 'quarantined'
+    STATUS_CHOICES = [(value, value.title()) for value in (
+        STATUS_PENDING, STATUS_READY, STATUS_REJECTED, STATUS_QUARANTINED,
+    )]
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    scan_verdict = models.CharField(max_length=255, blank=True)
+    thumbnails = models.JSONField(default=dict, blank=True)
+    alt_text = models.CharField(max_length=500, blank=True)
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

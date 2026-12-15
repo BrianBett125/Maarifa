@@ -14,7 +14,11 @@ it off every route 404s and the topic page draws no upload form, so the feature
 ships dark and an operator turns it on from the admin.
 """
 
-import hashlib
+import base64
+import io
+import os
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import pytest
 from django.conf import settings
@@ -23,6 +27,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
+from PIL import Image
 
 from core.models import FeatureFlag, Setting
 from core.values import ScopeType, ValueType
@@ -39,7 +44,7 @@ _CACHES = {
 }
 
 _MB = 1024 * 1024
-_PNG = b'\x89PNG\r\n\x1a\n' + b'maarifa' * 8
+_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/bXcAAAAASUVORK5CYII=')
 
 
 @pytest.fixture(autouse=True)
@@ -115,6 +120,7 @@ def upload(name='diagram.png', content=_PNG, content_type='image/png'):
 
 def test_attachment_route_names_resolve_to_their_paths():
     assert reverse('learning_logs:upload_attachment', args=[7]) == '/upload_attachment/7/'
+    assert reverse('learning_logs:presign_attachment', args=[7]) == '/attachments/7/presign/'
     assert reverse('learning_logs:serve_attachment', args=[7]) == '/serve_attachment/7/'
     assert reverse('learning_logs:delete_attachment', args=[7]) == '/delete_attachment/7/'
 
@@ -240,6 +246,117 @@ def test_upload_route_rejects_get(client, user, entry):
     assert response.status_code == 405
 
 
+def test_direct_attachment_routes_are_owner_scoped(client, user, other_user, entry):
+    enable_attachments()
+    attachment = Attachment.objects.create(
+        entry=entry, file=upload(), original_name='diagram.png',
+        content_type='image/png', size=len(_PNG), status=Attachment.STATUS_PENDING,
+    )
+    client.force_login(other_user)
+    assert client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+        'name': 'x.png', 'content_type': 'image/png', 'size': len(_PNG),
+    }).status_code == 404
+    assert client.post(reverse('learning_logs:confirm_attachment', args=[attachment.id])).status_code == 404
+    assert client.get(reverse('learning_logs:attachment_status', args=[attachment.id])).status_code == 404
+    assert client.get(reverse('learning_logs:attachment_thumbnail', args=[attachment.id, 'small'])).status_code == 404
+
+
+def test_s3_presign_and_confirm_validate_the_stored_size(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    client_object = Mock()
+    client_object.generate_presigned_url.return_value = 'https://objects.invalid/upload'
+    bucket = SimpleNamespace(meta=SimpleNamespace(client=client_object),
+                             Object=Mock(return_value=SimpleNamespace(load=Mock(), content_length=len(_PNG))))
+    storage = SimpleNamespace(bucket=bucket, bucket_name='private-bucket')
+    with patch('learning_logs.views.default_storage', storage):
+        response = client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+            'name': 'diagram.png', 'content_type': 'image/png', 'size': len(_PNG),
+        })
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload['url'] == 'https://objects.invalid/upload'
+        assert payload['confirm_url'] == reverse('learning_logs:confirm_attachment', args=[payload['id']])
+        with patch('learning_logs.views.transaction.on_commit') as on_commit:
+            confirmed = client.post(payload['confirm_url'])
+        assert confirmed.status_code == 202
+        on_commit.assert_called_once()
+        with patch('learning_logs.tasks.scan_attachment.delay') as queue_scan:
+            on_commit.call_args.args[0]()
+        queue_scan.assert_called_once_with(payload['id'])
+
+
+def test_scanner_quarantines_an_executable_renamed_as_png(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    response = client.post(reverse('learning_logs:upload_attachment', args=[entry.id]), {
+        'file': upload(content=b'MZ' + b'\0' * 100),
+    })
+    assert response.status_code == 302
+    attachment = Attachment.objects.get(entry=entry)
+    from learning_logs.tasks import scan_attachment
+    scan_attachment.run(attachment.pk)
+    attachment.refresh_from_db()
+    assert attachment.status == Attachment.STATUS_QUARANTINED
+    assert attachment.scan_verdict.startswith('mime_mismatch:')
+    assert client.get(reverse('learning_logs:serve_attachment', args=[attachment.id])).status_code == 404
+
+
+def test_scanner_removes_exif_metadata_from_the_original(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    exif = Image.Exif()
+    exif[270] = 'private camera note'
+    stream = io.BytesIO()
+    Image.new('RGB', (2, 1), 'blue').save(stream, format='JPEG', exif=exif)
+    response = client.post(reverse('learning_logs:upload_attachment', args=[entry.id]), {
+        'file': upload(name='photo.jpg', content=stream.getvalue(), content_type='image/jpeg'),
+    })
+    assert response.status_code == 302
+    attachment = Attachment.objects.get(entry=entry)
+    from learning_logs.tasks import scan_attachment
+    scan_attachment.run(attachment.pk)
+    attachment.refresh_from_db()
+    with attachment.file.open('rb') as stored:
+        clean_image = Image.open(stored)
+        assert not clean_image.getexif()
+    assert attachment.width == 2
+    assert attachment.height == 1
+
+
+def test_same_owner_duplicate_reuses_the_scanned_object(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    for _ in range(2):
+        assert client.post(reverse('learning_logs:upload_attachment', args=[entry.id]), {
+            'file': upload(),
+        }).status_code == 302
+    from learning_logs.tasks import scan_attachment
+    attachments = list(Attachment.objects.filter(entry=entry).order_by('id'))
+    scan_attachment.run(attachments[0].pk)
+    scan_attachment.run(attachments[1].pk)
+    for attachment in attachments:
+        attachment.refresh_from_db()
+    assert attachments[0].file.name == attachments[1].file.name
+    assert 'duplicate object reused' in attachments[1].scan_verdict
+
+
+def test_orphan_sweep_removes_pending_rows_older_than_24_hours(entry):
+    from datetime import timedelta
+    from django.utils import timezone
+    from learning_logs.tasks import sweep_pending_attachments
+
+    attachment = Attachment.objects.create(
+        entry=entry, file=upload(), original_name='abandoned.png',
+        content_type='image/png', size=len(_PNG), status=Attachment.STATUS_PENDING,
+    )
+    path = attachment.file.path
+    Attachment.objects.filter(pk=attachment.pk).update(uploaded_at=timezone.now() - timedelta(hours=25))
+    assert sweep_pending_attachments.run() == 1
+    assert not Attachment.objects.filter(pk=attachment.pk).exists()
+    assert not os.path.exists(path)
+
+
 # --- Round trip: upload, list, download -------------------------------------
 
 
@@ -257,7 +374,13 @@ def test_owner_uploads_then_sees_and_downloads_the_file(client, user, entry):
     assert attachment.original_name == 'diagram.png'
     assert attachment.content_type == 'image/png'
     assert attachment.size == len(_PNG)
-    assert attachment.checksum == hashlib.sha256(_PNG).hexdigest()
+    assert attachment.status == Attachment.STATUS_PENDING
+    from learning_logs.tasks import scan_attachment
+    scan_attachment.run(attachment.pk)
+    attachment.refresh_from_db()
+    assert attachment.status == Attachment.STATUS_READY
+    assert attachment.checksum
+    assert attachment.thumbnails['small']
 
     # The topic page lists it with a link to the download route.
     html = client.get(reverse('learning_logs:topic', args=[entry.topic_id])).content.decode()
@@ -267,10 +390,14 @@ def test_owner_uploads_then_sees_and_downloads_the_file(client, user, entry):
     # Download returns the original bytes with the recorded type and name.
     download = client.get(reverse('learning_logs:serve_attachment', args=[attachment.id]))
     assert download.status_code == 200
-    assert b''.join(download.streaming_content) == _PNG
+    assert b''.join(download.streaming_content).startswith(b'\x89PNG')
     assert download['Content-Type'] == 'image/png'
     assert 'attachment;' in download['Content-Disposition']
     assert 'diagram.png' in download['Content-Disposition']
+    thumbnail = client.get(reverse('learning_logs:attachment_thumbnail', args=[attachment.id, 'small']))
+    assert thumbnail.status_code == 200
+    assert thumbnail['Content-Type'] == 'image/jpeg'
+    assert thumbnail['X-Content-Type-Options'] == 'nosniff'
 
 
 def test_serve_404s_when_the_stored_bytes_are_gone(client, user, entry):

@@ -38,6 +38,10 @@ urlpatterns = [
         path('preview/', views.preview_markdown, name='preview_markdown'),
         # attach a file to an entry (Phase 16)
         path('upload_attachment/<int:entry_id>/', views.upload_attachment, name='upload_attachment'),
+        path('attachments/<int:entry_id>/presign/', views.presign_attachment, name='presign_attachment'),
+        path('attachments/<int:attachment_id>/confirm/', views.confirm_attachment, name='confirm_attachment'),
+        path('attachments/<int:attachment_id>/status/', views.attachment_status, name='attachment_status'),
+        path('attachments/<int:attachment_id>/thumbnail/<str:size>/', views.attachment_thumbnail, name='attachment_thumbnail'),
         # download an attachment's bytes (Phase 16)
         path('serve_attachment/<int:attachment_id>/', views.serve_attachment, name='serve_attachment'),
         # delete an attachment (Phase 16)

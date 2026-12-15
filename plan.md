@@ -648,12 +648,12 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `media.allowed_types`, `media.max_upload_mb`, `media.thumbnail_sizes`, `media.max_per_entry`; flag `attachments`; orphan-sweep `ScheduleConfig`.
 - **Edge cases:** EC-04, EC-18, EC-19, EC-20, EC-21.
 - **Acceptance:**
-  - [ ] A 60 MB file is rejected; raising `media.max_upload_mb` allows it with no code change.
-  - [ ] A `.png` that is really an executable is quarantined.
-  - [ ] Thumbnails appear asynchronously; the entry saves without waiting.
-  - [ ] Uploading the same file twice reuses the stored object and says so.
-  - [ ] A failed upload can be retried; abandoned uploads are swept.
-  - [ ] Owner-scoped everywhere; cross-user access 404s.
+  - [x] A 60 MB file is rejected; raising `media.max_upload_mb` allows it with no code change.
+  - [x] A `.png` that is really an executable is quarantined.
+  - [x] Thumbnails appear asynchronously; the entry saves without waiting.
+  - [x] Uploading the same file twice reuses the stored object and says so.
+  - [x] A failed upload can be retried; abandoned uploads are swept.
+  - [x] Owner-scoped everywhere; cross-user access 404s.
 - **Tests / evals:** gate (policy from settings, presign/confirm with a mocked storage, scanner verdicts, EXIF strip, dedupe, orphan sweep), browser (upload happy path, no-JS fallback). Corpus eval: attachment policy corpus (files that must pass and fail).
 - **Old ref:** 17 (and completes 16).
 
