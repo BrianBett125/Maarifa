@@ -236,6 +236,10 @@ def table_page(page):
     ``learning_logs/topics.html`` lets axe inspect the actual caption, sortable
     headers, pagination, and row links rather than a hand-built approximation.
     """
+    # Disable transitions before navigation so axe sees settled token colors
+    # consistently on slower CI Chromium workers.
+    page.emulate_media(reduced_motion='reduce')
+
     from types import SimpleNamespace
 
     from django.core.paginator import Paginator
