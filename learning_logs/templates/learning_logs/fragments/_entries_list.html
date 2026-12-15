@@ -1,0 +1,89 @@
+{% load i18n maarifa %}
+<div class="mf-toolbar">
+  <p class="mf-toolbar__summary" data-autofocus tabindex="-1">
+    {% blocktrans count total=entries_page.paginator.count %}{{ total }} note{% plural %}{{ total }} notes{% endblocktrans %}
+  </p>
+</div>
+<div class="mf-entry-list">
+  {% for entry in entries %}
+    <article class="mf-card mf-entry">
+      <header class="mf-card__header">
+        <div>
+          <h2 class="mf-card__title">{% trans "Learning note" %}</h2>
+          <p class="mf-card__meta">
+            <time datetime="{{ entry.date_added|date:'c' }}">{{ entry.date_added|date:'M j, Y · H:i' }}</time>
+            {% if entry.updated_at != entry.date_added %}<span>{% blocktrans with date=entry.updated_at|date:'M j, Y' %}Updated {{ date }}{% endblocktrans %}</span>{% endif %}
+          </p>
+          {% workflow_state entry as entry_status %}
+          {% include "theme/components/status_badge.html" with state=entry_status only %}
+        </div>
+        <div class="mf-entry__actions">
+          {% workflow_transitions entry as entry_transitions %}
+          {% for edge in entry_transitions %}
+            <form action="{% url 'learning_logs:transition_workflow' 'entry' entry.id %}" method="post">
+              {% csrf_token %}<input type="hidden" name="to_state" value="{{ edge.to_name }}">
+              <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{% blocktrans with state=edge.label date=entry.date_added|date:'M j, Y' %}{{ state }} entry from {{ date }}{% endblocktrans %}">{{ edge.label }}</button>
+            </form>
+          {% endfor %}
+          <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:edit_entry' entry.id %}" aria-label="{% blocktrans with date=entry.date_added|date:'M j, Y' %}Edit entry from {{ date }}{% endblocktrans %}">{% trans "Edit" %}</a>
+          <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_entry' entry.id %}" aria-label="{% blocktrans with date=entry.date_added|date:'M j, Y' %}Delete entry from {{ date }}{% endblocktrans %}">{% trans "Delete" %}</a>
+        </div>
+      </header>
+      <div class="mf-entry__body mf-markdown-content">{{ entry.body_html|safe }}</div>
+      {% if attachments_enabled %}
+        <ul class="mf-attachment-list" aria-label="{% trans 'Attachments for this entry' %}">
+          {% for attachment in entry.attachments.all %}
+            <li>
+              <a href="{% url 'learning_logs:serve_attachment' attachment.id %}">{{ attachment.original_name }}</a>
+              <span class="mf-card__meta">{{ attachment.size|filesizeformat }}</span>
+              <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_attachment' attachment.id %}">{% trans "Remove" %}</a>
+            </li>
+          {% endfor %}
+        </ul>
+        <form class="mf-attachment-upload" action="{% url 'learning_logs:upload_attachment' entry.id %}" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% if attachment_form_entry == entry %}
+            {% if attachment_form.file.errors %}
+              <div class="mf-upload-error" id="{{ attachment_form.file.auto_id }}-error" role="alert" aria-live="assertive">
+                <strong>{% trans "File not attached." %}</strong>
+                {% for error in attachment_form.file.errors %}<p>{{ error }}</p>{% endfor %}
+                <p>{{ attachment_policy_hint }}</p>
+              </div>
+            {% endif %}
+            <div class="mf-attachment-upload__control">
+              <label class="visually-hidden" for="{{ attachment_form.file.id_for_label }}">{% trans "Attach a file" %}</label>
+              {{ attachment_form.file|field_control }}
+              <p class="mf-field-hint" id="{{ attachment_form.file.auto_id }}-help">{{ attachment_form.file.help_text }}</p>
+            </div>
+          {% else %}
+            <div class="mf-attachment-upload__control">
+              <label class="visually-hidden" for="attachment-file-{{ entry.id }}">{% trans "Attach a file" %}</label>
+              <input id="attachment-file-{{ entry.id }}" type="file" name="file" accept="{{ attachment_allowed_types|join:',' }}" aria-describedby="attachment-policy-{{ entry.id }}">
+              <p class="mf-field-hint" id="attachment-policy-{{ entry.id }}">{{ attachment_policy_hint }}</p>
+            </div>
+          {% endif %}
+          <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" name="submit">{% trans "Attach file" %}</button>
+        </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
+    {% trans "Start with your first note" as empty_title %}
+    {% trans "Capture a question, an idea, or something you want to remember." as empty_body %}
+    {% trans "Add your first entry" as empty_action %}
+    {% include "theme/components/empty_state.html" with title=empty_title body=empty_body action_url=new_entry_url action_label=empty_action icon="pencil" only %}
+  {% endfor %}
+</div>
+
+{% if entries_page.has_other_pages %}
+  <nav class="mf-pagination" aria-label="{% trans 'Entries pagination' %}">
+    <p class="mf-toolbar__summary">{% blocktrans with current=entries_page.number total=entries_page.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</p>
+    <ul class="mf-pagination__list">
+      <li>{% if entries_page.has_previous %}<a class="mf-pagination__link" rel="prev" href="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ entries_page.previous_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Previous" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Previous" %}</span>{% endif %}</li>
+      {% for number in entries_page_range %}
+        <li>{% if number == entries_page.paginator.ELLIPSIS %}<span class="mf-pagination__link" aria-disabled="true">…</span>{% elif number == entries_page.number %}<span class="mf-pagination__link" aria-current="page">{{ number }}</span>{% else %}<a class="mf-pagination__link" aria-label="{% blocktrans with number=number %}Page {{ number }}{% endblocktrans %}" href="?page={{ number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{{ number }}</a>{% endif %}</li>
+      {% endfor %}
+      <li>{% if entries_page.has_next %}<a class="mf-pagination__link" rel="next" href="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}" hx-get="?page={{ entries_page.next_page_number }}&amp;per_page={{ query.per_page }}" hx-target="#entries-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Next" %}</a>{% else %}<span class="mf-pagination__link" aria-disabled="true">{% trans "Next" %}</span>{% endif %}</li>
+    </ul>
+  </nav>
+{% endif %}

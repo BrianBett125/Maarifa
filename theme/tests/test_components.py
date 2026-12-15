@@ -43,6 +43,8 @@ F3_COMPONENTS = (
     'mf-skeleton',
     'mf-spinner',
     'mf-empty',
+    'mf-toolbar',
+    'mf-pagination',
 )
 
 # A `var(--mf-...)` read, and a `--mf-...:` declaration. The declaration form

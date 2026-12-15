@@ -306,3 +306,8 @@ def test_a_missing_encryption_key_is_raised_not_swallowed():
     with override_settings(SETTINGS_ENCRYPTION_KEY=None):
         with pytest.raises(ImproperlyConfigured):
             settings.get('test.nokey', default='fallback')
+
+
+def test_g02_list_page_size_settings_are_seeded_and_typed():
+    assert settings.get('ui.page_size') == 20
+    assert settings.get('ui.page_size_max') == 100

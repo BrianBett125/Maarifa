@@ -14,6 +14,7 @@ test checks the deploy files Vercel reads are present and correct.
 
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -170,3 +171,60 @@ def test_vercel_deploy_files_are_present_and_correct():
 
     # Vercel reads .python-version; the project pins the version CI tests on.
     assert (PROJECT_ROOT / '.python-version').read_text().strip() == '3.14'
+    assert config['buildCommand'] == 'bash bin/vercel_build.sh'
+    assert (PROJECT_ROOT / 'bin/vercel_build.sh').is_file()
+
+
+def test_vercel_can_serialize_settings_before_django_setup():
+    """Vercel inspects settings before app setup; settings must be serializable."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            '-c',
+            (
+                'import json; from django.conf import settings; '
+                '_ = settings.INSTALLED_APPS; '
+                'json.dumps(vars(settings._wrapped), default=str)'
+            ),
+        ],
+        cwd=PROJECT_ROOT,
+        env=_env(VERCEL='1'),
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_vercel_build_runs_migrations_only_in_production(tmp_path):
+    fake_bin = tmp_path / 'bin'
+    fake_bin.mkdir()
+    commands_file = tmp_path / 'commands.txt'
+    fake_python = fake_bin / 'python'
+    fake_python.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$VERCEL_BUILD_COMMANDS_FILE"\n'
+    )
+    fake_python.chmod(fake_python.stat().st_mode | stat.S_IXUSR)
+
+    def run_build(environment):
+        env = os.environ.copy()
+        env['PATH'] = f'{fake_bin}{os.pathsep}{env["PATH"]}'
+        env['VERCEL_ENV'] = environment
+        env['VERCEL_BUILD_COMMANDS_FILE'] = str(commands_file)
+        result = subprocess.run(
+            ['sh', str(PROJECT_ROOT / 'bin/vercel_build.sh')],
+            cwd=PROJECT_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        commands = commands_file.read_text().splitlines()
+        commands_file.unlink()
+        return commands
+
+    assert run_build('preview') == ['manage.py collectstatic --noinput']
+    assert run_build('production') == [
+        'manage.py migrate --noinput',
+        'manage.py collectstatic --noinput',
+    ]

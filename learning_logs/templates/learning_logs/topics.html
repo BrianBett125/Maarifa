@@ -1,165 +1,22 @@
 {% extends "learning_logs/base.html" %}
-{% load maarifa %}
+{% load i18n %}
 
-{% block title %}Topics | Maarifa{% endblock title %}
-
-{% comment %}
-The working surface (frontend.md §6.4): every topic the owner has, with its
-lifecycle status, how many entries it holds, and when it was last touched.
-
-One list, two shapes: the desktop table and the mobile card stack are the same
-markup. `.mf-table--responsive` clips the header row and stacks each row below
-`md`, printing each cell's column name from its `data-label`, so there is a
-single source of truth for the data and no second template to keep in step.
-
-Accessibility: the table carries a `<caption>`, every column header is a
-`<th scope="col">`, and the topic title is the row header (`<th scope="row">`)
-so a screen reader can pair a cell with its row. The title cell is also the
-row's primary link, and its hit area stretches across the row (`row-link`), so a
-pointer click anywhere on the row opens the topic while the link itself keeps a
-real, focusable name. Status is always rendered as text (status_badge.html),
-never colour alone. The row's Edit action carries the topic name in its
-accessible name, so it is unambiguous when read out of context.
-{% endcomment %}
+{% block title %}{% trans "Topics" %} | Maarifa{% endblock title %}
 
 {% block page_header %}
   {% url 'learning_logs:new_topic' as new_topic_url %}
-  {% comment %}
-  The header carries the primary "New topic" action only once there is a list to
-  act on. While the list is empty, the empty state's CTA is the one primary
-  action on the screen, so the header shows the title alone (§5.7: one primary
-  action per screen).
-  {% endcomment %}
-  {% if page_obj.object_list %}
-    {% include "theme/components/page_header.html" with title="Topics" subtitle="Everything you're learning, from first note to mastered." action_url=new_topic_url action_label="New topic" action_icon="plus" only %}
+  {% trans "Topics" as page_title %}
+  {% trans "Everything you're learning, from first note to mastered." as page_subtitle %}
+  {% trans "New topic" as new_topic_label %}
+  {% if page_obj.paginator.count %}
+    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle action_url=new_topic_url action_label=new_topic_label action_icon="plus" only %}
   {% else %}
-    {% include "theme/components/page_header.html" with title="Topics" subtitle="Everything you're learning, from first note to mastered." only %}
+    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle only %}
   {% endif %}
 {% endblock page_header %}
 
 {% block content %}
-
-  {% if page_obj.object_list %}
-
-    {% comment %}
-    The toolbar states the current order and offers the way back out of it: the
-    header links only ever sort *into* a column, so without a reset control a
-    user who clicked "Status" had no way to return to the default oldest-first
-    list short of editing the URL. The control is drawn only while a sort is
-    active, so the default view shows the count alone; the link is the bare
-    collection URL, which drops `sort` and with it the page it was on.
-    {% endcomment %}
-    <div class="mf-toolbar">
-      <p class="mf-toolbar__summary">
-        {{ page_obj.paginator.count }} topic{{ page_obj.paginator.count|pluralize }},
-        {% if sort == 'text' %}by name
-        {% elif sort == 'status' %}by status
-        {% elif sort == 'updated' %}most recently active first
-        {% else %}oldest first{% endif %}
-      </p>
-      {% if sort %}
-        <div class="mf-toolbar__actions">
-          <a class="mf-btn mf-btn--ghost mf-btn--sm"
-             href="{% url 'learning_logs:topics' %}">Clear sort</a>
-        </div>
-      {% endif %}
-    </div>
-
-    <table class="mf-table mf-table--responsive">
-      <caption class="visually-hidden">
-        Your topics, with lifecycle status, entry count, and last activity
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col" {% if sort == 'text' %}aria-sort="ascending"{% endif %}>
-            <a class="mf-table__sort" href="?sort=text">Topic</a>
-          </th>
-          <th scope="col" {% if sort == 'status' %}aria-sort="ascending"{% endif %}>
-            <a class="mf-table__sort" href="?sort=status">Status</a>
-          </th>
-          <th scope="col" data-numeric>Entries</th>
-          <th scope="col" {% if sort == 'updated' %}aria-sort="descending"{% endif %}>
-            <a class="mf-table__sort" href="?sort=updated">Last updated</a>
-          </th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% comment %}
-        The row header is the primary link, so the destination is announced. Its
-        hit area stretches over the whole row (`.mf-table__row-link`), so
-        clicking anywhere on the row opens the topic (§6.4) with no JS. The
-        actions cell sits above that overlay, so its own button stays clickable.
-        The single quick action is Edit: "open" is the row itself.
-        {% endcomment %}
-        {% for topic in page_obj %}
-          <tr>
-            <th scope="row" class="mf-table__topic">
-              <a class="mf-table__row-link"
-                 href="{% url 'learning_logs:topic' topic.id %}">{{ topic.text }}</a>
-            </th>
-            <td data-label="Status">
-              {% workflow_state topic as status_name %}
-              {% include "theme/components/status_badge.html" with state=status_name only %}
-            </td>
-            <td data-label="Entries" data-numeric>{{ topic.entry_count }}</td>
-            <td data-label="Last updated">{{ topic.last_activity|date:'M j, Y' }}</td>
-            <td class="mf-table__actions-cell">
-              <div class="mf-table__actions">
-                <a class="mf-btn mf-btn--ghost mf-btn--sm"
-                   href="{% url 'learning_logs:edit_topic' topic.id %}"
-                   aria-label="Edit {{ topic.text }}">
-                  {% include "theme/components/icon.html" with name="pencil" only %}
-                  <span>Edit</span>
-                </a>
-              </div>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-
-    {% if page_obj.has_other_pages %}
-      <nav class="mf-pagination" aria-label="Topics pagination">
-        <p class="mf-toolbar__summary">
-          Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-        </p>
-        <ul class="mf-pagination__list">
-          <li>
-            {% if page_obj.has_previous %}
-              <a class="mf-pagination__link" rel="prev"
-                 href="?page={{ page_obj.previous_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}">Previous</a>
-            {% else %}
-              <span class="mf-pagination__link" aria-disabled="true">Previous</span>
-            {% endif %}
-          </li>
-          {% for number in page_range %}
-            <li>
-              {% if number == page_obj.paginator.ELLIPSIS %}
-                <span class="mf-pagination__link" aria-disabled="true">…</span>
-              {% elif number == page_obj.number %}
-                <span class="mf-pagination__link" aria-current="page">{{ number }}</span>
-              {% else %}
-                <a class="mf-pagination__link" aria-label="Page {{ number }}"
-                   href="?page={{ number }}{% if sort %}&amp;sort={{ sort }}{% endif %}">{{ number }}</a>
-              {% endif %}
-            </li>
-          {% endfor %}
-          <li>
-            {% if page_obj.has_next %}
-              <a class="mf-pagination__link" rel="next"
-                 href="?page={{ page_obj.next_page_number }}{% if sort %}&amp;sort={{ sort }}{% endif %}">Next</a>
-            {% else %}
-              <span class="mf-pagination__link" aria-disabled="true">Next</span>
-            {% endif %}
-          </li>
-        </ul>
-      </nav>
-    {% endif %}
-
-  {% else %}
-    {% url 'learning_logs:new_topic' as new_topic_url %}
-    {% include "theme/components/empty_state.html" with title="Create your first topic" body="A topic is a thread you're following. Add one to start collecting what you learn." action_url=new_topic_url action_label="New topic" icon="book-open" only %}
-  {% endif %}
-
+  <div id="topics-list" class="mf-list-region" aria-live="polite" tabindex="-1">
+    {% include "learning_logs/fragments/_topics_list.html" %}
+  </div>
 {% endblock content %}

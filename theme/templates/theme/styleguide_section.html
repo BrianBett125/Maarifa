@@ -243,6 +243,33 @@ Parameter: ``theme`` ("light" or "dark"), passed with ``only``.
 </section>
 
 <section class="sg-group">
+  <h3 id="sg-list-controls-{{ theme }}">List toolbar and pagination</h3>
+  <div class="mf-toolbar">
+    <p class="mf-toolbar__summary">40 topics, oldest first</p>
+    <form class="mf-toolbar__form" action="{% url 'learning_logs:topics' %}" method="get">
+      <div class="mf-toolbar__field">
+        <label class="visually-hidden" for="sg-search-{{ theme }}">Search topics</label>
+        <input class="mf-field mf-toolbar__search" id="sg-search-{{ theme }}" type="search" name="q" placeholder="Search topics">
+      </div>
+      <div class="mf-toolbar__field">
+        <label class="visually-hidden" for="sg-sort-{{ theme }}">Sort topics by</label>
+        <select class="mf-field" id="sg-sort-{{ theme }}" name="sort"><option value="">Date added</option><option value="text">Name</option></select>
+      </div>
+      <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">Apply</button>
+    </form>
+  </div>
+  <nav class="mf-pagination" aria-label="Topics pagination {{ theme }}">
+    <p class="mf-toolbar__summary">Page 1 of 2</p>
+    <ul class="mf-pagination__list">
+      <li><span class="mf-pagination__link" aria-disabled="true">Previous</span></li>
+      <li><span class="mf-pagination__link" aria-current="page">1</span></li>
+      <li><a class="mf-pagination__link" href="{% url 'learning_logs:topics' %}?page=2">2</a></li>
+      <li><a class="mf-pagination__link" rel="next" href="{% url 'learning_logs:topics' %}?page=2">Next</a></li>
+    </ul>
+  </nav>
+</section>
+
+<section class="sg-group">
   <h3 id="sg-table-{{ theme }}">Table</h3>
   <table class="mf-table mf-table--responsive">
     <caption>Recent entries</caption>

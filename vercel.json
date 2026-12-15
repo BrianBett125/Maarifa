@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "python manage.py migrate --noinput && python manage.py collectstatic --noinput",
+  "buildCommand": "bash bin/vercel_build.sh",
   "functions": {
     "ll_project/wsgi.py": {
       "maxDuration": 60

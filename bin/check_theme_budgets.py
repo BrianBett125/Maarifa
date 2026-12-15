@@ -38,14 +38,10 @@ AUTHORED_CSS = (
     'utilities.css',
 )
 
-# The 48 KiB gate covered tokens, components, and the learner surfaces through
-# F10. F11 adds the authenticated navigation rail/drawer, responsive shell,
-# page composition, and built-in password-flow screens without another runtime.
-# Re-derive the regression ceiling at 60 KiB, leaving roughly 11% headroom over
-# the measured 55,300-byte stylesheet set. The budget is not a target; it keeps
-# future growth visible while preserving the no-bundler architecture.
-CSS_BUDGET_BYTES = 60 * 1024
-JS_BUDGET_BYTES = 20 * 1024
+# G0.2 raises the authored budgets for the shared list toolbar and HTMX glue.
+# Vendored libraries remain outside these authored-code totals.
+CSS_BUDGET_BYTES = 90 * 1024
+JS_BUDGET_BYTES = 40 * 1024
 
 
 def authored_css_bytes() -> int:

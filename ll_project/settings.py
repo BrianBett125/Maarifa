@@ -15,8 +15,6 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
-from django.templatetags.static import static
-from django.utils.functional import lazy
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -79,6 +77,7 @@ INSTALLED_APPS = [
 
     # third party apps.
     'django_bootstrap5',
+    'django_htmx',
 
     # default django apps.
     'django.contrib.admin',
@@ -93,6 +92,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'django_htmx.middleware.HtmxMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     # Binds a request id and the request to core.audit, so a config write made
@@ -294,19 +294,18 @@ STORAGES = {
 # in theme/static/theme/vendor/bootstrap/; bin/build_theme_assets.py fetches
 # them and theme/assets.lock.json records their version, size, and hash.
 #
-# The URLs are lazy `static()` calls rather than literals so they resolve at
-# render time -- that is what keeps them correct once filename fingerprinting is
-# enabled in Phase F11 (Decision D3). Supplying only `url` also drops the CDN's
-# `integrity`/`crossorigin` attributes, which only make sense for a
-# cross-origin copy.
+# Keep these as plain strings. Vercel inspects Django settings before app setup,
+# and a lazy `static()` value asks the app registry for staticfiles before it is
+# ready. The current staticfiles backend does not fingerprint names; switch to
+# a lazy/static storage URL when the fingerprinting phase is implemented.
+# Supplying only `url` also drops the CDN's `integrity`/`crossorigin` attributes,
+# which only make sense for a cross-origin copy.
 BOOTSTRAP5 = {
     'css_url': {
-        'url': lazy(static, str)('theme/vendor/bootstrap/bootstrap.min.css'),
+        'url': f'{STATIC_URL}theme/vendor/bootstrap/bootstrap.min.css',
     },
     'javascript_url': {
-        'url': lazy(static, str)(
-            'theme/vendor/bootstrap/bootstrap.bundle.min.js'
-        ),
+        'url': f'{STATIC_URL}theme/vendor/bootstrap/bootstrap.bundle.min.js',
     },
 }
 

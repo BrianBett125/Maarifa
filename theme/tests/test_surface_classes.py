@@ -42,6 +42,7 @@ F5_TEMPLATES = (
 F6_TEMPLATES = (
     Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'index.html',
     Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'topics.html',
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'fragments' / '_topics_list.html',
 )
 
 SHELL_TEMPLATES = (
@@ -104,6 +105,8 @@ F8_TEMPLATES = tuple(
         'new_entry.html', 'edit_entry.html', 'delete_entry.html',
         'delete_attachment.html', 'topic.html', '_markdown_editor.html',
     )
+) + (
+    Path(settings.BASE_DIR) / 'learning_logs' / 'templates' / 'learning_logs' / 'fragments' / '_entries_list.html',
 )
 
 

@@ -421,7 +421,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
-| G0.2 | HTMX foundation and the standard list | Todo | | |
+| G0.2 | HTMX foundation and the standard list | In progress | | Backend contract recorded; frontend and gates in progress. |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
@@ -670,7 +670,7 @@ Run it whenever the tests change and commit the result with them.
 The design system has its own deterministic gates, all run by the pytest lane:
 
 ```bash
-python bin/check_theme_budgets.py    # authored CSS <= 48 KiB, authored JS <= 20 KiB
+python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 40 KiB
 python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
 ```
 
@@ -765,11 +765,13 @@ scheduled or queued background work must use a worker-capable host.
 
 Vercel runs the whole Django app as one serverless function. No `build_files.sh`
 is needed: Vercel finds `manage.py`, resolves the WSGI entrypoint from
-`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), runs the
-[vercel.json](vercel.json) `buildCommand` (`migrate`, then `collectstatic`), and
-serves the collected files from its CDN. `{% static %}` keeps working in
-production. A custom `buildCommand` replaces Vercel's automatic build, so both
-steps are declared there on purpose.
+`WSGI_APPLICATION`, installs [requirements.txt](requirements.txt), and runs
+[bin/vercel_build.sh](bin/vercel_build.sh). That script runs migrations only for
+Production deployments; Preview and Development only run `collectstatic`, so a
+preview cannot migrate the production database. Vercel serves the collected
+files from its CDN. `{% static %}` keeps working in production. A custom
+`buildCommand` replaces Vercel's automatic build, so this command is declared
+there on purpose.
 
 The repository already contains what Vercel needs:
 
@@ -806,10 +808,13 @@ sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    database (see the note on `migrate` below for how to reach it).
 
 4. Set the production environment variables (Project, **Settings**,
-   **Environment Variables**), or with the CLI:
+   **Environment Variables**), and set `DJANGO_SECRET_KEY` for Preview too so
+   pull-request deployments can import Django settings. Use a separate generated
+   key for Preview. With the CLI:
 
    ```bash
    vercel env add DJANGO_SECRET_KEY production
+   vercel env add DJANGO_SECRET_KEY preview
    vercel env add SETTINGS_ENCRYPTION_KEY production
    vercel env add DJANGO_DEBUG production            # value: False
    ```

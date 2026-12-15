@@ -11,6 +11,7 @@ lane in ``test_browser.py``.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import subprocess
 import sys
@@ -101,6 +102,13 @@ def test_bootstrap_is_served_from_our_own_origin():
     assert 'vendor/bootstrap/bootstrap.min.css' in wrapper
 
 
+def test_htmx_is_pinned_and_loaded_locally_before_authored_modules():
+    head = _head()
+    assert '/static/theme/vendor/htmx/htmx.min.js' in head
+    assert head.index('theme/vendor/htmx/htmx.min.js') < head.index('theme/js/main.js')
+    assert '<meta name="csrf-token"' in head
+
+
 def test_bootstrap_is_the_lowest_cascade_layer():
     """Maarifa's layers are pinned above Bootstrap's (frontend.md §5.1).
 
@@ -142,6 +150,19 @@ def test_vendored_assets_match_the_committed_lock():
         assert hashlib.sha256(data).hexdigest() == entry['sha256'], (
             f"{entry['path']}: content drifted from the lock"
         )
+
+
+def test_asset_builder_and_lock_pin_the_same_htmx_release():
+    lock = json.loads(LOCK_PATH.read_text(encoding='utf-8'))
+    spec = importlib.util.spec_from_file_location(
+        'build_theme_assets', BASE_DIR / 'bin' / 'build_theme_assets.py'
+    )
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    htmx = next(entry for entry in lock['files'] if entry['path'].endswith('htmx.min.js'))
+
+    assert builder.HTMX_VERSION == lock['htmx']
+    assert builder.HTMX_URL == htmx['url']
 
 
 def test_sprite_contains_every_pinned_icon():
