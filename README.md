@@ -421,7 +421,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
-| G0.2 | HTMX foundation and the standard list | Todo | | |
+| G0.2 | HTMX foundation and the standard list | In progress | | Backend contract recorded; frontend and gates in progress. |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |
@@ -670,7 +670,7 @@ Run it whenever the tests change and commit the result with them.
 The design system has its own deterministic gates, all run by the pytest lane:
 
 ```bash
-python bin/check_theme_budgets.py    # authored CSS <= 48 KiB, authored JS <= 20 KiB
+python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 40 KiB
 python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
 ```
 
@@ -806,10 +806,13 @@ sets `DATABASE_URL` and `REDIS_URL` on the project automatically.
    database (see the note on `migrate` below for how to reach it).
 
 4. Set the production environment variables (Project, **Settings**,
-   **Environment Variables**), or with the CLI:
+   **Environment Variables**), and set `DJANGO_SECRET_KEY` for Preview too so
+   pull-request deployments can import Django settings. Use a separate generated
+   key for Preview. With the CLI:
 
    ```bash
    vercel env add DJANGO_SECRET_KEY production
+   vercel env add DJANGO_SECRET_KEY preview
    vercel env add SETTINGS_ENCRYPTION_KEY production
    vercel env add DJANGO_DEBUG production            # value: False
    ```

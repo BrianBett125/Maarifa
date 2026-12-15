@@ -240,6 +240,7 @@ def table_page(page):
 
     from django.core.paginator import Paginator
     from django.test import RequestFactory
+    from theme.htmx import ListQuery
     last_activity = datetime(2025, 1, 15, 12, tzinfo=dt_timezone.utc)
     topics = [
         SimpleNamespace(
@@ -261,6 +262,8 @@ def table_page(page):
             'page_obj': paginator.get_page(1),
             'page_range': list(paginator.get_elided_page_range(1)),
             'sort': '',
+            'direction': 'asc',
+            'query': ListQuery.parse({}, page_size=20, page_size_max=100),
             'user': user,
             'request': request,
             'messages': [],
@@ -361,7 +364,9 @@ def topic_lifecycle_page(page, monkeypatch):
     """The real topic and entry lifecycle controls, rendered without a DB."""
     from types import SimpleNamespace
 
+    from django.core.paginator import Paginator
     from django.test import RequestFactory
+    from theme.htmx import ListQuery
     from theme.templatetags import maarifa
 
     edge = SimpleNamespace(label='Start', to_name='In progress')
@@ -386,6 +391,7 @@ def topic_lifecycle_page(page, monkeypatch):
         body_html='<p>A useful note.</p>',
         attachments=SimpleNamespace(all=lambda: ()),
     )
+    entries_page = Paginator([entry], 20).get_page(1)
     request = RequestFactory().get('/topics/1/')
     request.resolver_match = resolve(request.path_info)
     html = render_to_string(
@@ -393,6 +399,9 @@ def topic_lifecycle_page(page, monkeypatch):
         {
             'topic': topic,
             'entries': [entry],
+            'entries_page': entries_page,
+            'entries_page_range': [1],
+            'query': ListQuery.parse({}, page_size=20, page_size_max=100),
             'attachments_enabled': False,
             'user': user,
             'request': request,

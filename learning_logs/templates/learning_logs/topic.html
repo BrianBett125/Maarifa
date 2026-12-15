@@ -1,9 +1,11 @@
 {% extends "learning_logs/base.html" %}
-{% load maarifa %}
+{% load i18n maarifa %}
 
 {% block page_header %}
   {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
-  {% include "theme/components/page_header.html" with title=topic.text subtitle="Your notes and reflections in one place." action_url=new_entry_url action_label="Add entry" action_icon="plus" only %}
+  {% trans "Your notes and reflections in one place." as topic_subtitle %}
+  {% trans "Add entry" as add_entry_label %}
+  {% include "theme/components/page_header.html" with title=topic.text subtitle=topic_subtitle action_url=new_entry_url action_label=add_entry_label action_icon="plus" only %}
 {% endblock page_header %}
 
 {% block content %}
@@ -20,83 +22,13 @@
           <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{{ edge.label }} topic">{{ edge.label }}</button>
         </form>
       {% endfor %}
-      <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'learning_logs:edit_topic' topic.id %}">Edit topic</a>
-      <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_topic' topic.id %}">Delete topic</a>
+      <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'learning_logs:edit_topic' topic.id %}">{% trans "Edit topic" %}</a>
+      <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_topic' topic.id %}">{% trans "Delete topic" %}</a>
     </div>
   </div>
 
-  <div class="mf-entry-list">
-    {% for entry in entries %}
-      <article class="mf-card mf-entry">
-        <header class="mf-card__header">
-          <div>
-            <h2 class="mf-card__title">Learning note</h2>
-            <p class="mf-card__meta">
-              <time datetime="{{ entry.date_added|date:'c' }}">{{ entry.date_added|date:'M j, Y · H:i' }}</time>
-              {% if entry.updated_at != entry.date_added %}<span>Updated {{ entry.updated_at|date:'M j, Y' }}</span>{% endif %}
-            </p>
-            {% workflow_state entry as entry_status %}
-            {% include "theme/components/status_badge.html" with state=entry_status only %}
-          </div>
-          <div class="mf-entry__actions">
-            {% workflow_transitions entry as entry_transitions %}
-            {% for edge in entry_transitions %}
-              <form action="{% url 'learning_logs:transition_workflow' 'entry' entry.id %}" method="post">
-                {% csrf_token %}
-                <input type="hidden" name="to_state" value="{{ edge.to_name }}">
-                <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{{ edge.label }} entry from {{ entry.date_added|date:'M j, Y' }}">{{ edge.label }}</button>
-              </form>
-            {% endfor %}
-            <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:edit_entry' entry.id %}" aria-label="Edit entry from {{ entry.date_added|date:'M j, Y' }}">Edit</a>
-            <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_entry' entry.id %}" aria-label="Delete entry from {{ entry.date_added|date:'M j, Y' }}">Delete</a>
-          </div>
-        </header>
-        <div class="mf-entry__body mf-markdown-content">
-          {{ entry.body_html|safe }}
-        </div>
-
-        {% if attachments_enabled %}
-          <ul class="mf-attachment-list" aria-label="Attachments for this entry">
-            {% for attachment in entry.attachments.all %}
-              <li>
-                <a href="{% url 'learning_logs:serve_attachment' attachment.id %}">{{ attachment.original_name }}</a>
-                <span class="mf-card__meta">{{ attachment.size|filesizeformat }}</span>
-                <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_attachment' attachment.id %}">Remove</a>
-              </li>
-            {% endfor %}
-          </ul>
-
-          <form class="mf-attachment-upload" action="{% url 'learning_logs:upload_attachment' entry.id %}"
-                method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-            {% if attachment_form_entry == entry %}
-              {% if attachment_form.file.errors %}
-                <div class="mf-upload-error" id="{{ attachment_form.file.auto_id }}-error" role="alert" aria-live="assertive">
-                  <strong>File not attached.</strong>
-                  {% for error in attachment_form.file.errors %}<p>{{ error }}</p>{% endfor %}
-                  <p>{{ attachment_policy_hint }}</p>
-                </div>
-              {% endif %}
-              <div class="mf-attachment-upload__control">
-                <label class="visually-hidden" for="{{ attachment_form.file.id_for_label }}">Attach a file</label>
-                {{ attachment_form.file|field_control }}
-                <p class="mf-field-hint" id="{{ attachment_form.file.auto_id }}-help">{{ attachment_form.file.help_text }}</p>
-              </div>
-            {% else %}
-              <div class="mf-attachment-upload__control">
-                <label class="visually-hidden" for="attachment-file-{{ entry.id }}">Attach a file</label>
-                <input id="attachment-file-{{ entry.id }}" type="file" name="file" accept="{{ attachment_allowed_types|join:"," }}" aria-describedby="attachment-policy-{{ entry.id }}">
-                <p class="mf-field-hint" id="attachment-policy-{{ entry.id }}">{{ attachment_policy_hint }}</p>
-              </div>
-            {% endif %}
-            <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" name="submit">Attach file</button>
-          </form>
-        {% endif %}
-      </article>
-    {% empty %}
-      {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
-      {% include "theme/components/empty_state.html" with title="Start with your first note" body="Capture a question, an idea, or something you want to remember." action_url=new_entry_url action_label="Add your first entry" icon="pencil" only %}
-    {% endfor %}
+  <div id="entries-list" class="mf-list-region" aria-live="polite" tabindex="-1">
+    {% include "learning_logs/fragments/_entries_list.html" %}
   </div>
 
 {% endblock content %}

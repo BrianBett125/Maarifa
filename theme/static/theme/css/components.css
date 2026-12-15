@@ -1094,6 +1094,29 @@
     gap: var(--mf-space-2);
   }
 
+  .mf-toolbar__form {
+    display: flex;
+    flex: 1 1 32rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--mf-space-2);
+  }
+
+  .mf-toolbar__field { flex: 0 1 10rem; }
+  .mf-toolbar__search { width: min(100%, 20rem); }
+  .mf-toolbar__field > .mf-field { width: 100%; margin-bottom: 0; }
+  .mf-list-region [data-autofocus]:focus {
+    outline: 2px solid var(--mf-color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 575.98px) {
+    .mf-toolbar__form { flex-basis: 100%; justify-content: stretch; }
+    .mf-toolbar__field { flex: 1 1 100%; }
+    .mf-toolbar__form > .mf-btn { flex: 1 1 auto; }
+  }
+
   /* --- Toolbar sort (below `md`, §6.4) --- */
 
   /* Below `md` a `--responsive` table clips its header row along with the

@@ -35,6 +35,7 @@ from pathlib import Path
 BOOTSTRAP_VERSION = '5.3.8'
 INTER_FONTSOURCE_VERSION = '5.3.1'
 LUCIDE_STATIC_VERSION = '1.88.0'
+HTMX_VERSION = '2.0.11'
 
 # Weights the type scale uses (frontend.md §5.3): regular, medium, semibold, bold.
 INTER_WEIGHTS = (400, 500, 600, 700)
@@ -69,6 +70,7 @@ INTER_BASE = (
     f'https://cdn.jsdelivr.net/npm/@fontsource/inter@{INTER_FONTSOURCE_VERSION}/files'
 )
 LUCIDE_BASE = f'https://unpkg.com/lucide-static@{LUCIDE_STATIC_VERSION}/icons'
+HTMX_URL = f'https://cdn.jsdelivr.net/npm/htmx.org@{HTMX_VERSION}/dist/htmx.min.js'
 
 USER_AGENT = 'maarifa-build-theme-assets/1.0'
 
@@ -125,8 +127,15 @@ def collect() -> tuple[dict[str, bytes], dict]:
         'bootstrap': BOOTSTRAP_VERSION,
         'inter': INTER_FONTSOURCE_VERSION,
         'lucide_static': LUCIDE_STATIC_VERSION,
+        'htmx': HTMX_VERSION,
         'files': [],
     }
+
+    rel = 'vendor/htmx/htmx.min.js'
+    data = fetch(HTMX_URL)
+    assets[rel] = data
+    lock['files'].append({'path': rel, 'url': HTMX_URL, 'bytes': len(data),
+                          'sha256': sha256(data)})
 
     bootstrap_files = {
         'vendor/bootstrap/bootstrap.min.css': (
@@ -195,6 +204,8 @@ def check_drift(assets: dict[str, bytes], lock: dict) -> list[str]:
         problems.append('Inter version changed')
     if previous.get('lucide_static') != lock['lucide_static']:
         problems.append('Lucide version changed')
+    if previous.get('htmx') != lock['htmx']:
+        problems.append('HTMX version changed')
     return problems
 
 

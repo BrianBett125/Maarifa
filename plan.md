@@ -426,7 +426,7 @@ Perf:     <= 6 queries per page
   - Add a `ListQuery` helper (in `theme/` or a small shared module) that parses `q`, `sort`, `dir`, `page`, `per_page`, `tag` from the query string and **whitelists** sort keys per view (EC-14). Out-of-range pages clamp to the last page; invalid values fall back to defaults silently.
   - Apply it to `topics` and to the entries list on `topic` (add entry pagination; stable ordering with an id tiebreak).
   - Settings: `ui.page_size` (default 20), `ui.page_size_max` (100).
-- **Contract (key entries):** `topics` GET accepts `q, sort, dir, page`; returns full page or `_topics_list.html` fragment into `#topics-list`. `topic` GET accepts `page` for entries and returns `_entries_list.html`. Status 200 for fragments; 422 reserved for form re-renders.
+- **Contract (key entries):** see the implementation contract below. `topics` accepts `q, sort, dir, page, per_page`; `topic` accepts `page, per_page` for entries. `tag` is parsed by the shared helper but not exposed until G0.4 supplies a real tag data source (I-08). Fragments return 200; 422 is reserved for form re-renders.
 - **F:**
   - Vendor HTMX (pinned, checksum in `assets.lock.json`). `main.js` adds the CSRF header on `htmx:configRequest` and the `afterSwap` focus handler (4.5).
   - Components: `.mf-toolbar` (search, sort select, active-filter chips, "Clear"), `.mf-pagination`.
@@ -443,6 +443,32 @@ Perf:     <= 6 queries per page
   - [ ] Focus is never lost after a swap.
 - **Tests / evals:** gate (fragment vs full page, `Vary`, whitelisting, clamping), browser (flow + no-JS), axe.
 - **Old ref:** new (supersedes the "defer HTMX" decision).
+
+### Contract: G0.2 HTMX foundation and the standard list
+
+```text
+URLs:     topics       | GET | /topics/       | login | - | -
+          topic        | GET | /topics/<id>/  | login | - | -
+Context:  topics.html -> page_obj: Page[Topic] (owner-scoped, annotated),
+          page_range: list[int|ELLIPSIS], sort/direction: whitelisted state,
+          query: ListQuery (normalized q/sort/dir/page/per_page/tag)
+          topic.html -> topic: owner-scoped Topic, entries: current-page
+          QuerySet with attachments prefetched, entries_page: Page[Entry],
+          entries_page_range, query: ListQuery
+Fragments:_topics_list.html <- GET /topics/ (HX-Request) -> #topics-list innerHTML
+          _entries_list.html <- GET /topics/<id>/ (HX-Request) -> #entries-list innerHTML
+Forms:    topics GET form -> q; sort/dir/page/per_page remain query parameters;
+          no mutation forms introduced
+Events:   none
+Audit:    none
+Config:   ui.page_size (global int, default 20),
+          ui.page_size_max (global int, default 100)
+Errors:   404 for a topic not owned by the requester; invalid sort, direction,
+          page, or page size silently normalize; requested page above the end
+          clamps to the last page; zero results render a clearable empty state
+Perf:     topics <= 5 queries; topic detail <= 6 queries, attachments fetched
+          only for the current page; page size never exceeds ui.page_size_max
+```
 
 ### G0.3 Soft delete and trash
 
@@ -1531,7 +1557,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
 | G0.1 | Baseline audit and consolidation | Done | 2026-12-15 | Baseline audited and docs consolidated. |
-| G0.2 | HTMX foundation and the standard list | Todo | | |
+| G0.2 | HTMX foundation and the standard list | In progress | | Backend contract recorded; frontend and gates in progress. |
 | G0.3 | Soft delete and trash | Todo | | |
 | G0.4 | Manual tags | Todo | | |
 | G0.5 | Entry titles, optimistic locking, draft safety | Todo | | |

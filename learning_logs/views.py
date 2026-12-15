@@ -1,7 +1,6 @@
 import os
 from functools import wraps
 
-from django.core.paginator import Paginator
 from django.db.models import Count, F, Max
 from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, JsonResponse
@@ -23,6 +22,8 @@ from core.config import (
 )
 from core.media import checksum, normalize_content_type
 from core.rendering import RenderInputTooLarge
+from core.config import settings as config_settings
+from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
 from .forms import AttachmentForm, EntryForm, TopicForm
 from .models import Attachment, Entry, Topic
@@ -76,23 +77,39 @@ def index(request):
     return render(request, 'learning_logs/index.html')
 
 
-# How many topics one page of the index holds (frontend.md §6.4, Phase F6). The
-# list was unbounded; a page keeps the query and the render cost flat as an
-# account grows, and gives the index the pagination §6.4 asks for.
-TOPICS_PER_PAGE = 20
+_TOPIC_SORT_KEYS = frozenset({'text', 'status', 'updated'})
 
-# The sortable columns of the index and the ordering each `?sort=` value applies.
-# `text` and `status` sort up the lifecycle; `updated` puts the most recent
-# activity first. The default (no `?sort=`) is oldest-first, the order the list
-# has always used. `workflow_state__order` is that state's seeded display order
-# (Draft=0 ... Mastered=3); a topic whose workflow has not started has a null FK
-# that *means* Draft, and Postgres puts NULLs last on an ascending sort, so the
-# nulls-first modifier sends unstarted topics to the top where Draft belongs.
-_TOPIC_ORDERINGS = {
-    'text': ('text',),
-    'status': (F('workflow_state__order').asc(nulls_first=True), 'date_added'),
-    'updated': ('-last_activity', '-date_added'),
-}
+
+def _list_page_size():
+    page_size_max = config_settings.get('ui.page_size_max', default=100)
+    page_size = config_settings.get('ui.page_size', default=20)
+    try:
+        page_size_max = max(1, int(page_size_max))
+    except (TypeError, ValueError):
+        page_size_max = 100
+    try:
+        page_size = max(1, int(page_size))
+    except (TypeError, ValueError):
+        page_size = 20
+    return min(page_size, page_size_max), page_size_max
+
+
+def _topic_ordering(sort, direction):
+    """Map a validated key/direction to ORM expressions with stable ties."""
+    descending = direction == 'desc'
+    if sort == 'text':
+        primary = F('text').desc() if descending else F('text').asc()
+    elif sort == 'status':
+        primary = (
+            F('workflow_state__order').desc(nulls_last=True)
+            if descending
+            else F('workflow_state__order').asc(nulls_first=True)
+        )
+    elif sort == 'updated':
+        primary = F('last_activity').desc() if descending else F('last_activity').asc()
+    else:
+        primary = F('date_added').desc() if descending else F('date_added').asc()
+    return primary, F('pk').asc()
 
 
 @login_required
@@ -107,10 +124,9 @@ def topics(request):
     ``updated_at``, coalesced to the topic's own ``date_added`` so a topic with
     no entries still has a date to show and never returns NULL.
 
-    The list is sorted by ``?sort=`` (default: oldest first) and paged
-    ``TOPICS_PER_PAGE`` at a time, so neither the query nor the render grows with
-    the number of topics. The page range is elided in the view (not the
-    template) so the pager stays a fixed width at any count.
+    Query parameters are normalized by ``ListQuery`` and sort values are mapped
+    through a fixed whitelist before they can reach ``order_by``. Pagination
+    uses the global ``ui.page_size`` and ``ui.page_size_max`` settings.
     """
     topics = (
         Topic.objects.filter(owner=request.user)
@@ -121,19 +137,23 @@ def topics(request):
         )
     )
 
-    sort = request.GET.get('sort', '')
-    ordering = _TOPIC_ORDERINGS.get(sort)
-    if ordering is None:
-        # An unknown or absent `?sort=` is not an error; it falls back to the
-        # default order with `sort` cleared, so the template's header links and
-        # its sort label agree with what the view actually did.
-        sort = ''
-        topics = topics.order_by('date_added')
-    else:
-        topics = topics.order_by(*ordering)
-
-    paginator = Paginator(topics, TOPICS_PER_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_size, page_size_max = _list_page_size()
+    raw_sort = request.GET.get('sort', '')
+    default_direction = (
+        'desc' if raw_sort == 'updated' and raw_sort in _TOPIC_SORT_KEYS else 'asc'
+    )
+    query = ListQuery.parse(
+        request.GET,
+        sort_keys=_TOPIC_SORT_KEYS,
+        default_sort='',
+        default_direction=default_direction,
+        page_size=page_size,
+        page_size_max=page_size_max,
+    )
+    if query.q:
+        topics = topics.filter(text__icontains=query.q)
+    topics = topics.order_by(*_topic_ordering(query.sort, query.direction))
+    page_obj, paginator = page_queryset(topics, query.page, query.per_page)
 
     context = {
         'page_obj': page_obj,
@@ -142,9 +162,16 @@ def topics(request):
                 page_obj.number, on_each_side=2, on_ends=1
             )
         ),
-        'sort': sort,
+        'sort': query.sort,
+        'direction': query.direction,
+        'query': query,
     }
-    return render(request, 'learning_logs/topics.html', context)
+    return render_page_or_fragment(
+        request,
+        'learning_logs/topics.html',
+        'learning_logs/fragments/_topics_list.html',
+        context,
+    )
 
 @login_required
 def topic(request, topic_id):
@@ -152,7 +179,13 @@ def topic(request, topic_id):
     # Scope the lookup to the owner: another user's topic and a nonexistent id
     # both 404, so the view never confirms that someone else's topic exists.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
-    return render(request, 'learning_logs/topic.html', _topic_context(topic, request))
+    context = _topic_context(topic, request)
+    return render_page_or_fragment(
+        request,
+        'learning_logs/topic.html',
+        'learning_logs/fragments/_entries_list.html',
+        context,
+    )
 
 
 def _topic_context(topic, request, *, attachment_form=None, attachment_form_entry=None):
@@ -173,11 +206,31 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
             f'Allowed: {", ".join(media_types)}. '
             f'Maximum size: {filesizeformat(upload_limit)}.'
         )
+    page_size, page_size_max = _list_page_size()
+    query = ListQuery.parse(
+        request.GET,
+        page_size=page_size,
+        page_size_max=page_size_max,
+    )
+    entries = topic.entry_set.select_related('workflow_state').order_by(
+        '-date_added', '-pk'
+    )
+    entries_page, paginator = page_queryset(entries, query.page, query.per_page)
     return {
         'topic': topic,
-        'entries': topic.entry_set.select_related('workflow_state')
-        .prefetch_related('attachments')
-        .order_by('-date_added'),
+        # Attachments are hidden unless the feature flag is enabled. Avoid an
+        # otherwise unused query on the default (dark) path; when enabled,
+        # fetch them in one bounded query for only the current page.
+        'entries': (
+            entries_page.object_list.prefetch_related('attachments')
+            if attachments_enabled
+            else entries_page.object_list
+        ),
+        'entries_page': entries_page,
+        'entries_page_range': list(
+            paginator.get_elided_page_range(entries_page.number, on_each_side=2, on_ends=1)
+        ),
+        'query': query,
         'attachments_enabled': attachments_enabled,
         'attachment_allowed_types': media_types,
         'attachment_max_upload_bytes': upload_limit,

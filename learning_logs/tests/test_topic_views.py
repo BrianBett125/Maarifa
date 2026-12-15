@@ -23,6 +23,7 @@ from datetime import datetime, timezone as dt_timezone
 
 import pytest
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -34,6 +35,7 @@ from core.models import (
     WorkflowState,
     WorkflowTransition,
 )
+from core.workflows import workflow_cache_key
 from learning_logs.models import Entry, Topic
 
 
@@ -97,6 +99,30 @@ def test_topics_list_shows_only_the_current_users_topics(client, user, topic, ot
     html = client.get(reverse('learning_logs:topics')).content.decode()
     assert topic.text in html
     assert other_topic.text not in html
+
+
+def test_topic_lists_return_varying_full_pages_and_fragments(client, user, topic):
+    Entry.objects.create(topic=topic, body_markdown='Page-specific note')
+    client.force_login(user)
+
+    full_topics = client.get(reverse('learning_logs:topics'))
+    fragment_topics = client.get(
+        reverse('learning_logs:topics'), HTTP_HX_REQUEST='true'
+    )
+    full_topic = client.get(reverse('learning_logs:topic', args=[topic.id]))
+    fragment_topic = client.get(
+        reverse('learning_logs:topic', args=[topic.id]), HTTP_HX_REQUEST='true'
+    )
+
+    for response in (full_topics, fragment_topics, full_topic, fragment_topic):
+        assert 'HX-Request' in response.headers['Vary']
+        assert response.status_code == 200
+    assert b'id="main-content"' in full_topics.content
+    assert b'id="topics-list"' not in fragment_topics.content
+    assert b'mf-table' in fragment_topics.content
+    assert b'id="main-content"' in full_topic.content
+    assert b'id="entries-list"' not in fragment_topic.content
+    assert b'Page-specific note' in fragment_topic.content
 
 
 @pytest.mark.parametrize('role_name', ['owner', 'editor', 'viewer', 'moderator'])
@@ -244,7 +270,7 @@ def test_topics_list_paginates_at_twenty_per_page(client, user):
     assert 'Page 1 of 2' in first
     # The pager's own link carries the current sort, so paging a sorted list
     # does not silently drop back to the default order.
-    assert 'href="?page=2"' in first
+    assert 'page=2&amp;per_page=20' in first
 
     second = client.get(reverse('learning_logs:topics'), {'page': 2}).content.decode()
     assert second.count('<th scope="row"') == 5
@@ -257,22 +283,21 @@ def test_topics_list_pagination_preserves_the_active_sort(client, user):
     html = client.get(
         reverse('learning_logs:topics'), {'sort': 'updated'}
     ).content.decode()
-    assert 'href="?page=2&amp;sort=updated"' in html
+    assert 'sort=updated&amp;dir=desc&amp;page=2&amp;per_page=20' in html
 
 
-def test_topics_list_offers_a_way_back_to_the_default_order(client, user, topic):
-    # The column headers only sort *into* a column, so a user who clicked one had
-    # no way back to the default oldest-first list but to edit the URL. The
-    # toolbar draws the reset control only while a sort is active, and it points
-    # at the bare collection URL so `sort` (and the page it was on) drop together.
+def test_topics_list_offers_a_way_to_clear_active_filters(client, user, topic):
+    # Clear resets the query to the owner-scoped default list without editing
+    # the URL by hand.
     client.force_login(user)
     url = reverse('learning_logs:topics')
 
     default = client.get(url).content.decode()
-    assert 'Clear sort' not in default
+    assert 'Clear filters' not in default
 
     sorted_html = client.get(url, {'sort': 'status'}).content.decode()
-    assert f'href="{url}">Clear sort</a>' in sorted_html
+    assert f'href="{url}"' in sorted_html
+    assert 'Clear filters' in sorted_html
 
 
 def _topics_page_query_count(client) -> int:
@@ -291,6 +316,7 @@ def test_topics_list_query_count_does_not_grow_with_the_list(client, user):
     Topic.objects.create(text='Only', owner=user)
     client.get(reverse('learning_logs:topics'))  # warm the caches
     baseline = _topics_page_query_count(client)
+    assert baseline <= 5
 
     for index in range(20):
         topic = Topic.objects.create(text=f'Topic {index:02d}', owner=user)
@@ -315,6 +341,56 @@ def test_topics_list_unknown_sort_falls_back_to_the_default_order(client, user):
     # view falls back to oldest-first.
     html = client.get(reverse('learning_logs:topics'), {'sort': 'nonsense'}).content.decode()
     assert html.index('Alpha') < html.index('Beta')
+
+
+def test_topics_query_filters_case_insensitively_and_silently_rejects_forged_sort(
+    client, user
+):
+    Topic.objects.create(text='Astronomy', owner=user)
+    Topic.objects.create(text='Botany', owner=user)
+    client.force_login(user)
+
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(
+            reverse('learning_logs:topics'),
+            {'q': 'astro', 'sort': 'text__owner', 'dir': 'desc'},
+        )
+    html = response.content.decode()
+
+    assert response.status_code == 200
+    assert 'Astronomy' in html
+    assert 'Botany' not in html
+    assert response.context['sort'] == ''
+    assert response.context['direction'] == 'asc'
+    assert 'text__owner' not in '\n'.join(
+        query['sql'] for query in captured.captured_queries
+    )
+
+
+def test_topics_supports_descending_whitelisted_sort(client, user):
+    Topic.objects.create(text='Alpha', owner=user)
+    Topic.objects.create(text='Zulu', owner=user)
+    client.force_login(user)
+
+    response = client.get(
+        reverse('learning_logs:topics'), {'sort': 'text', 'dir': 'desc'}
+    )
+
+    assert response.content.index(b'Zulu') < response.content.index(b'Alpha')
+    assert response.context['direction'] == 'desc'
+
+
+def test_topics_clamps_a_page_beyond_the_end(client, user):
+    for index in range(25):
+        Topic.objects.create(text=f'Clamp {index:02d}', owner=user)
+    client.force_login(user)
+
+    response = client.get(reverse('learning_logs:topics'), {'page': 999})
+
+    assert response.context['page_obj'].number == 2
+    assert response.context['page_obj'].paginator.count == 25
+    assert 'Clamp 24' in response.content.decode()
+    assert 'Clamp 00' not in response.content.decode()
 
 
 # --- Topic detail (topic.html) ----------------------------------------------
@@ -344,6 +420,38 @@ def test_user_cannot_open_another_users_topic(client, user, other_topic):
     response = client.get(reverse('learning_logs:topic', args=[other_topic.id]))
     assert response.status_code == 404
     assert other_topic.text.encode() not in response.content
+
+
+def test_topic_entry_list_is_paginated_with_stable_id_tiebreak(client, user, topic):
+    entries = [
+        Entry.objects.create(topic=topic, body_markdown=f'Entry {index:02d}')
+        for index in range(25)
+    ]
+    Entry.objects.filter(pk__in=[entry.pk for entry in entries]).update(
+        date_added=datetime(2025, 1, 1, tzinfo=dt_timezone.utc)
+    )
+    client.force_login(user)
+
+    first = client.get(reverse('learning_logs:topic', args=[topic.id]))
+    second = client.get(reverse('learning_logs:topic', args=[topic.id]), {'page': 2})
+
+    assert len(first.context['entries']) == 20
+    assert len(second.context['entries']) == 5
+    assert first.context['entries'][0].id == max(entry.pk for entry in entries)
+    assert list(second.context['entries'])[-1].id == min(entry.pk for entry in entries)
+
+
+def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
+    for index in range(25):
+        Entry.objects.create(topic=topic, body_markdown=f'Entry {index:02d}')
+    client.force_login(user)
+    url = reverse('learning_logs:topic', args=[topic.id])
+    client.get(url)  # warm the config and workflow caches
+
+    with CaptureQueriesContext(connection) as captured:
+        client.get(url, {'page': 2})
+
+    assert len(captured) <= 6
 
 
 def test_unknown_topic_id_returns_404_not_500(client, user):
@@ -544,6 +652,9 @@ def test_topic_capture_journey_create_rename_confirm_and_delete(client, user):
 
 
 def test_topic_lifecycle_transitions_follow_the_configured_workflow(client, user, topic):
+    # The project cache survives Django's per-test database, so a prior test
+    # process may have cached a different workflow graph under this stable key.
+    cache.delete(workflow_cache_key('topic'))
     client.force_login(user)
     route = reverse(
         'learning_logs:transition_workflow', args=['topic', topic.id]

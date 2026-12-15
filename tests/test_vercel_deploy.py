@@ -170,3 +170,24 @@ def test_vercel_deploy_files_are_present_and_correct():
 
     # Vercel reads .python-version; the project pins the version CI tests on.
     assert (PROJECT_ROOT / '.python-version').read_text().strip() == '3.14'
+
+
+def test_vercel_can_serialize_settings_before_django_setup():
+    """Vercel inspects settings before app setup; settings must be serializable."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            '-c',
+            (
+                'import json; from django.conf import settings; '
+                '_ = settings.INSTALLED_APPS; '
+                'json.dumps(vars(settings._wrapped), default=str)'
+            ),
+        ],
+        cwd=PROJECT_ROOT,
+        env=_env(VERCEL='1'),
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr

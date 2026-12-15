@@ -309,6 +309,126 @@ def test_workspace_drawer_opens_closes_and_returns_focus(table_page, width):
 def test_topics_index_template_has_no_axe_violations(table_page, axe):
     results = axe.run(table_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
+    table_page.locator('html').evaluate(
+        '(element) => element.setAttribute("data-theme", "dark")'
+    )
+    results = axe.run(table_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+    table_page.locator('html').evaluate(
+        '(element) => element.removeAttribute("data-theme")'
+    )
+
+
+def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
+    """The real controls issue GET requests, preserve URLs, and work without JS."""
+    from urllib.parse import parse_qs, urlparse
+
+    initial_html = table_page.content()
+    hx_requests = []
+
+    def response_for_list(route):
+        request = route.request
+        query = parse_qs(urlparse(request.url).query)
+        if request.headers.get('hx-request') == 'true':
+            hx_requests.append(request.headers)
+            q = query.get('q', [''])[0]
+            sort = query.get('sort', [''])[0]
+            direction = query.get('dir', ['asc'])[0]
+            body = (
+                '<div class="mf-toolbar">'
+                '<p class="mf-toolbar__summary" data-autofocus tabindex="-1">'
+                'Updated topics</p>'
+                '<form action="/topics/" method="get" hx-get="/topics/" '
+                'hx-target="#topics-list" '
+                'hx-swap="innerHTML" hx-push-url="true">'
+                f'<input id="topics-search" name="q" type="search" value="{q}">'
+                '<select id="topics-sort" name="sort">'
+                f'<option value=""{" selected" if not sort else ""}>Date added</option>'
+                f'<option value="text"{" selected" if sort == "text" else ""}>Name</option>'
+                '<option value="status">Status</option><option value="updated">Last activity</option>'
+                '</select><select id="topics-direction" name="dir">'
+                f'<option value="asc"{" selected" if direction == "asc" else ""}>Ascending</option>'
+                f'<option value="desc"{" selected" if direction == "desc" else ""}>Descending</option>'
+                '</select><input type="hidden" name="per_page" value="20">'
+                '<button type="submit">Apply</button></form></div>'
+                '<p class="filtered-results">'
+                f'{"Filtered topics: Astronomy" if q == "astro" else "All topics"}'
+                '</p>'
+            )
+            route.fulfill(status=200, content_type='text/html', body=body)
+        else:
+            route.fulfill(status=200, content_type='text/html', body=initial_html)
+
+    table_page.route('**/topics/**', response_for_list)
+    results = axe.run(table_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+    table_page.locator('#topics-sort').select_option('text')
+    table_page.locator('#topics-direction').select_option('desc')
+    table_page.get_by_role('button', name='Apply').click()
+    table_page.wait_for_function(
+        'new URL(location.href).searchParams.get("dir") === "desc"'
+    )
+    table_page.locator('#topics-search').fill('astro')
+    table_page.get_by_role('button', name='Apply').click()
+    table_page.wait_for_function(
+        'new URL(location.href).searchParams.get("q") === "astro"'
+    )
+    assert 'Astronomy' in table_page.locator('#topics-list').inner_text()
+    assert table_page.evaluate(
+        'document.activeElement.hasAttribute("data-autofocus")'
+    )
+    assert hx_requests and all(
+        request.get('x-csrftoken') is not None for request in hx_requests
+    )
+
+    table_page.go_back()
+    table_page.wait_for_function(
+        'new URL(location.href).searchParams.get("q") === ""'
+    )
+    assert table_page.evaluate(
+        'new URL(location.href).searchParams.get("dir") === "desc"'
+    )
+    assert 'All topics' in table_page.locator('#topics-list').inner_text()
+    table_page.go_forward()
+    table_page.wait_for_function(
+        'new URL(location.href).searchParams.get("q") === "astro"'
+    )
+    assert 'Astronomy' in table_page.locator('#topics-list').inner_text()
+
+    for width in (320, 375, 768, 1280, 1440):
+        table_page.set_viewport_size({'width': width, 'height': 812})
+        assert table_page.evaluate(
+            'document.documentElement.scrollWidth <= window.innerWidth'
+        ), f'topics overflow at {width}px'
+
+    no_js_context = _browser.new_context(java_script_enabled=False)
+    no_js_page = no_js_context.new_page()
+    from theme.tests.conftest import _serve_theme_page
+
+    _serve_theme_page(no_js_page, initial_html)
+    full_requests = []
+
+    def no_js_response(route):
+        full_requests.append(route.request.url)
+        route.fulfill(
+            status=200,
+            content_type='text/html',
+            body=(
+                '<!doctype html><html><body><main id="main-content">'
+                '<div id="topics-list">Filtered topics: Astronomy</div>'
+                '</main></body></html>'
+            ),
+        )
+
+    no_js_page.route('**/topics/**', no_js_response)
+    no_js_page.locator('#topics-search').fill('astro')
+    no_js_page.get_by_role('button', name='Apply').click()
+    no_js_page.wait_for_function(
+        'new URL(location.href).searchParams.get("q") === "astro"'
+    )
+    assert full_requests and 'Astronomy' in no_js_page.locator('#topics-list').inner_text()
+    no_js_context.close()
 
 
 def test_topic_capture_surfaces_have_no_axe_violations(topic_capture_page, axe):
@@ -322,6 +442,11 @@ def test_entry_editor_surfaces_have_no_axe_violations(entry_editor_page, axe):
 
 
 def test_topic_lifecycle_controls_have_no_axe_violations(topic_lifecycle_page, axe):
+    results = axe.run(topic_lifecycle_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+    topic_lifecycle_page.locator('html').evaluate(
+        '(element) => element.setAttribute("data-theme", "dark")'
+    )
     results = axe.run(topic_lifecycle_page)
     assert results.violations_count == 0, '\n' + results.generate_report()
 
