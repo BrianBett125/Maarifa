@@ -21,7 +21,7 @@ import pytest
 from django.core.cache import cache
 from django.test import override_settings
 
-from core import audit, media
+from core import audit, config, media
 from core.config import (
     MEDIA_ALLOWED_TYPES_KEY,
     MEDIA_MAX_UPLOAD_MB_KEY,
@@ -32,6 +32,11 @@ from core.models import Setting
 from core.values import ScopeType, ValueType
 
 pytestmark = pytest.mark.django_db
+
+
+def test_invalid_attachment_count_setting_falls_back_safely(monkeypatch):
+    monkeypatch.setattr(config.settings, 'get', lambda key, default=None: 'not-an-integer')
+    assert config.max_attachments_per_entry() == 20
 
 _CACHES = {
     'default': {
