@@ -281,4 +281,3 @@ def test_tags_flag_hides_endpoints(client, user):
     client.force_login(user)
 
     assert client.get(reverse('learning_logs:tags')).status_code == 404
-
