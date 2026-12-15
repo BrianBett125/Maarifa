@@ -337,3 +337,71 @@ def test_legacy_account_gets_default_owner_role_on_first_delete(client, user, to
 
     assert response.status_code == 302
     assert Entry.all_objects.get(pk=entry.pk).deleted_at is not None
+
+
+def test_delete_and_restore_services_are_idempotent(user, topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='Restore me')
+
+    assert trash_service.restore_topic(topic, user) is False
+    assert trash_service.restore_entry(entry, user) is False
+    assert trash_service.soft_delete_entry(entry, user) is True
+    assert trash_service.soft_delete_entry(entry, user) is False
+    assert trash_service.restore_entry(entry, user) is True
+    assert trash_service.restore_entry(entry, user) is False
+
+    token = trash_service.soft_delete_topic(topic, user)
+    assert token is not None
+    assert trash_service.soft_delete_topic(topic, user) is None
+
+
+def test_restore_entry_service_refuses_a_trashed_parent(user, topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='Bundled')
+    trash_service.soft_delete_entry(entry, user)
+    trash_service.soft_delete_topic(topic, user)
+
+    assert trash_service.restore_entry(entry, user) is False
+    assert Entry.all_objects.get(pk=entry.pk).deleted_at is not None
+
+
+def test_invalid_retention_setting_uses_the_default_window(user):
+    now = timezone.now()
+    Setting.objects.update_or_create(
+        key='trash.retention_days', scope_type='global', scope_id=None,
+        defaults={'value': 'invalid', 'value_type': 'str'},
+    )
+
+    assert trash_service.retention_cutoff(now=now) == now - timedelta(days=30)
+
+
+def test_empty_trash_purges_only_the_calling_users_rows(user, other_user):
+    own_topic = Topic.objects.create(owner=user, text='Own topic')
+    own_child = Entry.objects.create(topic=own_topic, body_markdown='Bundled entry')
+    own_live_topic = Topic.objects.create(owner=user, text='Other own topic')
+    own_standalone = Entry.objects.create(topic=own_live_topic, body_markdown='Standalone')
+    foreign_topic = Topic.objects.create(owner=other_user, text='Foreign topic')
+    trash_service.soft_delete_topic(own_topic, user)
+    trash_service.soft_delete_entry(own_standalone, user)
+    trash_service.soft_delete_topic(foreign_topic, other_user)
+
+    assert trash_service.empty_user_trash(user) == 3
+    assert not Topic.all_objects.filter(pk=own_topic.pk).exists()
+    assert not Entry.all_objects.filter(pk=own_child.pk).exists()
+    assert not Entry.all_objects.filter(pk=own_standalone.pk).exists()
+    assert Topic.all_objects.filter(pk=foreign_topic.pk).exists()
+
+
+def test_trash_pagination_clamps_invalid_inputs_and_sorts_titles(user, topic):
+    entry = Entry.objects.create(topic=topic, title='A title', body_markdown='Body')
+    trash_service.soft_delete_topic(topic, user)
+    trash_service.soft_delete_entry(entry, user)
+
+    items, total, page, last_page = trash_service.page_for_user(
+        user, page='invalid', per_page='invalid', page_size=1, page_size_max=1
+    )
+
+    assert total == 2
+    assert page == 1
+    assert last_page == 2
+    assert len(items) == 1
+    assert items[0].kind in {'topic', 'entry'}
+    assert items[0].days_left >= 0

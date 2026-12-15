@@ -144,3 +144,33 @@ def test_preferences_middleware_activates_and_deactivates_request_state(user):
 
 def test_timezone_choices_are_iana_zoneinfo_names():
     assert ZoneInfo('Africa/Nairobi').key == 'Africa/Nairobi'
+
+
+def test_invalid_stored_preferences_fall_back_and_are_audited(user):
+    invalid_values = {
+        'theme': 'ultraviolet',
+        'language': 'fr',
+        'timezone': 'Mars/Base',
+        'density': 'dense',
+    }
+    for key, value in invalid_values.items():
+        store_preference(key, value, user=user)
+
+    events = []
+    audit.set_audit_hook(lambda action, fields: events.append((action, fields)))
+    try:
+        result = preferences_for(user)
+    finally:
+        audit.set_audit_hook(None)
+
+    assert result == {
+        'theme': 'system',
+        'language': 'en',
+        'timezone': 'UTC',
+        'density': 'comfortable',
+    }
+    invalid_events = [fields for action, fields in events if action == 'setting.read.invalid']
+    assert {fields['key'] for fields in invalid_events} == {
+        'ui.theme', 'ui.language', 'ui.timezone', 'ui.density',
+    }
+    assert all(fields['scope'] == f'user:{user.pk}' for fields in invalid_events)

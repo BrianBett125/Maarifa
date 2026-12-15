@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.cache import cache
 from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
+from django.utils import timezone
 
 from core.models import FeatureFlag, Setting
 from learning_logs import tagging
@@ -96,6 +97,23 @@ def test_max_tag_length_setting_is_read_without_a_deploy(user, topic):
 
     with pytest.raises(ValidationError, match='3 characters'):
         tagging.set_tags(topic, ['long'])
+
+
+@pytest.mark.parametrize(
+    ('value', 'value_type'),
+    [('invalid', 'str'), (0, 'int')],
+)
+def test_invalid_tag_length_setting_uses_the_safe_default(
+    user, topic, value, value_type
+):
+    Setting.objects.update_or_create(
+        key='tags.max_length', scope_type='global', scope_id=None,
+        defaults={'value': value, 'value_type': value_type},
+    )
+
+    [tag] = tagging.set_tags(topic, ['x' * 40])
+
+    assert len(tag.name) == 40
 
 
 def test_assignments_are_replaced_without_touching_ai_source(user, topic):
@@ -281,3 +299,149 @@ def test_tags_flag_hides_endpoints(client, user):
     client.force_login(user)
 
     assert client.get(reverse('learning_logs:tags')).status_code == 404
+
+
+@pytest.mark.parametrize('name', [None, 42])
+def test_set_tags_rejects_non_text_names(user, topic, name):
+    with pytest.raises(ValidationError, match='must be text'):
+        tagging.set_tags(topic, [name])
+
+
+def test_tag_slug_collision_keeps_both_display_names(user, topic):
+    Tag.objects.create(owner=user, name='foo', slug='foo')
+
+    [tag] = tagging.set_tags(topic, ['foo!'])
+
+    assert tag.name == 'foo!'
+    assert tag.slug.startswith('foo-')
+
+
+def test_set_tags_rejects_deleted_content(user, topic):
+    topic.deleted_at = timezone.now()
+    with pytest.raises(ValidationError, match='live content'):
+        tagging.set_tags(topic, ['blocked'])
+
+    entry = Entry.objects.create(topic=topic, body_markdown='Deleted entry')
+    topic.deleted_at = None
+    entry.deleted_at = timezone.now()
+    with pytest.raises(ValidationError, match='live content'):
+        tagging.set_tags(entry, ['blocked'])
+
+
+def test_set_tags_promotes_an_existing_ai_assignment_to_manual(user, topic):
+    [tag] = tagging.set_tags(topic, ['suggested'])
+    assignment = ContentTag.objects.get(tag=tag, object_id=topic.pk)
+    assignment.source = ContentTag.Source.AI
+    assignment.save(update_fields=['source'])
+
+    tagging.set_tags(topic, ['suggested'])
+
+    assignment.refresh_from_db()
+    assert assignment.source == ContentTag.Source.MANUAL
+
+
+def test_rename_tag_rejects_duplicate_name_and_disambiguates_slug(user):
+    original = Tag.objects.create(owner=user, name='foo', slug='foo')
+    duplicate = Tag.objects.create(owner=user, name='bar', slug='bar')
+
+    with pytest.raises(ValidationError, match='already exists'):
+        tagging.rename_tag(user, duplicate.pk, 'foo')
+
+    renamed = tagging.rename_tag(user, duplicate.pk, 'foo!')
+    assert renamed.name == 'foo!'
+    assert renamed.slug.startswith('foo-')
+    assert Tag.objects.get(pk=original.pk).name == 'foo'
+
+
+def test_merge_tag_rejects_self_and_promotes_a_duplicate_assignment(user, topic):
+    source, target = tagging.set_tags(topic, ['source', 'target'])
+    source_assignment = ContentTag.objects.get(tag=source, object_id=topic.pk)
+    source_assignment.source = ContentTag.Source.MANUAL
+    source_assignment.save(update_fields=['source'])
+    target_assignment = ContentTag.objects.get(tag=target, object_id=topic.pk)
+    target_assignment.source = ContentTag.Source.AI
+    target_assignment.save(update_fields=['source'])
+
+    with pytest.raises(ValidationError, match='different tag'):
+        tagging.merge_tags(user, source.pk, source.pk)
+
+    tagging.merge_tags(user, source.pk, target.pk)
+    target_assignment.refresh_from_db()
+    assert target_assignment.source == ContentTag.Source.MANUAL
+
+
+def test_tag_services_handle_empty_queries_and_unknown_filters(user, topic):
+    assert list(tagging.suggestions(user, '   ')) == []
+    assert tagging.tags_for_objects(user, []) == {}
+    with pytest.raises(ValidationError, match='topics and entries'):
+        tagging.tags_for_object(user, object())
+    assert not tagging.filter_topics(Topic.objects.filter(pk=topic.pk), user, ['missing'])
+    assert not tagging.filter_entries(Entry.objects.none(), user, ['missing'])
+
+
+def test_tag_management_routes_validate_input_and_allow_delete(client, user, topic):
+    tag = Tag.objects.create(owner=user, name='First', slug='first')
+    client.force_login(user)
+
+    assert client.get(reverse('learning_logs:tags')).status_code == 200
+    Setting.objects.update_or_create(
+        key='ui.page_size_max', scope_type='global', scope_id=None,
+        defaults={'value': 'invalid', 'value_type': 'str'},
+    )
+    Setting.objects.update_or_create(
+        key='ui.page_size', scope_type='global', scope_id=None,
+        defaults={'value': 'invalid', 'value_type': 'str'},
+    )
+    assert client.get(reverse('learning_logs:topics')).status_code == 200
+    set_topic_url = reverse('learning_logs:set_tags', args=['topic', topic.pk])
+    invalid = client.post(
+        set_topic_url,
+        {'tag_names': '[bad'},
+    )
+    assert invalid.status_code == 400
+    assert client.post(
+        reverse('learning_logs:set_tags', args=['unknown', topic.pk]),
+        {'tag_names': 'tag'},
+    ).status_code == 404
+    invalid = client.post(
+        set_topic_url,
+        {'tag_names': '[1]'},
+    )
+    assert invalid.status_code == 400
+    assert client.post(
+        set_topic_url, {'tag_names': 'topic tag'}
+    )['Location'] == reverse('learning_logs:topics')
+    entry = Entry.objects.create(topic=topic, body_markdown='Tagged entry')
+    assert client.post(
+        reverse('learning_logs:set_tags', args=['entry', entry.pk]),
+        {'tag_names': 'entry tag'},
+    )['Location'] == reverse('learning_logs:topic', args=[topic.pk])
+    assert client.get(
+        reverse('learning_logs:tag_suggest'), {'tag_names': '   '}
+    ).content.count(b'<option ') == 0
+    assert client.post(
+        reverse('learning_logs:tag_rename', args=[tag.pk]), {'name': ''}
+    ).status_code == 302
+    assert client.post(
+        reverse('learning_logs:tag_merge', args=[tag.pk]), {'target_id': 'invalid'}
+    ).status_code == 302
+    assert client.post(
+        reverse('learning_logs:tag_merge', args=[tag.pk]), {'target_id': tag.pk}
+    ).status_code == 302
+    assert client.post(
+        reverse('learning_logs:tag_delete', args=[tag.pk])
+    ).status_code == 302
+    assert not Tag.objects.filter(pk=tag.pk).exists()
+
+
+def test_malformed_topic_tag_json_is_reported_without_creating_a_topic(client, user):
+    client.force_login(user)
+
+    response = client.post(
+        reverse('learning_logs:new_topic'),
+        {'text': 'Malformed tags', 'tag_names': '[bad'},
+    )
+
+    assert response.status_code == 200
+    assert not Topic.objects.filter(text='Malformed tags').exists()
+    assert response.context['form'].errors['tag_names']
