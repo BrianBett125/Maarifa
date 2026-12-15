@@ -111,6 +111,13 @@ def set_max_upload_mb(megabytes):
     )
 
 
+def set_max_per_entry(count):
+    Setting.objects.update_or_create(
+        key='media.max_per_entry', scope_type=ScopeType.GLOBAL, scope_id=None,
+        defaults={'value': count, 'value_type': ValueType.INT},
+    )
+
+
 def upload(name='diagram.png', content=_PNG, content_type='image/png'):
     return SimpleUploadedFile(name, content, content_type=content_type)
 
@@ -259,6 +266,129 @@ def test_direct_attachment_routes_are_owner_scoped(client, user, other_user, ent
     assert client.post(reverse('learning_logs:confirm_attachment', args=[attachment.id])).status_code == 404
     assert client.get(reverse('learning_logs:attachment_status', args=[attachment.id])).status_code == 404
     assert client.get(reverse('learning_logs:attachment_thumbnail', args=[attachment.id, 'small'])).status_code == 404
+
+
+def test_upload_limit_is_enforced_for_multipart_and_presigned_requests(client, user, entry):
+    enable_attachments()
+    set_max_per_entry(0)
+    client.force_login(user)
+    fallback = client.post(reverse('learning_logs:upload_attachment', args=[entry.id]), {'file': upload()})
+    storage = SimpleNamespace(bucket=SimpleNamespace())
+    with patch('learning_logs.views.default_storage', storage):
+        direct = client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+            'name': 'diagram.png', 'content_type': 'image/png', 'size': len(_PNG),
+        })
+    assert fallback.status_code == 200
+    assert 'attachment limit' in fallback.content.decode()
+    assert direct.status_code == 400
+
+
+def test_presign_rejects_bad_metadata_and_reports_storage_errors(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    local = client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+        'name': 'bad.exe', 'content_type': 'application/x-msdownload', 'size': 10,
+    })
+    assert local.status_code == 503
+    fake_client = Mock()
+    fake_client.generate_presigned_url.side_effect = RuntimeError('S3 unavailable')
+    storage = SimpleNamespace(bucket=SimpleNamespace(
+        meta=SimpleNamespace(client=fake_client), bucket_name='private',
+    ), bucket_name='private')
+    with patch('learning_logs.views.default_storage', storage):
+        invalid = client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+            'name': 'bad.exe', 'content_type': 'application/x-msdownload', 'size': 10,
+        })
+        failed = client.post(reverse('learning_logs:presign_attachment', args=[entry.id]), {
+            'name': 'diagram.png', 'content_type': 'image/png', 'size': len(_PNG),
+        })
+    assert invalid.status_code == 400
+    assert failed.status_code == 503
+    assert not Attachment.objects.filter(entry=entry).exists()
+
+
+def test_confirm_reports_missing_or_mismatched_s3_objects(client, user, entry):
+    enable_attachments()
+    client.force_login(user)
+    attachments = [Attachment.objects.create(
+        entry=entry, file=upload(name=f'file-{index}.png'), original_name=f'file-{index}.png',
+        content_type='image/png', size=len(_PNG), status=Attachment.STATUS_PENDING,
+    ) for index in range(2)]
+    missing_object = SimpleNamespace(load=Mock(side_effect=OSError('not uploaded')))
+    mismatch_object = SimpleNamespace(load=Mock(), content_length=len(_PNG) + 1)
+    objects = Mock(side_effect=[missing_object, mismatch_object])
+    storage = SimpleNamespace(bucket=SimpleNamespace(Object=objects), delete=Mock())
+    with patch('learning_logs.views.default_storage', storage):
+        missing = client.post(reverse('learning_logs:confirm_attachment', args=[attachments[0].pk]))
+        mismatched = client.post(reverse('learning_logs:confirm_attachment', args=[attachments[1].pk]))
+    assert missing.status_code == 409
+    assert mismatched.status_code == 400
+    attachments[1].refresh_from_db()
+    assert attachments[1].status == Attachment.STATUS_QUARANTINED
+    assert attachments[1].scan_verdict == 'size_mismatch'
+    storage.delete.assert_called_once_with(attachments[1].file.name)
+
+
+def test_status_supports_htmx_and_thumbnail_missing_objects_return_404(client, user, entry):
+    enable_attachments()
+    attachment = Attachment.objects.create(
+        entry=entry, file=upload(), original_name='diagram.png', content_type='image/png',
+        size=len(_PNG), status=Attachment.STATUS_READY,
+    )
+    client.force_login(user)
+    json_status = client.get(reverse('learning_logs:attachment_status', args=[attachment.pk]))
+    htmx_status = client.get(reverse('learning_logs:attachment_status', args=[attachment.pk]),
+                             HTTP_HX_REQUEST='true')
+    no_thumbnail = client.get(reverse('learning_logs:attachment_thumbnail', args=[attachment.pk, 'small']))
+    assert json_status.json()['status'] == Attachment.STATUS_READY
+    assert htmx_status.status_code == 200
+    assert f'attachment-{attachment.pk}' in htmx_status.content.decode()
+    assert no_thumbnail.status_code == 404
+    attachment.thumbnails = {'small': 'missing-thumbnail.jpg'}
+    attachment.save(update_fields=['thumbnails'])
+    assert client.get(reverse('learning_logs:attachment_thumbnail', args=[attachment.pk, 'small'])).status_code == 404
+
+
+def test_scanner_handles_settled_rows_size_mismatch_and_invalid_images(entry):
+    from learning_logs.tasks import scan_attachment
+
+    settled = Attachment.objects.create(
+        entry=entry, file=upload(), original_name='settled.png', content_type='image/png',
+        size=len(_PNG), status=Attachment.STATUS_READY,
+    )
+    mismatch = Attachment.objects.create(
+        entry=entry, file=upload(name='mismatch.png'), original_name='mismatch.png',
+        content_type='image/png', size=len(_PNG) + 1, status=Attachment.STATUS_PENDING,
+    )
+    invalid = Attachment.objects.create(
+        entry=entry, file=upload(name='invalid.png', content=b'\x89PNG\r\n\x1a\njunk'),
+        original_name='invalid.png', content_type='image/png', size=12,
+        status=Attachment.STATUS_PENDING,
+    )
+    assert scan_attachment.run(settled.pk) is None
+    scan_attachment.run(mismatch.pk)
+    scan_attachment.run(invalid.pk)
+    mismatch.refresh_from_db()
+    invalid.refresh_from_db()
+    assert mismatch.status == Attachment.STATUS_QUARANTINED
+    assert mismatch.scan_verdict == 'size_mismatch'
+    assert invalid.status == Attachment.STATUS_REJECTED
+    assert invalid.scan_verdict == 'invalid_image'
+
+
+def test_scanner_handles_missing_rows_and_retries_unexpected_failures(monkeypatch):
+    from learning_logs.tasks import scan_attachment
+
+    missing = Mock()
+    missing.get.side_effect = Attachment.DoesNotExist
+    monkeypatch.setattr(Attachment.objects, 'select_related', Mock(return_value=missing))
+    assert scan_attachment.run(987654) is None
+    monkeypatch.setattr(Attachment.objects, 'select_related', Mock(side_effect=RuntimeError('database down')))
+    retry = RuntimeError('retry requested')
+    monkeypatch.setattr(scan_attachment, 'retry', Mock(side_effect=retry))
+    with pytest.raises(RuntimeError, match='retry requested'):
+        scan_attachment.run(987654)
+    scan_attachment.retry.assert_called_once()
 
 
 def test_s3_presign_and_confirm_validate_the_stored_size(client, user, entry):
