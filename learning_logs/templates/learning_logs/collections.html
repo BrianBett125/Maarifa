@@ -1,0 +1,19 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Collections" %} | Maarifa{% endblock %}
+{% block page_header %}
+    {% trans "Collections" as title %}
+    {% include "theme/components/page_header.html" with title=title only %}
+{% endblock %}
+{% block content %}
+    <form action="{% url 'learning_logs:collection_add' %}"
+          method="post"
+          class="mf-inline-form">{% csrf_token %}<label for="collection-name">{% trans "New collection" %}</label><input id="collection-name" name="name" required maxlength="120"><label for="collection-parent">{% trans "Parent" %}</label><select id="collection-parent" name="parent"><option value="">{% trans "None" %}</option>{% for item in all_collections %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--primary" type="submit">{% trans "Create" %}</button></form>
+    <ul class="mf-collection-tree">
+        {% for collection in roots %}
+            {% include "learning_logs/fragments/_collection_node.html" with node=collection all_collections=all_collections only %}
+        {% empty %}
+            <li>{% trans "No collections yet." %}</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

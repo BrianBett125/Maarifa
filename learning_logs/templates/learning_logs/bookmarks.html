@@ -1,0 +1,8 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Bookmarks" %} | Maarifa{% endblock %}
+{% block page_header %}
+    {% trans "Bookmarks" as title %}
+    {% include "theme/components/page_header.html" with title=title only %}
+{% endblock %}
+{% block content %}<ul>{% for kind, item in items %}<li>{% if kind == "topic" %}<a href="{% url 'learning_logs:topic' item.id %}">{{ item.text }}</a>{% else %}<a href="{% url 'learning_logs:topic' item.topic_id %}#entry-{{ item.id }}">{{ item.title|default:item.body_markdown|truncatewords:12 }}</a>{% endif %}</li>{% empty %}<li>{% trans "No bookmarks yet." %}</li>{% endfor %}</ul>{% endblock %}

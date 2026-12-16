@@ -388,3 +388,38 @@ class ContentTag(models.Model):
         indexes = [
             models.Index(fields=['content_type', 'object_id'], name='content_tag_object_idx'),
         ]
+
+
+class Collection(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='collections')
+    name = models.CharField(max_length=120)
+    parent = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE, related_name='children')
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['position', 'name', 'id']
+
+
+class CollectionItem(models.Model):
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name='items')
+    content_type = models.ForeignKey('contenttypes.ContentType', on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    content_object = GenericForeignKey('content_type', 'object_id')
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+        constraints = [models.UniqueConstraint(fields=['collection', 'content_type', 'object_id'], name='collection_item_uniq')]
+
+
+class Bookmark(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookmarks')
+    content_type = models.ForeignKey('contenttypes.ContentType', on_delete=models.CASCADE)
+    object_id = models.PositiveBigIntegerField()
+    content_object = GenericForeignKey('content_type', 'object_id')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner', 'content_type', 'object_id'], name='bookmark_owner_object_uniq')]
+        indexes = [models.Index(fields=['content_type', 'object_id'], name='bookmark_object_idx')]

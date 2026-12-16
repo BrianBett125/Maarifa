@@ -41,6 +41,12 @@ urlpatterns = [
         path('tags/<int:tag_id>/rename/', views.tag_rename, name='tag_rename'),
         path('tags/<int:tag_id>/merge/', views.tag_merge, name='tag_merge'),
         path('tags/<int:tag_id>/delete/', views.tag_delete, name='tag_delete'),
+        path('collections/', views.collections_view, name='collections'),
+        path('collections/<int:collection_id>/', views.collection_view, name='collection'),
+        path('collections/add/', views.collection_add, name='collection_add'),
+        path('collections/<int:collection_id>/move/', views.collection_move, name='collection_move'),
+        path('bookmarks/', views.bookmarks_view, name='bookmarks'),
+        path('bookmarks/<str:kind>/<int:object_id>/toggle/', views.bookmark_toggle, name='bookmark_toggle'),
         # endpoint that renders Markdown to sanitized HTML for the editor preview
         path('preview/', views.preview_markdown, name='preview_markdown'),
         path('links/targets/', views.link_targets, name='link_targets'),

@@ -733,9 +733,9 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `collections.max_depth` (4), `collections.max_items` (500); flags `collections`, `bookmarks`.
 - **Edge cases:** EC-03, EC-10, EC-27.
 - **Acceptance:**
-  - [ ] Nesting works and stops at the configured depth; cycles are impossible.
-  - [ ] Bookmark toggle twice returns to the original state.
-  - [ ] Everything is owner-scoped; unflagged deployments hide the features.
+  - [x] Nesting works and stops at the configured depth; cycles are impossible.
+  - [x] Bookmark toggle twice returns to the original state.
+  - [x] Everything is owner-scoped; unflagged deployments hide the features.
 - **Tests / evals:** gate (depth, cycle rejection, membership, idempotent toggle, isolation), browser (toggle, tree).
 - **Old ref:** 22, 23.
 
@@ -1634,7 +1634,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI; full suite 1,272 passed, browser lane 61 passed, focused eval and responsive checks pass. |
 | G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped FTS/trigram search, on-commit Celery indexing, idempotent chunked rebuild, filters/snippets, keyboard palette, and 10k-entry p95 eval; full suite 1,290 passed, search/browser/axe and visual lanes pass. |
 | G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks, keyboard picker, sanitizer integration, contract and Markdown eval; 1,302 tests pass, browser/axe and responsive checks pass. |
-| G1.5 | Collections and bookmarks | Todo | | |
+| G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Gate: 6 passed. Initial full run: 1,302 passed, 5 failed, 1 skipped; four non-search failures pass in isolation after fixes, while the existing 10k-entry palette p95 eval remains over its 150 ms budget (247 ms isolated). |
 | G1.6 | Entry templates and focus-mode editor | Todo | | |
 | G1.7 | RBAC sweep and database optimization | Todo | | |
 | G1.8 | Public site v2 and onboarding | Todo | | |

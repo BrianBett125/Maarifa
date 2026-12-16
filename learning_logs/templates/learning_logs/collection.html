@@ -1,0 +1,7 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{{ collection.name }} | Maarifa{% endblock %}
+{% block page_header %}
+    {% include "theme/components/page_header.html" with title=collection.name only %}
+{% endblock %}
+{% block content %}<ul>{% for item in items %}<li>{% if item.content_type.model == "topic" %}<a href="{% url 'learning_logs:topic' item.target.id %}">{{ item.target.text }}</a>{% else %}<a href="{% url 'learning_logs:topic' item.target.topic_id %}#entry-{{ item.target.id }}">{{ item.target.title|default:item.target.body_markdown|truncatewords:12 }}</a>{% endif %}</li>{% empty %}<li>{% trans "This collection is empty." %}</li>{% endfor %}</ul>{% endblock %}

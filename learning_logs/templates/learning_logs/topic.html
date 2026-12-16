@@ -12,6 +12,7 @@
         {% include "theme/components/status_badge.html" with state=status_name only %}
         {% if topic_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
         <div class="mf-topic-toolbar__actions">
+            {% if bookmarks_enabled %}{% include "learning_logs/fragments/_bookmark_button.html" with kind="topic" object_id=topic.id bookmarked=topic_bookmarked only %}{% endif %}
             {% workflow_transitions topic as topic_transitions %}
             {% for edge in topic_transitions %}
                 <form action="{% url 'learning_logs:transition_workflow' 'topic' topic.id %}"
@@ -29,6 +30,10 @@
                href="{% url 'learning_logs:delete_topic' topic.id %}">{% trans "Delete topic" %}</a>
         </div>
     </div>
+    {% if collections_enabled and user_collections %}<form action="{% url 'learning_logs:collection_add' %}" method="post" class="mf-inline-form">
+        {% csrf_token %}<input type="hidden" name="kind" value="topic"><input type="hidden" name="object_id" value="{{ topic.id }}"><input type="hidden" name="next" value="{% url 'learning_logs:topic' topic.id %}">
+        <label for="topic-collection">{% trans "Add to collection" %}</label><select id="topic-collection" name="collection">{% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Add" %}</button>
+    </form>{% endif %}
     {% if internal_links_enabled %}
         {% include "learning_logs/fragments/_backlinks.html" with sources=topic_backlinks only %}
     {% endif %}

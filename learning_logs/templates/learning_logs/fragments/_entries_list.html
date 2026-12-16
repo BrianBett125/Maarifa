@@ -40,6 +40,8 @@
                     {% if entry.display_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in entry.display_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
                 </div>
                 <div class="mf-entry__actions">
+                    {% if bookmarks_enabled %}{% include "learning_logs/fragments/_bookmark_button.html" with kind="entry" object_id=entry.id bookmarked=entry.is_bookmarked only %}{% endif %}
+                    {% if collections_enabled and user_collections %}<form action="{% url 'learning_logs:collection_add' %}" method="post" class="mf-inline-form">{% csrf_token %}<input type="hidden" name="kind" value="entry"><input type="hidden" name="object_id" value="{{ entry.id }}"><input type="hidden" name="next" value="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}"><label class="visually-hidden" for="entry-collection-{{ entry.id }}">{% trans "Add to collection" %}</label><select id="entry-collection-{{ entry.id }}" name="collection">{% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Collect" %}</button></form>{% endif %}
                     {% workflow_transitions entry as entry_transitions %}
                     {% for edge in entry_transitions %}
                         <form action="{% url 'learning_logs:transition_workflow' 'entry' entry.id %}"

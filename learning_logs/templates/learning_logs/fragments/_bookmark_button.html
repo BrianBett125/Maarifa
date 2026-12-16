@@ -1,0 +1,12 @@
+{% load i18n %}
+<form action="{% url 'learning_logs:bookmark_toggle' kind object_id %}"
+      method="post"
+      class="mf-bookmark"
+      hx-post="{% url 'learning_logs:bookmark_toggle' kind object_id %}"
+      hx-target="this"
+      hx-swap="outerHTML">
+    {% csrf_token %}<button type="submit"
+                            class="mf-btn mf-btn--ghost mf-btn--sm"
+                            aria-pressed="{% if bookmarked %}true{% else %}false{% endif %}"
+                            aria-label="{% if bookmarked %}{% trans 'Remove bookmark' %}{% else %}{% trans 'Bookmark' %}{% endif %}">{% if bookmarked %}★ <span>{% trans "Bookmarked" %}</span>{% else %}☆ <span>{% trans "Bookmark" %}</span>{% endif %}</button>
+</form>

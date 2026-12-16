@@ -46,6 +46,8 @@ application has no such routes or data sources.
             </a>
           </li>
         {% endif %}
+        {% feature_enabled "collections" as show_collections %}{% if show_collections %}<li><a class="mf-sidebar__link" href="{% url 'learning_logs:collections' %}"><span aria-hidden="true">▤</span><span>{% trans "Collections" %}</span></a></li>{% endif %}
+        {% feature_enabled "bookmarks" as show_bookmarks %}{% if show_bookmarks %}<li><a class="mf-sidebar__link" href="{% url 'learning_logs:bookmarks' %}"><span aria-hidden="true">★</span><span>{% trans "Bookmarks" %}</span></a></li>{% endif %}
         <li>
           <a class="mf-sidebar__link" href="{% url 'learning_logs:topics' %}"
              {% if request.resolver_match.namespace == 'learning_logs' and request.resolver_match.url_name != 'index' and request.resolver_match.url_name != 'trash' and request.resolver_match.url_name != 'tags' %}aria-current="page"{% endif %}>

@@ -2,6 +2,7 @@ import os
 import json
 from functools import wraps
 
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.core.files.storage import default_storage
 from django.db.models import Count, F, Max, Q
@@ -14,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.template.defaultfilters import filesizeformat
 from django.utils.translation import gettext as _
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_GET
 
@@ -44,6 +46,8 @@ from . import trash as trash_service
 from . import tagging as tagging_service
 from .models import Tag
 from . import links as links_service
+from . import collections as collections_service
+from .models import Bookmark, Collection
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -59,6 +63,8 @@ ATTACHMENTS_FLAG = 'attachments'
 TRASH_FLAG = 'trash'
 TAGS_FLAG = 'tags'
 VERSION_HISTORY_FLAG = 'version_history'
+COLLECTIONS_FLAG = 'collections'
+BOOKMARKS_FLAG = 'bookmarks'
 
 
 def _rich_editor_enabled(request):
@@ -132,6 +138,24 @@ def _version_history_required(view):
     def wrapped(request, *args, **kwargs):
         if not feature_enabled(VERSION_HISTORY_FLAG, user=request.user):
             raise Http404('version history is not enabled')
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def _collections_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(COLLECTIONS_FLAG, user=request.user):
+            raise Http404
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def _bookmarks_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(BOOKMARKS_FLAG, user=request.user):
+            raise Http404
         return view(request, *args, **kwargs)
     return wrapped
 
@@ -331,7 +355,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         tag_map = tagging_service.tags_for_objects(request.user, entries_page.object_list)
         for row in entries_page.object_list:
             row.display_tags = tag_map.get(row.pk, [])
-    return {
+    context = {
         'topic': topic,
         # Attachments are hidden unless the feature flag is enabled. Avoid an
         # otherwise unused query on the default (dark) path; when enabled,
@@ -365,6 +389,18 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         'attachment_form': attachment_form,
         'attachment_form_entry': attachment_form_entry,
     }
+    context['bookmarks_enabled'] = feature_enabled(BOOKMARKS_FLAG, user=request.user)
+    context['collections_enabled'] = feature_enabled(COLLECTIONS_FLAG, user=request.user)
+    if context['bookmarks_enabled']:
+        topic_type = ContentType.objects.get_for_model(Topic)
+        context['topic_bookmarked'] = Bookmark.objects.filter(owner=request.user, content_type=topic_type, object_id=topic.pk).exists()
+        entry_type = ContentType.objects.get_for_model(Entry)
+        context['bookmarked_entry_ids'] = set(Bookmark.objects.filter(owner=request.user, content_type=entry_type, object_id__in=[row.pk for row in page_entries]).values_list('object_id', flat=True))
+        for row in page_entries:
+            row.is_bookmarked = row.pk in context['bookmarked_entry_ids']
+    if context['collections_enabled']:
+        context['user_collections'] = Collection.objects.filter(owner=request.user)
+    return context
 
 
 def _preserved_filters(request):
@@ -1330,4 +1366,91 @@ def delete_attachment(request, attachment_id):
 
     context = {'attachment': attachment, 'topic': attachment.entry.topic}
     return render(request, 'learning_logs/delete_attachment.html', context)
+
+
+@login_required
+@_collections_required
+def collections_view(request):
+    roots = Collection.objects.filter(owner=request.user, parent__isnull=True).prefetch_related('children')
+    return render(request, 'learning_logs/collections.html', {'roots': roots, 'all_collections': Collection.objects.filter(owner=request.user)})
+
+
+@login_required
+@_collections_required
+def collection_view(request, collection_id):
+    collection = get_object_or_404(Collection, pk=collection_id, owner=request.user)
+    return render(request, 'learning_logs/collection.html', {
+        'collection': collection, 'items': collections_service.live_items(collection),
+    })
+
+
+@login_required
+@_collections_required
+@require_POST
+def collection_add(request):
+    _require_permission(request.user, 'collection.manage')
+    try:
+        if request.POST.get('name'):
+            parent = get_object_or_404(Collection, pk=request.POST['parent'], owner=request.user) if request.POST.get('parent') else None
+            collections_service.create_collection(request.user, request.POST['name'], parent)
+        else:
+            collections_service.add_item(request.user, int(request.POST['collection']), request.POST['kind'], int(request.POST['object_id']))
+    except (ValidationError, ValueError, Collection.DoesNotExist, Topic.DoesNotExist, Entry.DoesNotExist) as exc:
+        message = '; '.join(exc.messages) if isinstance(exc, ValidationError) else _('Invalid collection request.')
+        return HttpResponse(message, status=400)
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect('learning_logs:collections')
+
+
+@login_required
+@_collections_required
+@require_POST
+def collection_move(request, collection_id):
+    _require_permission(request.user, 'collection.manage')
+    try:
+        parent_id = int(request.POST['parent']) if request.POST.get('parent') else None
+        collections_service.move_collection(request.user, collection_id, request.POST.get('direction', ''), parent_id)
+    except (ValidationError, ValueError, Collection.DoesNotExist) as exc:
+        message = '; '.join(exc.messages) if isinstance(exc, ValidationError) else _('Invalid collection move.')
+        return HttpResponse(message, status=400)
+    return redirect('learning_logs:collections')
+
+
+@login_required
+@_bookmarks_required
+def bookmarks_view(request):
+    rows = Bookmark.objects.filter(owner=request.user).select_related('content_type').order_by('-created_at')
+    items = []
+    for row in rows:
+        try:
+            target = collections_service.target_for(request.user, row.content_type.model, row.object_id)
+        except (ValidationError, Topic.DoesNotExist, Entry.DoesNotExist):
+            continue
+        items.append((row.content_type.model, target))
+    return render(request, 'learning_logs/bookmarks.html', {'items': items})
+
+
+@login_required
+@_bookmarks_required
+@require_POST
+def bookmark_toggle(request, kind, object_id):
+    try:
+        bookmarked = collections_service.toggle_bookmark(request.user, kind, object_id)
+    except (ValidationError, Topic.DoesNotExist, Entry.DoesNotExist):
+        raise Http404
+    if request.headers.get('HX-Request') == 'true':
+        response = render(request, 'learning_logs/fragments/_bookmark_button.html', {
+            'kind': kind, 'object_id': object_id, 'bookmarked': bookmarked,
+        })
+    else:
+        next_url = request.POST.get('next', '')
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            response = redirect(next_url)
+        else:
+            response = redirect('learning_logs:bookmarks')
+    from django.utils.cache import patch_vary_headers
+    patch_vary_headers(response, ('HX-Request',))
+    return response
 

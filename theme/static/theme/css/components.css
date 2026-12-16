@@ -792,6 +792,13 @@
   .mf-menu__panel form .mf-btn { width: 100%; }
   .mf-trash-undo-toast { display: flex; align-items: center; gap: var(--mf-space-3); }
   .mf-trash-undo-toast > span { flex: 1; }
+  .mf-inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mf-space-2); margin-block: var(--mf-space-3); }
+  .mf-inline-form label { color: var(--mf-color-text-muted); font-size: var(--mf-text-sm); }
+  .mf-inline-form input, .mf-inline-form select { min-height: 2.75rem; max-width: 100%; padding: var(--mf-space-2) var(--mf-space-3); border: 1px solid var(--mf-color-border-strong); border-radius: var(--mf-radius-md); background: var(--mf-color-surface); color: var(--mf-color-text); font: inherit; }
+  .mf-collection-tree { padding-inline-start: var(--mf-space-5); list-style: none; }
+  .mf-collection-tree details { margin-block: var(--mf-space-2); }
+  .mf-collection-tree summary { cursor: pointer; }
+  .mf-bookmark { display: inline-flex; margin: 0; }
 
   @media (max-width: 900px) {
     .mf-trash-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

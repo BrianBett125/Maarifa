@@ -692,6 +692,7 @@ SEEDED_PERMISSIONS = {
     'entry.edit',
     'entry.delete',
     'space.moderate',
+    'collection.manage',
 }
 
 SEEDED_ROLES = {
@@ -702,6 +703,7 @@ SEEDED_ROLES = {
         'entry.create',
         'entry.edit',
         'entry.delete',
+        'collection.manage',
     },
     'editor': {'topic.publish', 'topic.edit', 'entry.create', 'entry.edit'},
     'viewer': set(),
@@ -821,6 +823,6 @@ def test_admin_rejects_a_grant_with_no_subject(admin_client):
 def test_admin_role_changelist_shows_grant_counts(admin_client):
     response = admin_client.get(reverse('admin:core_role_changelist'))
     assert response.status_code == 200
-    # The seeded owner role grants six permissions and has no assignments.
+    # The seeded owner role grants seven permissions and has no assignments.
     html = response.content.decode()
-    assert 'field-permission_count">6<' in html
+    assert 'field-permission_count">7<' in html
