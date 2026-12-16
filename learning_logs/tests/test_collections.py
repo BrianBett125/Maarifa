@@ -45,7 +45,7 @@ def test_depth_cap_and_cycle_rejection(user):
         collections.move_collection(user, root.pk, 'into', child.pk)
 
 
-def test_collection_service_validation_and_reordering(user, other):
+def test_collection_service_validation_and_reordering(user, other, monkeypatch):
     with pytest.raises(ValidationError, match='Unsupported'):
         collections.target_for(user, 'unsupported', 1)
     with pytest.raises(ValidationError, match='Unsupported'):
@@ -65,8 +65,7 @@ def test_collection_service_validation_and_reordering(user, other):
     with pytest.raises(Collection.DoesNotExist):
         collections.create_collection(user, 'Foreign child', parent=foreign)
 
-    Setting.objects.filter(key='collections.max_depth').update(value='bad')
-    cache.clear()
+    monkeypatch.setattr(collections.settings, 'get', lambda *args, **kwargs: 'bad')
     assert collections._max_depth() == 4
 
 
@@ -88,7 +87,7 @@ def test_move_collection_checks_subtree_depth_and_can_reparent(user):
         collections.move_collection(user, source.pk, 'into', deep_parent.pk)
 
 
-def test_collection_item_invalid_setting_entry_target_and_stale_rows(user):
+def test_collection_item_invalid_setting_entry_target_and_stale_rows(user, monkeypatch):
     collection = collections.create_collection(user, 'Mixed targets')
     topic = Topic.objects.create(owner=user, text='Entry topic')
     entry = Entry.objects.create(topic=topic, title='Entry')
@@ -101,8 +100,11 @@ def test_collection_item_invalid_setting_entry_target_and_stale_rows(user):
                                      defaults={'value': 1, 'value_type': 'int'})
     cache.clear()
     assert collections.add_item(user, collection.pk, 'entry', entry.pk).pk == item.pk
-    Setting.objects.filter(key='collections.max_items').update(value='bad')
-    cache.clear()
+    monkeypatch.setattr(
+        collections.settings,
+        'get',
+        lambda key, *args, **kwargs: 'bad' if key == 'collections.max_items' else kwargs.get('default'),
+    )
     other_topic = Topic.objects.create(owner=user, text='Second topic')
     assert collections.add_item(user, collection.pk, 'topic', other_topic.pk)
 

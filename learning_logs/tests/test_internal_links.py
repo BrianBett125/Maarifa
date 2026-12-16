@@ -91,6 +91,14 @@ def test_page_link_resolvers_load_targets_in_one_query(user, django_assert_num_q
     ) == f'/topics/{target.topic_id}/#entry-{target.pk}' for source in sources)
 
 
+def test_link_resolver_fallback_labels_and_empty_entry_batch(user):
+    source = make_entry(user, 'Source')
+    resolver = EntryLinkResolver(user, source, links=[])
+    assert resolver.default_label('e', 42) == 'Entry 42'
+    assert resolver.default_label('t', 17) == 'Topic 17'
+    assert link_resolvers_for_entries(user, []) == {}
+
+
 def test_backlinks_are_owner_scoped_and_feature_gated(user, other):
     target = make_entry(user, 'Target')
     source = make_entry(user, 'Source', f'[[e:{target.pk}]]')
