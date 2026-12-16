@@ -1633,7 +1633,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Merged as `71df291`; scanner, thumbnails, direct uploads and cleanup shipped; full suite and browser lanes pass. |
 | G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI; full suite 1,272 passed, browser lane 61 passed, focused eval and responsive checks pass. |
 | G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped FTS/trigram search, on-commit Celery indexing, idempotent chunked rebuild, filters/snippets, keyboard palette, and 10k-entry p95 eval; full suite 1,290 passed, search/browser/axe and visual lanes pass. |
-| G1.4 | Internal links and backlinks | Todo | | |
+| G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks, keyboard picker, sanitizer integration, contract and Markdown eval; 1,302 tests pass, browser/axe and responsive checks pass. |
 | G1.5 | Collections and bookmarks | Todo | | |
 | G1.6 | Entry templates and focus-mode editor | Todo | | |
 | G1.7 | RBAC sweep and database optimization | Todo | | |

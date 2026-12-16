@@ -35,11 +35,25 @@ page asks about "me" without the view threading a boolean through.
 """
 
 from django import template
+from django.utils.safestring import mark_safe
 
 from core import config
 from core.config import WorkflowError
 
 register = template.Library()
+
+
+@register.simple_tag
+def linked_markdown(entry, user):
+    """Render an entry with owner-scoped internal links when the flag is on."""
+    if not config.feature_enabled('internal_links', user=user):
+        return mark_safe(entry.body_html)
+    from learning_logs.links import EntryLinkResolver
+
+    return mark_safe(config.render_markdown(
+        entry.body_markdown,
+        link_resolver=getattr(entry, 'link_resolver', None) or EntryLinkResolver(user, entry),
+    ))
 
 
 # ---------------------------------------------------------------------------

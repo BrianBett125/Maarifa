@@ -865,7 +865,7 @@ def markdown_flavor():
         return rendering.DEFAULT_FLAVOR.value
 
 
-def render_markdown(text, flavor=None):
+def render_markdown(text, flavor=None, *, link_resolver=None):
     """Render Markdown ``text`` to sanitized HTML (plan §1.4, Phase 13).
 
     The read-path entry point for turning a Markdown body into display HTML, the
@@ -885,7 +885,7 @@ def render_markdown(text, flavor=None):
             f'Markdown is too long. The maximum is {text_limit:,} characters.'
         )
     resolved = flavor if flavor is not None else markdown_flavor()
-    return rendering.render(text, resolved)
+    return rendering.render(text, resolved, link_resolver=link_resolver)
 
 
 def max_editor_chars():

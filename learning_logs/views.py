@@ -43,6 +43,7 @@ from .models import Attachment, Entry, Topic
 from . import trash as trash_service
 from . import tagging as tagging_service
 from .models import Tag
+from . import links as links_service
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -88,6 +89,16 @@ def _attachments_required(view):
             raise Http404('attachments is not enabled')
         return view(request, *args, **kwargs)
 
+    return wrapped
+
+
+def _internal_links_required(view):
+    """Hide link routes whenever the owner's internal-links flag is off."""
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled('internal_links', user=request.user):
+            raise Http404
+        return view(request, *args, **kwargs)
     return wrapped
 
 
@@ -301,6 +312,21 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     if tags_enabled and query.tags:
         entries = tagging_service.filter_entries(entries, request.user, query.tags)
     entries_page, paginator = page_queryset(entries, query.page, query.per_page)
+    internal_links_enabled = feature_enabled('internal_links', user=request.user)
+    page_entries = list(entries_page.object_list)
+    backlinks = {}
+    link_resolvers = {}
+    if internal_links_enabled and page_entries:
+        backlinks = links_service.backlinks_for_entries(
+            request.user, [entry.pk for entry in page_entries]
+        )
+        link_resolvers = links_service.link_resolvers_for_entries(
+            request.user, page_entries
+        )
+    for entry in page_entries:
+        entry.linked_from = backlinks.get(entry.pk, [])
+        if internal_links_enabled:
+            entry.link_resolver = link_resolvers[entry.pk]
     if tags_enabled:
         tag_map = tagging_service.tags_for_objects(request.user, entries_page.object_list)
         for row in entries_page.object_list:
@@ -313,8 +339,14 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         'entries': (
             entries_page.object_list.prefetch_related('attachments')
             if attachments_enabled
-            else entries_page.object_list
+            else page_entries
         ),
+        'internal_links_enabled': internal_links_enabled,
+        'topic_backlinks': (
+            links_service.backlinks_for(request.user, topic=topic)
+            if internal_links_enabled else ()
+        ),
+        'entry_backlinks': backlinks,
         'entries_page': entries_page,
         'entries_page_range': list(
             paginator.get_elided_page_range(entries_page.number, on_each_side=2, on_ends=1)
@@ -369,6 +401,13 @@ def _tag_form_values(request, user, obj=None, *, enabled):
             user, obj, manual_only=True
         )
     ]
+
+
+def _configure_link_picker(form, request):
+    if feature_enabled('internal_links', user=request.user):
+        form.fields['body_markdown'].widget.attrs['data-link-target-url'] = reverse(
+            'learning_logs:link_targets'
+        )
 
 @login_required
 def new_topic(request):
@@ -429,8 +468,14 @@ def new_entry(request, topic_id):
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:
+                if feature_enabled('internal_links', user=request.user) and links_service.has_cross_owner_targets(new_entry):
+                    messages.warning(
+                        request,
+                        _('Links to notes owned by another learner were kept as plain text.'),
+                    )
                 return redirect(f"{reverse('learning_logs:topic', args=[topic_id])}?draft_saved=entry:{request.user.id}:new:{topic_id}")
 
+    _configure_link_picker(form, request)
     # Display a blank or invalid form.
     context = {
         'topic': topic,
@@ -488,8 +533,14 @@ def edit_entry(request, entry_id):
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:
+                if feature_enabled('internal_links', user=request.user) and links_service.has_cross_owner_targets(saved_entry):
+                    messages.warning(
+                        request,
+                        _('Links to notes owned by another learner were kept as plain text.'),
+                    )
                 return redirect(f"{reverse('learning_logs:topic', args=[topic.id])}?draft_saved=entry:{request.user.id}:{entry.id}")
 
+    _configure_link_picker(form, request)
     context = {
         'entry': entry,
         'topic': topic,
@@ -985,6 +1036,43 @@ def preview_markdown(request):
     except RenderInputTooLarge as exc:
         return JsonResponse({'error': str(exc)}, status=413)
     return JsonResponse({'html': html})
+
+
+@login_required
+@_internal_links_required
+@require_GET
+def link_targets(request):
+    """Owner-scoped targets for the ``[[`` editor picker."""
+    query = request.GET.get('q', '').strip()[:100]
+    rows = []
+    if len(query) >= 2:
+        for topic in Topic.objects.filter(owner=request.user, text__icontains=query)[:8]:
+            rows.append({'kind': 't', 'id': topic.pk, 'label': topic.text})
+        remaining = max(0, 12 - len(rows))
+        if remaining:
+            for entry in Entry.objects.filter(
+                topic__owner=request.user,
+            ).filter(Q(title__icontains=query) | Q(body_markdown__icontains=query)).select_related('topic')[:remaining]:
+                rows.append({'kind': 'e', 'id': entry.pk, 'label': entry.display_title})
+    return render(request, 'learning_logs/fragments/_link_targets.html', {'rows': rows, 'query': query})
+
+
+@login_required
+@_internal_links_required
+@require_GET
+def entry_backlinks(request, entry_id):
+    entry = get_object_or_404(Entry.objects.select_related('topic'), pk=entry_id, topic__owner=request.user)
+    sources = links_service.backlinks_for(request.user, entry=entry)
+    return render(request, 'learning_logs/fragments/_backlinks.html', {'sources': sources})
+
+
+@login_required
+@_internal_links_required
+@require_GET
+def topic_backlinks(request, topic_id):
+    topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    sources = links_service.backlinks_for(request.user, topic=topic)
+    return render(request, 'learning_logs/fragments/_backlinks.html', {'sources': sources})
 
 
 def _apply_upload_metadata(attachment, uploaded):

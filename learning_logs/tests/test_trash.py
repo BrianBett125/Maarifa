@@ -301,7 +301,9 @@ def test_disabled_trash_flag_keeps_expired_rows_and_enabling_purges_them(user, t
 
 def test_no_view_bypasses_live_managers_with_all_objects():
     source_root = Path(__file__).parents[1]
-    excluded = {'models.py', 'trash.py'}
+    # Internal-link extraction must retain target rows while content is in
+    # Trash so restore heals links; all such queries remain owner scoped.
+    excluded = {'models.py', 'trash.py', 'links.py'}
     for source in source_root.rglob('*.py'):
         if source.name in excluded or {'migrations', 'tests'} & set(source.parts):
             continue

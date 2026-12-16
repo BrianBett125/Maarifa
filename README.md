@@ -260,6 +260,24 @@ with `python manage.py reindex_search`. The command is safe to rerun and accepts
 `--chunk-size` (1–5000). Restart the web and Celery worker services after
 deploying code; enable the two flags when ready to expose search.
 
+### Link notes together
+
+Enable the `internal_links` feature flag to add note linking. In an entry, type
+`[[` and search for a topic or entry, then choose a result with the arrow keys
+and Enter. Links use `[[e:<id>|label]]` for entries and
+`[[t:<id>|label]]` for topics; the picker inserts the ID form for you. Each
+topic and entry page lists the live notes that link to it. Links stay broken
+while their target is in Trash and become live again when it is restored;
+purging the target removes the stored link row. Cross-owner references stay as
+plain Markdown text and are not persisted. The limit is controlled by the
+global `links.max_per_entry` setting (default 200).
+Link labels may be up to 500 characters.
+
+The `internal_links` flag is seeded off. Apply migrations, then enable it in the
+admin when ready. Restart the web processes after deploying; no Celery worker
+or beat restart and no backfill are required because links are extracted when
+an entry is saved.
+
 ### Change behavior without a deploy
 
 Configuration and workflows live in the database. In the admin
@@ -455,7 +473,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Async signature scanning, EXIF-free originals and thumbnails, owner-checked S3 presign/confirm/status and thumbnail routes, local multipart fallback, per-owner dedupe, and 24-hour orphan cleanup. Full suite: 1,196 passed; final attachment/eval lane: 53 passed. |
 | G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI shipped; 1,272 tests, 61 browser checks, focused restore eval, responsive viewports, lint, and migration checks pass. |
 | G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped PostgreSQL search, async indexing and rebuild, keyboard palette, relevance evaluation, browser/accessibility checks; 1,290 tests pass. |
-| G1.4 | Internal links and backlinks | Todo | | |
+| G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks and keyboard picker; full suite: 1,302 passed, browser/axe and 320/375px checks pass. |
 | G1.5 | Collections and bookmarks | Todo | | |
 | G1.6 | Entry templates and focus-mode editor | Todo | | |
 | G1.7 | RBAC sweep and database optimization | Todo | | |

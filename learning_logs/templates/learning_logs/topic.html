@@ -1,35 +1,39 @@
 {% extends "learning_logs/base.html" %}
 {% load i18n maarifa %}
-
 {% block page_header %}
-  {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
-  {% trans "Your notes and reflections in one place." as topic_subtitle %}
-  {% trans "Add entry" as add_entry_label %}
-  {% include "theme/components/page_header.html" with title=topic.text subtitle=topic_subtitle action_url=new_entry_url action_label=add_entry_label action_icon="plus" only %}
+    {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
+    {% trans "Your notes and reflections in one place." as topic_subtitle %}
+    {% trans "Add entry" as add_entry_label %}
+    {% include "theme/components/page_header.html" with title=topic.text subtitle=topic_subtitle action_url=new_entry_url action_label=add_entry_label action_icon="plus" only %}
 {% endblock page_header %}
-
 {% block content %}
-
-  <div class="mf-topic-toolbar">
-    {% workflow_state topic as status_name %}
-    {% include "theme/components/status_badge.html" with state=status_name only %}
-    {% if topic_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
-    <div class="mf-topic-toolbar__actions">
-      {% workflow_transitions topic as topic_transitions %}
-      {% for edge in topic_transitions %}
-        <form action="{% url 'learning_logs:transition_workflow' 'topic' topic.id %}" method="post">
-          {% csrf_token %}
-          <input type="hidden" name="to_state" value="{{ edge.to_name }}">
-          <button type="submit" class="mf-btn mf-btn--secondary mf-btn--sm" aria-label="{{ edge.label }} topic">{{ edge.label }}</button>
-        </form>
-      {% endfor %}
-      <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'learning_logs:edit_topic' topic.id %}">{% trans "Edit topic" %}</a>
-      <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_topic' topic.id %}">{% trans "Delete topic" %}</a>
+    <div class="mf-topic-toolbar">
+        {% workflow_state topic as status_name %}
+        {% include "theme/components/status_badge.html" with state=status_name only %}
+        {% if topic_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
+        <div class="mf-topic-toolbar__actions">
+            {% workflow_transitions topic as topic_transitions %}
+            {% for edge in topic_transitions %}
+                <form action="{% url 'learning_logs:transition_workflow' 'topic' topic.id %}"
+                      method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="to_state" value="{{ edge.to_name }}">
+                    <button type="submit"
+                            class="mf-btn mf-btn--secondary mf-btn--sm"
+                            aria-label="{{ edge.label }} topic">{{ edge.label }}</button>
+                </form>
+            {% endfor %}
+            <a class="mf-btn mf-btn--secondary mf-btn--sm"
+               href="{% url 'learning_logs:edit_topic' topic.id %}">{% trans "Edit topic" %}</a>
+            <a class="mf-btn mf-btn--ghost mf-btn--sm"
+               href="{% url 'learning_logs:delete_topic' topic.id %}">{% trans "Delete topic" %}</a>
+        </div>
     </div>
-  </div>
-
-  <div id="entries-list" class="mf-list-region" aria-live="polite" tabindex="-1">
-    {% include "learning_logs/fragments/_entries_list.html" %}
-  </div>
-
+    {% if internal_links_enabled %}
+        {% include "learning_logs/fragments/_backlinks.html" with sources=topic_backlinks only %}
+    {% endif %}
+    <div id="entries-list"
+         class="mf-list-region"
+         aria-live="polite"
+         tabindex="-1">{% include "learning_logs/fragments/_entries_list.html" %}</div>
 {% endblock content %}

@@ -178,6 +178,14 @@ class Entry(SoftDeleteMixin):
             if update_fields is not None:
                 kwargs['update_fields'] = set(update_fields) | {'body_html'}
         super().save(*args, **kwargs)
+        if update_fields is None or 'body_markdown' in update_fields:
+            from core.config import feature_enabled
+
+            if not feature_enabled('internal_links', user=self.topic.owner):
+                return
+            from .links import sync_entry_links
+
+            sync_entry_links(self)
 
     def __str__(self):
         """Return a simple string representing the entry."""
@@ -196,6 +204,45 @@ class Entry(SoftDeleteMixin):
         if len(candidate) > 80:
             return candidate[:79].rstrip() + '…'
         return candidate
+
+
+class Link(models.Model):
+    """An owner-private, extracted link from one entry to one content target."""
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='content_links')
+    from_entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name='outgoing_links')
+    to_topic = models.ForeignKey(
+        Topic, null=True, blank=True, on_delete=models.CASCADE, related_name='incoming_links'
+    )
+    to_entry = models.ForeignKey(
+        Entry, null=True, blank=True, on_delete=models.CASCADE,
+        related_name='incoming_links',
+    )
+    label = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(to_topic__isnull=False) & models.Q(to_entry__isnull=True))
+                    | (models.Q(to_topic__isnull=True) & models.Q(to_entry__isnull=False))
+                ),
+                name='link_exactly_one_target',
+            ),
+            models.UniqueConstraint(
+                fields=['owner', 'from_entry', 'to_topic'],
+                condition=models.Q(to_topic__isnull=False), name='link_topic_uniq',
+            ),
+            models.UniqueConstraint(
+                fields=['owner', 'from_entry', 'to_entry'],
+                condition=models.Q(to_entry__isnull=False), name='link_entry_uniq',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['owner', 'to_entry', 'from_entry'], name='link_entry_back_idx'),
+            models.Index(fields=['owner', 'to_topic', 'from_entry'], name='link_topic_back_idx'),
+        ]
 
 
 class EntryVersion(models.Model):

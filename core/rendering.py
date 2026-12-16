@@ -100,11 +100,11 @@ _ALLOWED_TAGS = {
 # never allowed (DOM-clobbering vectors); ``attr_list`` source that sets one has
 # it stripped.
 _ALLOWED_ATTRIBUTES = {
-    'a': {'href', 'title'},
+    'a': {'href', 'title', 'class'},
     'code': {'class'},
     'div': {'class'},
     'pre': {'class'},
-    'span': {'class'},
+    'span': {'class', 'title'},
     'table': {'class'},
     'td': {'align', 'colspan', 'rowspan'},
     'th': {'align', 'colspan', 'rowspan'},
@@ -217,7 +217,7 @@ def sanitize_html(html):
     )
 
 
-def render(text, flavor=DEFAULT_FLAVOR):
+def render(text, flavor=DEFAULT_FLAVOR, *, link_resolver=None):
     """Render Markdown ``text`` to sanitized HTML.
 
     The one entry point for turning a Markdown body into display HTML. ``text``
@@ -245,6 +245,11 @@ def render(text, flavor=DEFAULT_FLAVOR):
         return ''
     text = check_renderable(text)
     extensions = _FLAVOR_EXTENSIONS[validate_flavor(flavor)]
+    extensions = list(extensions)
+    if link_resolver is not None:
+        from .wiki_links import WikiLinkExtension
+
+        extensions.append(WikiLinkExtension(link_resolver))
     html = _markdown.markdown(
         str(text),
         extensions=extensions,

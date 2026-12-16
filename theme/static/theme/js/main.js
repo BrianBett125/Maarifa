@@ -10,6 +10,7 @@ import { initDrafts } from './drafts.js';
 import { initTheme } from './theme.js';
 import { init as initUploads } from './upload.js';
 import { init as initPalette } from './palette.js';
+import { init as initLinker } from './linker.js';
 
 function bootstrap() {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -80,6 +81,7 @@ function bootstrap() {
   document.querySelectorAll('[data-toast-root]').forEach((el) => initToast(el, main));
   initConfirm(document.body);
   document.querySelectorAll('[data-editor-root]').forEach((el) => initEditor(el));
+  document.querySelectorAll('textarea[data-link-target-url]').forEach((el) => initLinker(el));
   document.querySelectorAll('[data-tag-editor]').forEach((el) => initTagChips(el));
   initUploads(document);
   initDrafts();

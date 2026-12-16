@@ -129,6 +129,7 @@ def test_the_library_exposes_the_read_path_bridge():
         'has_role',
         'workflow_state',
         'workflow_transitions',
+        'linked_markdown',
     }
     assert set(maarifa.register.filters) == {'field_control'}
 

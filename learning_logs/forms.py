@@ -1,5 +1,6 @@
 from django import forms
 from django.template.defaultfilters import filesizeformat
+from django.utils.translation import gettext as _
 
 from core import media, rendering
 from core.config import allowed_media_types, max_upload_bytes, max_editor_chars
@@ -65,6 +66,27 @@ class EntryForm(forms.ModelForm):
             rendering.check_renderable(value)
         except rendering.RenderInputTooLarge as exc:
             raise forms.ValidationError(str(exc), code='render_bound') from exc
+        from core.config import settings
+        from .links import MAX_LINK_LABEL_LENGTH, extract_link_refs
+
+        max_links = settings.get('links.max_per_entry', default=200)
+        try:
+            max_links = max(0, min(5000, int(max_links)))
+        except (TypeError, ValueError):
+            max_links = 200
+        refs = extract_link_refs(value)
+        if len(refs) > max_links:
+            raise forms.ValidationError(
+                _('An entry can contain at most %(count)s unique links.')
+                % {'count': max_links},
+                code='max_links',
+            )
+        if any(len(label) > MAX_LINK_LABEL_LENGTH for label in refs.values()):
+            raise forms.ValidationError(
+                _('Link labels must be %(count)s characters or fewer.')
+                % {'count': MAX_LINK_LABEL_LENGTH},
+                code='link_label_too_long',
+            )
         return value
 
 

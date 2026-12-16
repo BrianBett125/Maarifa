@@ -1,0 +1,9 @@
+{% load i18n %}
+<aside class="mf-backlinks" aria-label="{% trans 'Linked from' %}">
+    <h3>{% trans "Linked from" %}</h3>
+    {% if sources %}
+        <ul>{% for source in sources %}<li><a href="{% url 'learning_logs:topic' source.topic_id %}#entry-{{ source.pk }}">{{ source.display_title }}</a></li>{% endfor %}</ul>
+    {% else %}
+        <p>{% trans "No notes link here yet." %}</p>
+    {% endif %}
+</aside>

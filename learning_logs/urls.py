@@ -22,6 +22,8 @@ urlpatterns = [
         # page for editing an entry
         path('edit_entry/<int:entry_id>/', views.edit_entry, name='edit_entry'),
         path('entries/<int:entry_id>/history/', views.entry_history, name='entry_history'),
+        path('entries/<int:entry_id>/backlinks/', views.entry_backlinks, name='entry_backlinks'),
+        path('topics/<int:topic_id>/backlinks/', views.topic_backlinks, name='topic_backlinks'),
         path('entries/<int:entry_id>/versions/<int:revision>/', views.entry_version, name='entry_version'),
         path('entries/<int:entry_id>/diff/', views.entry_diff, name='entry_diff'),
         path('entries/<int:entry_id>/versions/<int:revision>/restore/', views.restore_entry_version, name='restore_entry_version'),
@@ -41,6 +43,7 @@ urlpatterns = [
         path('tags/<int:tag_id>/delete/', views.tag_delete, name='tag_delete'),
         # endpoint that renders Markdown to sanitized HTML for the editor preview
         path('preview/', views.preview_markdown, name='preview_markdown'),
+        path('links/targets/', views.link_targets, name='link_targets'),
         # attach a file to an entry (Phase 16)
         path('upload_attachment/<int:entry_id>/', views.upload_attachment, name='upload_attachment'),
         path('attachments/<int:entry_id>/presign/', views.presign_attachment, name='presign_attachment'),
