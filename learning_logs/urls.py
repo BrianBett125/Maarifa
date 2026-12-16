@@ -1,11 +1,16 @@
 """Defines url patterns for learning_logs"""
 from django.urls import path
 from . import views
+from . import public
 
 app_name = 'learning_logs'
 urlpatterns = [
         # home page
         path('', views.index, name = 'index'),
+        path('robots.txt', public.robots_txt, name='robots'),
+        path('sitemap.xml', public.sitemap_xml, name='sitemap'),
+        path('onboarding/dismiss/', views.onboarding_dismiss, name='onboarding_dismiss'),
+        path('onboarding/sample/', views.create_sample, name='create_sample'),
         # page that shows all topics
         path('topics/', views.topics, name = 'topics'),
         # Detail page for a single topic

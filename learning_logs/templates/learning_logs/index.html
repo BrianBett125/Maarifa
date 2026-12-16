@@ -1,60 +1,77 @@
 {% extends "learning_logs/base.html" %}
+{% load static %}
 
-{% block title %}Maarifa | Learn. Reflect. Understand. Grow.{% endblock title %}
+{% block title %}Maarifa | Keep what you learn{% endblock title %}
+{% block meta_description %}A private place to organize what you learn, write clear notes, and find your ideas again.{% endblock meta_description %}
+{% block robots %}index, follow{% endblock robots %}
+{% block og_title %}Keep what you learn. Build on it. | Maarifa{% endblock og_title %}
+{% block og_description %}A private place to organize what you learn, write clear notes, and find your ideas again.{% endblock og_description %}
+{% block twitter_title %}Keep what you learn. Build on it. | Maarifa{% endblock twitter_title %}
+{% block twitter_description %}A private place to organize what you learn, write clear notes, and find your ideas again.{% endblock twitter_description %}
 
-{% comment %}
-The public landing surface uses a two-column editorial composition. Its claims
-describe the existing topic and entry workflows; it does not show sample user
-data or invented metrics. Every colour comes from the shared design tokens.
-{% endcomment %}
-{% block page_header %}
-  <section class="mf-hero">
-    <div class="mf-hero__content">
-      {% include "theme/components/brand_mark.html" with extra_class="mf-hero__mark" only %}
-      <p class="mf-hero__eyebrow">YOUR PERSONAL KNOWLEDGE SPACE</p>
-      <h1 class="mf-hero__title">Maarifa</h1>
-      <p class="mf-hero__tagline">Learn. Reflect. Understand. Grow.</p>
-      <p class="mf-hero__lead">
-        Your personal universe of knowledge. Organize the topics you're exploring
-        and record what you learn along the way.
-      </p>
-
-      <div class="mf-hero__actions">
-        {% if user.is_authenticated %}
-          <a class="mf-btn mf-btn--primary mf-btn--lg"
-             href="{% url 'learning_logs:topics' %}">
-            <span>Continue to your topics</span>
-            {% include "theme/components/icon.html" with name="chevron-right" only %}
-          </a>
-        {% else %}
-          <a class="mf-btn mf-btn--primary mf-btn--lg"
-             href="{% url 'accounts:register' %}">
-            <span>Start learning</span>
-            {% include "theme/components/icon.html" with name="chevron-right" only %}
-          </a>
-          <a class="mf-btn mf-btn--secondary mf-btn--lg"
-             href="{% url 'accounts:login' %}">Log in</a>
-        {% endif %}
+{% block page_header %}{% endblock page_header %}
+{% block content %}
+  <div class="mf-public-home">
+    <section class="mf-public-hero" aria-labelledby="public-title">
+      <div class="mf-public-hero__copy">
+        <p class="mf-public-eyebrow">A calmer way to learn</p>
+        <h1 id="public-title">Keep what you learn. Build on it.</h1>
+        <p class="mf-public-hero__lead">Maarifa gives your ideas a place to grow: organize a subject, write what makes sense, and come back when you are ready to learn more.</p>
+        <div class="mf-public-hero__actions">
+          {% if user.is_authenticated %}
+            <a class="mf-btn mf-btn--inverse mf-btn--lg" href="{% url 'learning_logs:topics' %}">Continue learning</a>
+          {% else %}
+            <a class="mf-btn mf-btn--inverse mf-btn--lg" href="{% url 'accounts:register' %}">Get started</a>
+            <a class="mf-btn mf-btn--onbrand mf-btn--lg" href="{% url 'accounts:login' %}">Log in</a>
+          {% endif %}
+        </div>
+        <p class="mf-public-hero__note">Private by default. Yours to shape.</p>
       </div>
-    </div>
+      <div class="mf-public-hero__art" role="img" aria-label="A topic card with a saved learning note">
+        <div class="mf-public-illustration">
+          <div class="mf-public-illustration__top"><span class="mf-public-illustration__dot"></span><span class="mf-public-illustration__dot"></span><span class="mf-public-illustration__dot"></span><span class="mf-public-illustration__label">YOUR LEARNING SPACE</span></div>
+          <div class="mf-public-illustration__topic"><span class="mf-public-illustration__icon">{% include "theme/components/icon.html" with name="book-open" only %}</span><div><span class="mf-public-illustration__overline">TOPIC</span><strong>A subject you care about</strong></div></div>
+          <div class="mf-public-illustration__entry"><span class="mf-public-illustration__icon">{% include "theme/components/icon.html" with name="file-text" only %}</span><div><span class="mf-public-illustration__overline">NOTE</span><strong>A thought worth keeping</strong><span class="mf-public-illustration__lines"></span></div><span class="mf-public-illustration__check" aria-hidden="true">✓</span></div>
+          <span class="mf-public-illustration__ring" aria-hidden="true"><span>keep<br>going</span></span>
+        </div>
+      </div>
+    </section>
 
-    <div class="mf-hero__workflow">
-      <p class="mf-hero__workflow-eyebrow">A PRACTICE THAT GROWS</p>
-      <h2 class="mf-hero__workflow-title">From first question to lasting understanding</h2>
-      <ul class="mf-hero__points">
-        <li class="mf-hero__point">
-          {% include "theme/components/icon.html" with name="pencil" extra_class="mf-hero__point-icon" only %}
-          <span>Capture an idea the moment you meet it.</span>
-        </li>
-        <li class="mf-hero__point">
-          {% include "theme/components/icon.html" with name="book-open" extra_class="mf-hero__point-icon" only %}
-          <span>Organize it into a topic you can return to.</span>
-        </li>
-        <li class="mf-hero__point">
-          {% include "theme/components/icon.html" with name="clock" extra_class="mf-hero__point-icon" only %}
-          <span>Track it from draft to mastered.</span>
-        </li>
-      </ul>
-    </div>
-  </section>
-{% endblock page_header %}
+    <section class="mf-public-section" id="features" aria-labelledby="features-title">
+      <div class="mf-public-section__heading"><p class="mf-public-eyebrow">Made for curious minds</p><h2 id="features-title">A little more room to understand</h2><p>Everything starts with a topic and a note. Add more tools as they become useful.</p></div>
+      <div class="mf-public-feature-grid">
+        {% for feature in features %}
+          <article class="mf-public-feature mf-card">
+            <span class="mf-public-feature__icon">{% include "theme/components/icon.html" with name=feature.icon only %}</span>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.description }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mf-public-steps" id="how-it-works" aria-labelledby="steps-title">
+      <div class="mf-public-section__heading"><p class="mf-public-eyebrow">Start anywhere</p><h2 id="steps-title">How it works</h2></div>
+      <ol class="mf-public-step-grid">
+        <li><span class="mf-public-step__number">01</span><h3>Choose a topic</h3><p>Give the thing you are learning a home of its own.</p></li>
+        <li><span class="mf-public-step__number">02</span><h3>Write a note</h3><p>Capture a useful idea in your own words.</p></li>
+        <li><span class="mf-public-step__number">03</span><h3>Return and grow</h3><p>Find your notes again and add what you understand next.</p></li>
+      </ol>
+    </section>
+
+    <section class="mf-public-deep-dive" aria-labelledby="deep-dive-title">
+      <div class="mf-public-deep-dive__copy"><p class="mf-public-eyebrow">Your ideas, in context</p><h2 id="deep-dive-title">A place for the question and the answer</h2><p>Keep a subject and its notes together. The next time curiosity strikes, you can pick up the thread without starting from scratch.</p><a class="mf-public-text-link" href="{% if user.is_authenticated %}{% url 'learning_logs:topics' %}{% else %}{% url 'accounts:register' %}{% endif %}">Make your first topic <span aria-hidden="true">→</span></a></div>
+      <div class="mf-public-component-preview mf-card"><div class="mf-empty">{% include "theme/components/icon.html" with name="file-text" extra_class="mf-empty__icon" only %}<h3 class="mf-empty__title">No notes yet</h3><p class="mf-empty__body">Start with one idea you want to remember.</p></div></div>
+    </section>
+
+    <section class="mf-public-deep-dive mf-public-deep-dive--reverse" aria-labelledby="writing-title">
+      <div class="mf-public-deep-dive__copy"><p class="mf-public-eyebrow">Make it your own</p><h2 id="writing-title">Write what makes sense to you</h2><p>There is no perfect format to learn in. Capture a thought, a question, or the next step you want to take.</p><a class="mf-public-text-link" href="{% if user.is_authenticated %}{% url 'learning_logs:new_topic' %}{% else %}{% url 'accounts:register' %}{% endif %}">Start with a note <span aria-hidden="true">→</span></a></div>
+      <div class="mf-public-component-preview mf-card" role="img" aria-label="A blank note field ready for your own words"><div class="mf-card__header"><p class="mf-public-eyebrow">YOUR LEARNING SPACE</p><h3 class="mf-card__title">A note in your own words</h3><p class="mf-card__meta">Begin with the part you understand today.</p></div><div class="mf-field"><span class="mf-field__label">Your note</span><div class="mf-public-preview-field" aria-hidden="true"><span></span><span></span><span></span></div></div></div>
+    </section>
+
+    <section class="mf-public-cta" aria-labelledby="cta-title">
+      <div><p class="mf-public-eyebrow">Your next idea can start here</p><h2 id="cta-title">Make room for what you are learning.</h2></div>
+      <a class="mf-btn mf-btn--inverse mf-btn--lg" href="{% if user.is_authenticated %}{% url 'learning_logs:topics' %}{% else %}{% url 'accounts:register' %}{% endif %}">{% if user.is_authenticated %}Go to your topics{% else %}Start learning{% endif %}</a>
+    </section>
+  </div>
+{% endblock content %}

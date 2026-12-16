@@ -11,10 +11,14 @@ document for the register URL would not test the navbar at all.
 """
 
 import re
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
 import pytest
 from django.contrib.auth.models import User
-from django.urls import reverse
+from django.urls import resolve, reverse
+
+pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
@@ -30,6 +34,20 @@ def home_html(client):
 def navbar(html):
     """Return just the ``<nav>`` element from a rendered page."""
     return html[html.index('<nav'):html.index('</nav>')]
+
+
+class _PageLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'a' and attributes.get('href') is not None:
+            self.hrefs.append(attributes['href'])
+        if attributes.get('id'):
+            self.ids.add(attributes['id'])
 
 
 # --- Links resolve to the reference routes ---------------------------------
@@ -58,31 +76,27 @@ def test_home_page_renders_index_via_base(client):
 
 
 def test_home_page_renders_maarifa_hero(client):
-    # The hero is now the design system's `.mf-hero` (frontend.md §6.1), not the
-    # legacy `.maarifa-hero` Bootstrap block. The heading is title-case in the
-    # DOM and uppercased by CSS, so the assertion reads the markup, not the
-    # rendered case; the value points and the CTA are the design system's too.
     html = home_html(client)
-    assert '<title>Maarifa | Learn. Reflect. Understand. Grow.</title>' in html
-    assert 'class="mf-hero"' in html
-    assert 'class="mf-hero__title"' in html
-    assert '>Maarifa</h1>' in html
+    assert '<title>Maarifa | Keep what you learn</title>' in html
+    assert 'class="mf-public-hero"' in html
+    assert 'Keep what you learn. Build on it.' in html
+    assert html.count('<h1 ') == 1
     assert 'Learn. Reflect. Understand. Grow.' in html
-    assert 'Your personal universe of knowledge.' in html
-    assert "Organize the topics you're exploring" in html
-    assert 'mf-hero__points' in html
-    assert 'mf-btn--lg' in html
-    # The hero mark is inlined from the shared include so its stroke can follow
-    # the theme (an `<img>` would carry the file's hard-coded sage stroke, which
-    # vanishes on the dark panel). The standalone `.svg` is only the favicon now.
-    assert 'class="mf-mark mf-hero__mark"' in html
-    assert 'learning_logs/maarifa.css' in html
+    assert 'mf-public-illustration' in html
+    assert 'mf-public-feature-grid' in html
+    assert 'id="how-it-works"' in html
+    assert 'mf-public-deep-dive' in html
+    assert 'mf-public-cta' in html
+    assert 'name="description"' in html
+    assert 'property="og:title"' in html
+    assert 'name="twitter:card"' in html
+    assert 'sizes="32x32"' in html
 
 
 def test_home_page_call_to_action_points_at_registration(client):
     html = home_html(client)
     assert f'href="{reverse("accounts:register")}"' in html
-    assert 'Start learning' in html
+    assert 'Get started' in html
 
 
 def test_home_page_renders_no_unparsed_template_syntax(client):
@@ -94,6 +108,19 @@ def test_home_page_renders_no_unparsed_template_syntax(client):
         assert marker not in html, (
             f'unparsed template syntax {marker!r} leaked into the rendered page'
         )
+
+
+def test_every_home_link_has_a_real_route_or_section(client):
+    response = client.get(reverse('learning_logs:index'))
+    parser = _PageLinks()
+    parser.feed(response.content.decode())
+    for href in parser.hrefs:
+        target = urlsplit(href)
+        if target.path:
+            assert target.path.startswith('/'), f'home link is not a local route: {href}'
+            assert resolve(target.path)
+        if target.fragment:
+            assert target.fragment in parser.ids, f'home link has no target: {href}'
 
 
 # --- Responsive layout -----------------------------------------------------
@@ -109,7 +136,8 @@ def test_layout_declares_responsive_viewport_and_navbar(client):
 def test_navbar_links_home_and_topics(client):
     nav = navbar(home_html(client))
     assert f'href="{reverse("learning_logs:index")}"' in nav
-    assert f'href="{reverse("learning_logs:topics")}"' in nav
+    assert f'href="{reverse("learning_logs:index")}#features"' in nav
+    assert f'href="{reverse("learning_logs:index")}#how-it-works"' in nav
     assert 'Maarifa' in nav
 
 
@@ -120,7 +148,7 @@ def test_navbar_shows_register_and_login_for_anonymous_visitor(client):
     nav = navbar(home_html(client))
     assert f'href="{reverse("accounts:register")}"' in nav
     assert f'href="{reverse("accounts:login")}"' in nav
-    assert 'Register' in nav
+    assert 'Get started' in nav
     assert 'Log in' in nav
     assert 'Hello,' not in nav
     assert 'Log out' not in nav
@@ -156,3 +184,17 @@ def test_topics_nav_link_leads_to_a_login_protected_route(client):
     response = client.get(reverse('learning_logs:topics'))
     assert response.status_code == 302
     assert reverse('accounts:login') in response['Location']
+
+
+def test_public_metadata_routes_list_only_public_pages(client):
+    robots = client.get(reverse('learning_logs:robots'))
+    sitemap = client.get(reverse('learning_logs:sitemap'))
+    assert robots.status_code == 200
+    assert 'Disallow: /topics/' in robots.content.decode()
+    assert reverse('learning_logs:sitemap') in robots.content.decode()
+    assert sitemap.status_code == 200
+    content = sitemap.content.decode()
+    for name in ('learning_logs:index', 'accounts:register', 'accounts:login', 'accounts:password_reset'):
+        assert client.get(reverse(name)).status_code == 200
+        assert f'>{client.get(reverse(name)).wsgi_request.build_absolute_uri(reverse(name))}<' in content
+    assert reverse('learning_logs:topics') not in content

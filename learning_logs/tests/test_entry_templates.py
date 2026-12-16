@@ -50,12 +50,13 @@ def enable_templates():
     )
 
 
-def test_six_system_templates_are_seeded_and_renderable():
+def test_seven_system_templates_are_seeded_and_renderable():
     templates = list(EntryTemplate.objects.filter(is_system=True, owner__isnull=True))
-    assert len(templates) == 6
+    assert len(templates) == 7
     assert {row.name for row in templates} == {
         'Cornell notes', 'Feynman technique', 'Daily learning log',
         'Code snippet and explanation', 'Book notes', 'Problem and solution',
+        'First learning note',
     }
     for row in templates:
         row.full_clean()

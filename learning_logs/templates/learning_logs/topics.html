@@ -16,6 +16,7 @@
 {% endblock page_header %}
 
 {% block content %}
+  {% if onboarding %}{% include "learning_logs/onboarding/checklist.html" %}{% endif %}
   <div id="topics-list" class="mf-list-region" aria-live="polite" tabindex="-1">
     {% include "learning_logs/fragments/_topics_list.html" %}
   </div>

@@ -117,16 +117,16 @@ application has no such routes or data sources.
       <div class="collapse navbar-collapse" id="navbarCollapse">
         <ul class="navbar-nav ms-auto mb-2 mb-md-0 align-items-md-center gap-md-2">
           <li class="nav-item">
-            <a class="nav-link mf-nav__link" href="{% url 'learning_logs:topics' %}">Topics</a>
+            <a class="nav-link mf-nav__link" href="{% url 'learning_logs:index' %}#features">Features</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link mf-nav__link" href="{% url 'accounts:register' %}"
-              {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Register</a>
+            <a class="nav-link mf-nav__link" href="{% url 'learning_logs:index' %}#how-it-works">How it works</a>
           </li>
           <li class="nav-item">
             <a class="mf-btn mf-btn--secondary" href="{% url 'accounts:login' %}"
                {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Log in</a>
           </li>
+          <li class="nav-item"><a class="mf-btn mf-btn--primary" href="{% url 'accounts:register' %}">Get started</a></li>
           <li class="nav-item">
             <button class="mf-btn mf-btn--ghost" type="button" data-theme-toggle>Theme</button>
           </li>

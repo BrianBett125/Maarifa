@@ -48,6 +48,24 @@ F3_COMPONENTS = (
     'mf-tabs',
     'mf-history__list',
     'mf-diff__content',
+    'mf-public-hero',
+    'mf-public-hero__copy',
+    'mf-public-hero__art',
+    'mf-public-illustration',
+    'mf-public-feature-grid',
+    'mf-public-feature',
+    'mf-public-feature__icon',
+    'mf-public-step-grid',
+    'mf-public-step__number',
+    'mf-public-deep-dive',
+    'mf-public-component-preview',
+    'mf-public-preview-field',
+    'mf-public-cta',
+    'mf-public-footer__columns',
+    'mf-onboarding',
+    'mf-onboarding__steps',
+    'mf-onboarding__step',
+    'mf-onboarding__status',
 )
 
 # A `var(--mf-...)` read, and a `--mf-...:` declaration. The declaration form
@@ -270,7 +288,9 @@ def test_footer_renders_landmark_and_links():
     html = render_to_string('theme/components/footer.html')
     assert '<footer class="mf-footer">' in html
     assert 'href="/"' in html
-    assert 'href="/topics/"' in html
+    assert 'href="/accounts/register/"' in html
+    assert 'href="/accounts/login/"' in html
+    assert 'Legal' not in html
 
 
 def test_nav_renders_auth_states_and_aria_current():

@@ -1,0 +1,15 @@
+<section class="mf-onboarding mf-card" aria-labelledby="onboarding-title">
+  <div class="mf-onboarding__header">
+    <div><p class="mf-public-eyebrow">A few first steps</p><h2 id="onboarding-title">Make this space yours</h2></div>
+    <form method="post" action="{{ onboarding.dismiss_url }}">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">Dismiss checklist</button></form>
+  </div>
+  <ol class="mf-onboarding__steps">
+    {% for step in onboarding.steps %}
+      <li class="mf-onboarding__step{% if step.done %} is-done{% endif %}{% if not step.available %} is-unavailable{% endif %}">
+        <span class="mf-onboarding__status" aria-hidden="true">{% if step.done %}✓{% elif step.available %}{{ forloop.counter }}{% else %}–{% endif %}</span>
+        <span>{{ step.label }}{% if not step.available %}<small>Not enabled yet</small>{% endif %}</span>
+        {% if step.done %}<span class="visually-hidden">Complete</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>

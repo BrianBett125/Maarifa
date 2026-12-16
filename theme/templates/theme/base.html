@@ -20,6 +20,17 @@
     })();
   </script>
   <title>{% block title %}Maarifa{% endblock title %}</title>
+  <meta name="description" content="{% block meta_description %}Keep your learning organized in private topics and notes with Maarifa.{% endblock meta_description %}">
+  <meta name="robots" content="{% block robots %}noindex, nofollow{% endblock robots %}">
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Maarifa">
+  <meta property="og:title" content="{% block og_title %}Maarifa | Learn. Reflect. Understand. Grow.{% endblock og_title %}">
+  <meta property="og:description" content="{% block og_description %}Keep your learning organized in private topics and notes with Maarifa.{% endblock og_description %}">
+  {% if canonical_url %}<meta property="og:url" content="{{ canonical_url }}">{% endif %}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{% block twitter_title %}Maarifa | Learn. Reflect. Understand. Grow.{% endblock twitter_title %}">
+  <meta name="twitter:description" content="{% block twitter_description %}Keep your learning organized in private topics and notes with Maarifa.{% endblock twitter_description %}">
 
   {% comment %}
   Preload the body weight of Inter so the swap is immediate on the text the user
@@ -53,6 +64,12 @@
   <link rel="stylesheet" href="{% static 'theme/css/base.css' %}">
   <link rel="stylesheet" href="{% static 'theme/css/components.css' %}">
   <link rel="stylesheet" href="{% static 'theme/css/utilities.css' %}">
+  <link rel="icon" type="image/svg+xml" sizes="16x16" href="{% static 'learning_logs/maarifa-mark.svg' %}">
+  <link rel="icon" type="image/svg+xml" sizes="32x32" href="{% static 'learning_logs/maarifa-mark.svg' %}">
+  <link rel="icon" type="image/svg+xml" sizes="180x180" href="{% static 'learning_logs/maarifa-mark.svg' %}">
+  <link rel="icon" type="image/svg+xml" sizes="192x192" href="{% static 'learning_logs/maarifa-mark.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'learning_logs/maarifa-mark.svg' %}">
+  <link rel="mask-icon" href="{% static 'learning_logs/maarifa-mark.svg' %}" color="#1b2e27">
 
   {% block head %}{% endblock head %}
 </head>
@@ -86,7 +103,7 @@
       {% block content %}{% endblock content %}
     </main>
 
-    {% include "theme/components/footer.html" only %}
+    {% include "theme/components/footer.html" with user=user only %}
   {% endblock body %}
 
   {% comment %}

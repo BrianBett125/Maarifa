@@ -50,6 +50,7 @@ from .models import Tag
 from . import links as links_service
 from . import collections as collections_service
 from .models import Bookmark, Collection
+from . import onboarding as onboarding_service
 
 # The Phase 15 feature flag that gates the Markdown editor UI (the preview pane
 # and the endpoint behind it). It is seeded off in
@@ -212,8 +213,55 @@ def _require_permissions(user, *codenames):
 
 
 def index(request):
-    """the homepage for learning_logs."""
-    return render(request, 'learning_logs/index.html')
+    """Public product overview with only the capabilities live in this install."""
+    features = [
+        {
+            'icon': 'book-open', 'title': 'A home for every subject',
+            'description': 'Keep topics and the notes beneath them in one place.',
+        },
+        {
+            'icon': 'pencil', 'title': 'Notes that stay yours',
+            'description': 'Write in Markdown and return to your ideas whenever you need them.',
+        },
+    ]
+    live_features = (
+        ('search', 'search', 'Find the thread again', 'Search your own topics and notes.'),
+        ('tags', 'tag', 'Add useful connections', 'Use your own tags to group related ideas.'),
+        ('entry_templates', 'file-text', 'Start with a structure', 'Use a writing template when a blank page feels large.'),
+        ('version_history', 'history', 'See how an idea changes', 'Review earlier versions and restore one when needed.'),
+    )
+    for flag, icon, title, description in live_features:
+        if feature_enabled(flag, user=request.user if request.user.is_authenticated else None):
+            features.append({'icon': icon, 'title': title, 'description': description})
+    return render(request, 'learning_logs/index.html', {
+        'features': features[:6],
+        'canonical_url': request.build_absolute_uri(reverse('learning_logs:index')),
+    })
+
+
+def _onboarding_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled('onboarding', user=request.user):
+            raise Http404('onboarding is not enabled')
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+@login_required
+@_onboarding_required
+@require_POST
+def onboarding_dismiss(request):
+    onboarding_service.dismiss(request.user)
+    return redirect('learning_logs:topics')
+
+
+@login_required
+@_onboarding_required
+@require_POST
+def create_sample(request):
+    topic, _created = onboarding_service.create_sample(request.user)
+    return redirect('learning_logs:topic', topic_id=topic.pk)
 
 
 _TOPIC_SORT_KEYS = frozenset({'text', 'status', 'updated'})
@@ -319,6 +367,15 @@ def topics(request):
         'filter_tags': Tag.objects.filter(owner=request.user) if tags_enabled else (),
         'preserved_filters': _preserved_filters(request),
     }
+    if feature_enabled('onboarding', user=request.user):
+        context['onboarding_enabled'] = True
+        context['sample_url'] = reverse('learning_logs:create_sample')
+    if context.get('onboarding_enabled') and not onboarding_service.is_dismissed(request.user):
+        context['onboarding'] = {
+            'steps': onboarding_service.progress_for(request.user),
+            'dismiss_url': reverse('learning_logs:onboarding_dismiss'),
+            'is_empty': not Topic.objects.filter(owner=request.user).exists(),
+        }
     return render_page_or_fragment(
         request,
         'learning_logs/topics.html',

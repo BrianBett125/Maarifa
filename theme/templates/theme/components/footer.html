@@ -4,11 +4,18 @@ Shared page footer (frontend.md Phase F4).
 Parameters (pass with `only`): none required.
 {% endcomment %}
 <footer class="mf-footer">
-  <div class="container mf-footer__inner">
-    <p class="mf-footer__note">Maarifa: Learn. Reflect. Understand. Grow.</p>
-    <ul class="mf-footer__nav">
-      <li><a class="mf-nav__link" href="{% url 'learning_logs:index' %}">Home</a></li>
-      <li><a class="mf-nav__link" href="{% url 'learning_logs:topics' %}">Topics</a></li>
-    </ul>
+  <div class="container mf-footer__inner{% if not user.is_authenticated %} mf-footer__inner--public{% endif %}">
+    {% if user.is_authenticated %}
+      <p class="mf-footer__note">Maarifa: Learn. Reflect. Understand. Grow.</p>
+      <ul class="mf-footer__nav"><li><a class="mf-nav__link" href="{% url 'learning_logs:index' %}">Home</a></li><li><a class="mf-nav__link" href="{% url 'learning_logs:topics' %}">Topics</a></li></ul>
+    {% else %}
+      <div class="mf-public-footer__brand"><a href="{% url 'learning_logs:index' %}">Maarifa</a><p>Learn. Reflect. Understand. Grow.</p></div>
+      <nav class="mf-public-footer__columns" aria-label="Footer">
+        <div><h2>Product</h2><a href="{% url 'learning_logs:index' %}#features">Features</a><a href="{% url 'learning_logs:index' %}#how-it-works">How it works</a></div>
+        <div><h2>Learn</h2><a href="{% url 'learning_logs:index' %}#how-it-works">Getting started</a></div>
+        <div><h2>Account</h2><a href="{% url 'accounts:register' %}">Create an account</a><a href="{% url 'accounts:login' %}">Log in</a></div>
+      </nav>
+      <p class="mf-public-footer__copyright">© Maarifa · A personal space for learning</p>
+    {% endif %}
   </div>
 </footer>

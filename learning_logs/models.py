@@ -82,6 +82,10 @@ class Topic(SoftDeleteMixin):
     workflow_entity = WorkflowEntity.TOPIC.value
 
     text = models.CharField(max_length=200)
+    is_sample = models.BooleanField(
+        default=False,
+        help_text='Created by the first-run sample action.',
+    )
     version = models.PositiveIntegerField(default=1, editable=False, validators=[MinValueValidator(1)])
     date_added = models.DateTimeField(auto_now_add=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -106,6 +110,13 @@ class Topic(SoftDeleteMixin):
                 fields=['owner', 'date_added'],
                 condition=models.Q(deleted_at__isnull=True),
                 name='topic_live_owner_date_idx',
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['owner'],
+                condition=models.Q(is_sample=True, deleted_at__isnull=True),
+                name='topic_owner_one_live_sample',
             ),
         ]
 

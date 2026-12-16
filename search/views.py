@@ -10,6 +10,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 from core.config import feature_enabled, has_all, settings
+from learning_logs.onboarding import record_search
 from learning_logs.models import Entry, Topic
 from .services import parse_query, safe_snippet, search_documents
 
@@ -56,6 +57,11 @@ def results(request):
     filters = {name: request.GET.get(name, '')[:100] for name in ('tag', 'topic', 'state') if request.GET.get(name)}
     filters = {**parse_query(q).filters, **filters}
     qs = search_documents(request.user, q, filters=filters)
+    if (
+        len(q.strip()) >= settings.get('search.min_query_length', scope=request.user, default=2)
+        and feature_enabled('onboarding', user=request.user)
+    ):
+        record_search(request.user)
     page_size = max(1, min(100, int(settings.get('search.page_size', scope=request.user, default=20))))
     page_obj = Paginator(qs, page_size).get_page(request.GET.get('page'))
     rows = _decorate(list(page_obj.object_list))

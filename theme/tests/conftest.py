@@ -193,7 +193,22 @@ def home_page(page):
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=False, username='')
     html = render_to_string(
-        'learning_logs/index.html', {'user': user}, request=request
+        'learning_logs/index.html',
+        {
+            'user': user,
+            'canonical_url': request.build_absolute_uri('/'),
+            'features': [
+                {
+                    'icon': 'book-open', 'title': 'A home for every subject',
+                    'description': 'Keep topics and the notes beneath them in one place.',
+                },
+                {
+                    'icon': 'pencil', 'title': 'Notes that stay yours',
+                    'description': 'Write in Markdown and return to your ideas whenever you need them.',
+                },
+            ],
+        },
+        request=request,
     )
     return _serve_theme_page(page, html)
 

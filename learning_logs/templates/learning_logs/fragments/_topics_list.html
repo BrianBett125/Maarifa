@@ -121,9 +121,19 @@
     <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topics' %}" hx-get="{% url 'learning_logs:topics' %}" hx-target="#topics-list" hx-swap="innerHTML" hx-push-url="true">{% trans "Clear filters" %}</a>
   </div>
 {% else %}
-  {% url 'learning_logs:new_topic' as new_topic_url %}
   {% trans "Create your first topic" as empty_title %}
   {% trans "A topic is a thread you're following. Add one to start collecting what you learn." as empty_body %}
-  {% trans "New topic" as new_topic_label %}
-  {% include "theme/components/empty_state.html" with title=empty_title body=empty_body action_url=new_topic_url action_label=new_topic_label icon="book-open" only %}
+  {% if onboarding_enabled %}
+    <div class="mf-empty">
+      {% include "theme/components/icon.html" with name="book-open" extra_class="mf-empty__icon" only %}
+      <h2 class="mf-empty__title">{{ empty_title }}</h2>
+      <p class="mf-empty__body">{{ empty_body }}</p>
+      <form method="post" action="{{ sample_url }}">{% csrf_token %}<button class="mf-btn mf-btn--primary" type="submit">Create a sample topic</button></form>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:new_topic' %}">Create my own topic</a>
+    </div>
+  {% else %}
+    {% url 'learning_logs:new_topic' as new_topic_url %}
+    {% trans "New topic" as new_topic_label %}
+    {% include "theme/components/empty_state.html" with title=empty_title body=empty_body action_url=new_topic_url action_label=new_topic_label icon="book-open" only %}
+  {% endif %}
 {% endif %}
