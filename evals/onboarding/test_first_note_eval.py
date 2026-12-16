@@ -37,6 +37,16 @@ def test_new_learner_reaches_first_note_under_two_minutes(live_server):
         axe = Axe()
         for theme in ('light', 'dark'):
             page.locator('html').evaluate('(el, value) => el.dataset.theme = value', theme)
+            page.wait_for_function("""
+              (theme) => {
+                const button = document.querySelector('.mf-public-hero__actions .mf-btn--inverse');
+                const style = getComputedStyle(button);
+                const expected = theme === 'dark'
+                  ? ['rgb(11, 18, 32)', 'rgb(197, 215, 173)']
+                  : ['rgb(248, 250, 252)', 'rgb(27, 46, 39)'];
+                return style.backgroundColor === expected[0] && style.color === expected[1];
+              }
+            """, arg=theme)
             result = axe.run(page)
             assert result.violations_count == 0, result.generate_report()
 
