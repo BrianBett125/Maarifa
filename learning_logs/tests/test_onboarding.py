@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.urls import reverse
 
-from core.models import AuditRecord, FeatureFlag, Setting
+from core.models import AuditRecord, FeatureFlag, Role, RoleAssignment, Setting
 from core.values import ScopeType
 from learning_logs import onboarding
 from learning_logs.models import Entry, Topic
@@ -97,6 +97,7 @@ def test_onboarding_endpoints_are_gated_post_only_and_dismissal_is_user_scoped(c
 @pytest.mark.django_db
 def test_onboarding_card_progress_and_empty_state_sample_cta(client):
     user = User.objects.create_user(username='onboarding-screen', password='pass-12345')
+    RoleAssignment.objects.create(role=Role.objects.get(name='owner'), user=user)
     enable_flags('onboarding')
     client.force_login(user)
     response = client.get(reverse('learning_logs:topics'))
