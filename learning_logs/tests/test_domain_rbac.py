@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from core.models import Role, RoleAssignment, FeatureFlag
 from learning_logs import collections as collections_service, trash as trash_service
-from learning_logs.models import Attachment, Entry, Tag, Topic
+from learning_logs.models import Attachment, Entry, EntryTemplate, Tag, Topic
 
 pytestmark = pytest.mark.django_db
 
@@ -122,6 +122,9 @@ def test_two_user_route_walk_hides_every_foreign_domain_object(client):
     )
     tag = Tag.objects.create(owner=owner, name='Foreign tag', slug='foreign-tag')
     foreign_collection = collections_service.create_collection(owner, 'Foreign collection')
+    foreign_template = EntryTemplate.objects.create(
+        owner=owner, name='Foreign template', body_markdown='Private template',
+    )
     own_collection = collections_service.create_collection(stranger, 'My collection')
     trashed_topic = Topic.objects.create(owner=owner, text='Trashed foreign topic')
     trash_service.soft_delete_topic(trashed_topic, owner)
@@ -129,7 +132,7 @@ def test_two_user_route_walk_hides_every_foreign_domain_object(client):
     trash_service.soft_delete_entry(trashed_entry, owner)
 
     for key in (
-        'attachments', 'bookmarks', 'collections', 'internal_links', 'tags',
+        'attachments', 'bookmarks', 'collections', 'entry_templates', 'internal_links', 'tags',
         'trash', 'version_history', 'rich_editor', 'search', 'command_palette',
     ):
         FeatureFlag.objects.update_or_create(
@@ -143,6 +146,10 @@ def test_two_user_route_walk_hides_every_foreign_domain_object(client):
         ('GET', reverse('learning_logs:delete_topic', args=[topic.pk]), {}),
         ('GET', reverse('learning_logs:new_entry', args=[topic.pk]), {}),
         ('GET', reverse('learning_logs:edit_entry', args=[entry.pk]), {}),
+        ('GET', reverse('learning_logs:template_picker'), {'topic': topic.pk}),
+        ('POST', reverse('learning_logs:save_as_template', args=[entry.pk]), {'name': 'No'}),
+        ('GET', reverse('learning_logs:template_edit', args=[foreign_template.pk]), {}),
+        ('POST', reverse('learning_logs:template_delete', args=[foreign_template.pk]), {}),
         ('GET', reverse('learning_logs:entry_history', args=[entry.pk]), {}),
         ('GET', reverse('learning_logs:entry_version', args=[entry.pk, 1]), {}),
         ('GET', reverse('learning_logs:entry_diff', args=[entry.pk]), {'a': 1, 'b': 1}),

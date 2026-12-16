@@ -628,6 +628,13 @@ def edit_entry(request, entry_id):
                     'conflict': True, 'submitted_title': request.POST.get('title', ''),
                     'submitted_body': request.POST.get('body_markdown', ''),
                     'templates_enabled': templates_enabled,
+                    'save_template_form': EntryTemplateForm(
+                        instance=EntryTemplate(owner=request.user),
+                        initial={
+                            'name': entry.title or _('Untitled entry'),
+                            'body_markdown': entry.body_markdown,
+                        },
+                    ),
                 }, status=409)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
@@ -671,6 +678,7 @@ def template_picker(request):
     except (TypeError, ValueError) as exc:
         raise Http404 from exc
     topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    _require_permission(request.user, 'topic.view')
     templates = _template_preview_context(_visible_templates(request.user))
     is_htmx = request.headers.get('HX-Request') == 'true'
     response = render(
@@ -688,7 +696,6 @@ def template_picker(request):
 @require_POST
 def save_as_template(request, entry_id):
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.edit')
     form_data = request.POST.copy()
     form_data['body_markdown'] = entry.body_markdown
@@ -729,7 +736,6 @@ def save_as_template(request, entry_id):
 @_entry_templates_required
 def template_edit(request, template_id):
     template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.create')
     form = EntryTemplateForm(request.POST or None, instance=template)
     if request.method == 'POST' and form.is_valid():
@@ -744,7 +750,6 @@ def template_edit(request, template_id):
 @require_POST
 def template_delete(request, template_id):
     template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.create')
     template.delete()
     messages.success(request, _('Template deleted.'))

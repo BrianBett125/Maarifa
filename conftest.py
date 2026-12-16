@@ -16,3 +16,63 @@ Both must define ``DJANGO_SECRET_KEY`` and ``SETTINGS_ENCRYPTION_KEY`` (the two
 settings with no usable in-code default) alongside ``DATABASE_URL`` and
 ``REDIS_URL``.
 """
+
+import importlib
+
+import pytest
+
+_MIGRATION_APPS = None
+
+
+@pytest.fixture(autouse=True)
+def restore_seeded_rbac_catalog(request):
+    """Restore migration-seeded catalog rows after browser tests flush the DB."""
+    fixture_names = set(request.fixturenames)
+    if not ({'db', 'transactional_db', 'live_server'} & fixture_names) and not request.node.get_closest_marker('django_db'):
+        return
+
+    request.getfixturevalue(
+        'transactional_db' if 'live_server' in fixture_names else 'db'
+    )
+    from core.models import Permission, Role
+    from learning_logs.models import EntryTemplate
+
+    template_migration = importlib.import_module('learning_logs.migrations.0017_entrytemplate')
+    required_permissions = {
+        'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
+    }
+    catalog_exists = (
+        Role.objects.filter(name='owner').exists()
+        and Permission.objects.filter(codename__in=required_permissions).count()
+        == len(required_permissions)
+        and EntryTemplate.objects.filter(is_system=True, owner__isnull=True).count()
+        >= len(template_migration.SYSTEM_TEMPLATES)
+    )
+    if catalog_exists:
+        return
+
+    global _MIGRATION_APPS
+    if _MIGRATION_APPS is None:
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+
+        _MIGRATION_APPS = MigrationExecutor(connection).loader.project_state().apps
+
+    apps = _MIGRATION_APPS
+    importlib.import_module('core.migrations.0009_seed_rbac').seed_rbac(apps, None)
+    importlib.import_module('core.migrations.0025_seed_collection_permission').seed(apps, None)
+    importlib.import_module('core.migrations.0026_seed_entry_templates').seed(apps, None)
+    importlib.import_module('core.migrations.0027_g17_domain_permissions').seed_permissions(apps)
+
+    EntryTemplate = apps.get_model('learning_logs', 'EntryTemplate')
+    existing = set(EntryTemplate.objects.filter(
+        is_system=True, owner__isnull=True,
+    ).values_list('name', flat=True))
+    EntryTemplate.objects.bulk_create([
+        EntryTemplate(
+            owner=None, name=name, description=description,
+            body_markdown=body, is_system=True,
+        )
+        for name, description, body in template_migration.SYSTEM_TEMPLATES
+        if name not in existing
+    ])

@@ -255,6 +255,12 @@ def test_collections_tree_and_bookmark_toggle_work_in_browser(page):
         route.fulfill(status=200, content_type='text/html', body=response)
 
     page.route('**/bookmarks/topic/42/toggle/', toggle_bookmark)
+    page.evaluate("""() => {
+      window.bookmarkSettles = 0;
+      document.body.addEventListener('htmx:afterSettle', () => {
+        window.bookmarkSettles += 1;
+      });
+    }""")
 
     root_summary = page.get_by_role('link', name='Study')
     assert root_summary.is_visible()
@@ -267,10 +273,12 @@ def test_collections_tree_and_bookmark_toggle_work_in_browser(page):
     button.click()
     bookmarked = page.get_by_role('button', name='Remove bookmark')
     bookmarked.wait_for()
+    page.wait_for_function('window.bookmarkSettles >= 1')
     assert bookmarked.get_attribute('aria-pressed') == 'true'
     bookmarked.click()
     unbookmarked = page.get_by_role('button', name='Bookmark')
     unbookmarked.wait_for()
+    page.wait_for_function('window.bookmarkSettles >= 2')
     assert unbookmarked.get_attribute('aria-pressed') == 'false'
 
 

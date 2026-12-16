@@ -13,11 +13,9 @@ PERMISSIONS = {
 }
 
 
-def seed(apps, schema_editor):
-    User = apps.get_model('auth', 'User')
+def seed_permissions(apps):
     Permission = apps.get_model('core', 'Permission')
     Role = apps.get_model('core', 'Role')
-    RoleAssignment = apps.get_model('core', 'RoleAssignment')
 
     grants = {
         codename: Permission.objects.update_or_create(
@@ -35,6 +33,13 @@ def seed(apps, schema_editor):
         )
         if name in ('owner', 'editor', 'moderator'):
             role.permissions.add(grants['tag.manage'])
+
+
+def seed(apps, schema_editor):
+    User = apps.get_model('auth', 'User')
+    Role = apps.get_model('core', 'Role')
+    RoleAssignment = apps.get_model('core', 'RoleAssignment')
+    seed_permissions(apps)
 
     owner_role = Role.objects.filter(name='owner').first()
     if owner_role is None:
@@ -66,7 +71,7 @@ def unseed(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ('core', '0025_seed_collection_permission'),
+        ('core', '0026_seed_entry_templates'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
     operations = [migrations.RunPython(seed, unseed)]

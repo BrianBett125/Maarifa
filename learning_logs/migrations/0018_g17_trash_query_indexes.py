@@ -7,8 +7,8 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0026_g17_domain_permissions'),
-        ('learning_logs', '0016_collection_bookmark_collectionitem'),
+        ('core', '0027_g17_domain_permissions'),
+        ('learning_logs', '0017_entrytemplate'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

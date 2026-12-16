@@ -7,6 +7,8 @@ from django.test import Client
 from django.urls import reverse
 
 from core.models import FeatureFlag
+from core.rbac import assign_owner_role
+from core.config import has
 from learning_logs.models import Topic
 
 
@@ -19,6 +21,8 @@ def test_template_editor_axe_keyboard_shortcuts_and_mobile_split(live_server):
     from playwright.sync_api import sync_playwright
 
     user = User.objects.create_user(username='browser-template-user', password='template-pass-123')
+    assign_owner_role(user)
+    assert has(user, 'entry.create')
     topic = Topic.objects.create(owner=user, text='Accessible editor')
     for flag in ('entry_templates', 'rich_editor'):
         FeatureFlag.objects.update_or_create(key=flag, defaults={'enabled': True, 'rollout': {}})
