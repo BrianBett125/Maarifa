@@ -61,6 +61,7 @@ def test_extracts_links_and_ignores_code(user):
     assert extract_link_refs(source.body_markdown) == {('e', target.pk): 'Useful label'}
     link = Link.objects.get(from_entry=source, to_entry=target)
     assert link.label == 'Useful label'
+    assert EntryLinkResolver(user, source).default_label('e', target.pk) == 'Useful label'
     source.body_markdown = 'No links now'
     source.save(update_fields=['body_markdown'])
     assert not Link.objects.filter(from_entry=source).exists()
