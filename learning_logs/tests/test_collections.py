@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -111,6 +113,21 @@ def test_bookmark_fragment_and_collections_pages_render_without_javascript(user)
     assert response.status_code == 302
     assert client.get(reverse('learning_logs:collections')).status_code == 200
     assert client.get(reverse('learning_logs:collection', args=[collection.pk])).status_code == 200
+
+
+def test_collection_move_controls_render_as_explicit_submit_buttons(user):
+    from django.test import Client
+
+    collections.create_collection(user, 'Accessible controls')
+    client = Client()
+    client.force_login(user)
+
+    response = client.get(reverse('learning_logs:collections'))
+    assert response.status_code == 200
+    html = response.content.decode()
+    move_buttons = re.findall(r'<button\b[^>]*aria-label="Move (?:up|down)"[^>]*>', html)
+    assert len(move_buttons) == 2
+    assert all(re.search(r'\btype="submit"', button) for button in move_buttons)
 
 
 def test_collection_and_bookmark_posts_reject_external_return_urls(user):

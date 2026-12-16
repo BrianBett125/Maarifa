@@ -1,6 +1,6 @@
 {% load i18n %}<li><details open><summary><a href="{% url 'learning_logs:collection' node.id %}">{{ node.name }}</a></summary>
 <form action="{% url 'learning_logs:collection_move' node.id %}"
-      method="post">{% csrf_token %}<button name="direction" value="up" aria-label="{% trans 'Move up' %}">↑</button><button name="direction" value="down" aria-label="{% trans 'Move down' %}">↓</button></form>
+      method="post">{% csrf_token %}<button type="submit" name="direction" value="up" aria-label="{% trans 'Move up' %}">↑</button><button type="submit" name="direction" value="down" aria-label="{% trans 'Move down' %}">↓</button></form>
 <form action="{% url 'learning_logs:collection_move' node.id %}"
       method="post">{% csrf_token %}<input type="hidden" name="direction" value="into"><label class="visually-hidden" for="move-parent-{{ node.id }}">{% trans "Move under collection" %}</label><select id="move-parent-{{ node.id }}" name="parent"><option value="">{% trans "Choose parent" %}</option>{% for candidate in all_collections %}{% if candidate.id != node.id %}<option value="{{ candidate.id }}">{{ candidate.name }}</option>{% endif %}{% endfor %}</select><button type="submit">{% trans "Move" %}</button></form>
 {% if node.children.all %}
