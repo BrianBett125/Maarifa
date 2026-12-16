@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.utils import timezone
 
 from core.workflows import WorkflowEntity
 
@@ -195,6 +196,39 @@ class Entry(SoftDeleteMixin):
         if len(candidate) > 80:
             return candidate[:79].rstrip() + '…'
         return candidate
+
+
+class EntryVersion(models.Model):
+    """Immutable snapshot of an entry revision that existed before an edit."""
+
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name='versions')
+    revision = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField(max_length=200, blank=True)
+    body_markdown = models.TextField()
+    author = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='entry_versions_authored'
+    )
+    # Use the source revision's timestamp, not the later time the snapshot row
+    # happens to be inserted while saving its replacement.
+    created_at = models.DateTimeField(default=timezone.now)
+    pinned = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-revision', '-pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['entry', 'revision'], name='entry_version_revision_uniq'
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gte=1),
+                name='entry_version_revision_positive',
+            ),
+        ]
+        indexes = [models.Index(fields=['entry', '-revision'], name='entry_version_history_idx')]
+
+    def __str__(self):
+        return f'Entry {self.entry_id} revision {self.revision}'
 
 
 def attachment_upload_to(instance, filename):

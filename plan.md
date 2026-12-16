@@ -162,7 +162,7 @@ The project's headline principle: behavior is data. Public read path (`core.conf
 | `NotificationTemplate`, `ScheduleConfig` | Message wording and beat cadence as rows (seeded inactive/disabled). |
 | `AuditRecord` | Append-only (no update/delete path). `actor, action, target, before, after, request_id`. The request id is bound by middleware and echoed as `X-Request-ID`. |
 
-Seeded feature flags (all off by default): `rich_editor`, `attachments`, `bookmarks`, `internal_links`, `collections`, `version_history`. Only `rich_editor` and `attachments` are wired into today's UI.
+Seeded feature flags (all off by default): `rich_editor`, `attachments`, `bookmarks`, `internal_links`, `collections`, `version_history`. G1.2 wires `version_history` to history, version, diff, restore, pin, and entry-list controls.
 
 Seeded settings: `media.max_upload_mb`, `search.page_size`, `search.snippet_length`, `editor.markdown_flavor`, and `media.allowed_types`. They are introduced by separate migrations: `media.allowed_types` and `editor.markdown_flavor` were added after the initial settings seeds.
 
@@ -665,15 +665,15 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
   - Pruning by `versions.max_per_entry`: never prune a pinned version or the first version.
   - Restore writes a **new** revision (history is never rewritten) and goes through optimistic locking (G0.5).
   - Server-side word-level diff with `difflib` between any two revisions. Versions follow soft delete (kept while trashed, removed on purge).
-- **Contract (key entries):** `entry_history` GET `/entries/<id>/history/`; `entry_version` GET (view one); `entry_diff` GET `?a=&b=`; `entry_restore` POST; `entry_pin` POST.
-- **F:** `.mf-tabs` on the entry page (Read | History); history list (time, size delta, author, pin); diff viewer using **symbols plus color** (+/-), side by side on wide screens, stacked on mobile; Restore with confirm; Pin toggle with `aria-pressed`.
+- **Contract (key entries):** `entry_history` GET `/entries/<id>/history/`; `entry_version` GET `/entries/<id>/versions/<revision>/`; `entry_diff` GET `/entries/<id>/diff/?a=&b=`; `restore_entry_version` POST `/entries/<id>/versions/<revision>/restore/`; `pin_entry_version` POST `/entries/<id>/versions/<revision>/pin/` with the desired `pinned` state.
+- **F:** `.mf-tabs` links Read back to the entry in its topic and History to the version list; history includes time, size delta, author, and pin state; diff shows escaped word changes with **symbols plus color** (+/-), side by side on wide screens and stacked on mobile; Restore has an explicit confirmation; Pin is a no-JS POST toggle with `aria-pressed`.
 - **Config:** `versions.max_per_entry` (50); flag `version_history`.
 - **Edge cases:** EC-05, EC-08.
 - **Acceptance:**
-  - [ ] Editing creates a version; restoring reproduces exact Markdown and creates a new revision.
-  - [ ] No-op saves create nothing.
-  - [ ] Pruning keeps pinned and first versions.
-  - [ ] History and diffs are owner-scoped.
+  - [x] Editing creates a version; restoring reproduces exact Markdown and creates a new revision.
+  - [x] No-op saves create nothing.
+  - [x] Pruning keeps pinned and first versions.
+  - [x] History and diffs are owner-scoped.
 - **Tests / evals:** gate (snapshot, prune, restore fidelity, isolation), browser (diff view). Corpus eval: version-restore round trip.
 - **Old ref:** 18.
 
@@ -1630,8 +1630,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G0.4 | Manual tags | Done | 2026-12-15 | Merged as PR #18; implementation, lint, migration checks, Chromium acceptance, and 1,176 tests pass. |
 | G0.5 | Entry titles, optimistic locking, draft safety | Done | 2026-12-15 | Merged to `main` as `38f92c3`; 1,182 tests, lint, migration checks, browser acceptance, and visual checks pass. |
 | G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; 1,191 tests, lint, migration checks, and Chromium checks pass. |
-| G1.1 | Attachment post-processing and direct uploads | Todo | | |
-| G1.2 | Version history and restore | Todo | | |
+| G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Merged as `71df291`; scanner, thumbnails, direct uploads and cleanup shipped; full suite and browser lanes pass. |
+| G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI; full suite 1,272 passed, browser lane 61 passed, focused eval and responsive checks pass. |
 | G1.3 | Search and the command palette | Todo | | |
 | G1.4 | Internal links and backlinks | Todo | | |
 | G1.5 | Collections and bookmarks | Todo | | |

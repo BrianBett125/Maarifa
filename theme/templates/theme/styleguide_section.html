@@ -404,3 +404,13 @@ Parameter: ``theme`` ("light" or "dark"), passed with ``only``.
     <li>{% include "theme/components/icon.html" with name="paperclip" only %}<code>paperclip</code></li>
   </ul>
 </section>
+
+<section class="sg-group mf-diff">
+  <h3 id="sg-history-{{ theme }}">Entry history</h3>
+  <nav class="mf-tabs" aria-label="Entry sections sample, {{ theme }}">
+    <a class="mf-tabs__link" href="#sg-history-{{ theme }}">Read</a>
+    <a class="mf-tabs__link" href="#sg-history-{{ theme }}" aria-current="page">History</a>
+  </nav>
+  <ol class="mf-history__list"><li class="mf-history__item"><div><h4>Revision 3 · Current</h4><p class="mf-card__meta">Today · brian</p></div><div class="mf-history__actions"><button class="mf-btn mf-btn--ghost mf-btn--sm" type="button" aria-pressed="true">Unpin</button><button class="mf-btn mf-btn--secondary mf-btn--sm" type="button">Restore</button></div></li></ol>
+  <div class="mf-diff__columns"><section><h4>Revision 2</h4><pre class="mf-diff__content"><del><span aria-hidden="true">− </span>old note</del></pre></section><section><h4>Revision 3</h4><pre class="mf-diff__content"><ins><span aria-hidden="true">+ </span>new note</ins></pre></section></div>
+</section>

@@ -1,0 +1,9 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% blocktrans with revision=revision %}Revision {{ revision }}{% endblocktrans %} · {{ entry.display_title }} | Maarifa{% endblock %}
+{% block page_header %}{% include "theme/components/page_header.html" with title=title|default:_('Untitled') subtitle=topic.text only %}{% endblock %}
+{% block content %}
+<nav class="mf-tabs" aria-label="{% trans 'Entry sections' %}"><a class="mf-tabs__link" href="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}">{% trans "Read" %}</a><a class="mf-tabs__link" href="{% url 'learning_logs:entry_history' entry.id %}">{% trans "History" %}</a></nav>
+<article class="mf-card mf-entry mf-markdown-content"><h2>{% blocktrans with revision=revision %}Revision {{ revision }}{% endblocktrans %}</h2>{{ body_html|safe }}</article>
+<p><a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:entry_history' entry.id %}">{% trans "Back to history" %}</a></p>
+{% endblock %}

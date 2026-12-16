@@ -1,0 +1,21 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Compare versions" %} · {{ entry.display_title }} | Maarifa{% endblock %}
+{% block page_header %}{% include "theme/components/page_header.html" with title="Compare versions" subtitle=entry.display_title only %}{% endblock %}
+{% block content %}
+<nav class="mf-tabs" aria-label="{% trans 'Entry sections' %}"><a class="mf-tabs__link" href="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}">{% trans "Read" %}</a><a class="mf-tabs__link" href="{% url 'learning_logs:entry_history' entry.id %}">{% trans "History" %}</a></nav>
+<section class="mf-card mf-diff" aria-labelledby="diff-heading">
+  <h2 id="diff-heading">{% blocktrans with a=revision_a b=revision_b %}Revision {{ a }} compared with {{ b }}{% endblocktrans %}</h2>
+  <p class="mf-diff__legend"><span class="mf-diff__insert">+ {% trans "Added" %}</span> · <span class="mf-diff__delete">− {% trans "Removed" %}</span></p>
+  <div class="mf-diff__columns">
+    <section aria-labelledby="diff-old-heading">
+      <h3 id="diff-old-heading">{% blocktrans with revision=revision_a %}Revision {{ revision }}{% endblocktrans %}</h3>
+      <pre class="mf-diff__content">{% for segment in segments %}{% if segment.kind == 'delete' %}<del><span aria-hidden="true">− </span>{{ segment.text }}</del>{% elif segment.kind == 'equal' %}{{ segment.text }}{% endif %}{% endfor %}</pre>
+    </section>
+    <section aria-labelledby="diff-new-heading">
+      <h3 id="diff-new-heading">{% blocktrans with revision=revision_b %}Revision {{ revision }}{% endblocktrans %}</h3>
+      <pre class="mf-diff__content">{% for segment in segments %}{% if segment.kind == 'insert' %}<ins><span aria-hidden="true">+ </span>{{ segment.text }}</ins>{% elif segment.kind == 'equal' %}{{ segment.text }}{% endif %}{% endfor %}</pre>
+    </section>
+  </div>
+</section>
+{% endblock %}

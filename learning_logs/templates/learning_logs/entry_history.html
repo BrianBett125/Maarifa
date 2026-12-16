@@ -1,0 +1,27 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Version history" %} · {{ entry.display_title }} | Maarifa{% endblock %}
+{% block page_header %}{% include "theme/components/page_header.html" with title=entry.display_title subtitle=topic.text only %}{% endblock %}
+{% block content %}
+<nav class="mf-tabs" aria-label="{% trans 'Entry sections' %}">
+  <a class="mf-tabs__link" href="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}">{% trans "Read" %}</a>
+  <a class="mf-tabs__link" href="{% url 'learning_logs:entry_history' entry.id %}" aria-current="page">{% trans "History" %}</a>
+</nav>
+<section class="mf-card mf-history" aria-labelledby="history-heading">
+  <h2 id="history-heading">{% trans "Versions" %}</h2>
+  <ol class="mf-history__list">
+    {% for item in revisions %}
+    <li class="mf-history__item">
+      <div><h3><a href="{% url 'learning_logs:entry_version' entry.id item.revision %}">{% blocktrans with revision=item.revision %}Revision {{ revision }}{% endblocktrans %}{% if item.current %} · {% trans "Current" %}{% endif %}</a></h3>
+      <p class="mf-card__meta"><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y · H:i' }}</time> · {% if item.author %}{{ item.author.get_username }}{% else %}{% trans "Former user" %}{% endif %}</p>
+      <p>{{ item.title|default:_('Untitled') }}</p><p class="mf-card__meta">{% blocktrans with delta=item.size_delta %}Size change: {{ delta }} characters{% endblocktrans %}</p></div>
+      {% if not item.current %}<div class="mf-history__actions">
+        <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:entry_diff' entry.id %}?a={{ item.revision }}&amp;b={{ entry.version }}">{% trans "Compare with current" %}</a>
+        <form method="post" action="{% url 'learning_logs:pin_entry_version' entry.id item.revision %}">{% csrf_token %}<input type="hidden" name="pinned" value="{% if item.pinned %}false{% else %}true{% endif %}"><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit" aria-pressed="{{ item.pinned|yesno:'true,false' }}">{% if item.pinned %}{% trans "Unpin" %}{% else %}{% trans "Pin" %}{% endif %}</button></form>
+        <details><summary class="mf-btn mf-btn--secondary mf-btn--sm">{% trans "Restore" %}</summary><p>{% trans "Restore this content as a new revision? Existing history will remain available." %}</p><form method="post" action="{% url 'learning_logs:restore_entry_version' entry.id item.revision %}">{% csrf_token %}<input type="hidden" name="version" value="{{ entry.version }}"><button class="mf-btn mf-btn--primary mf-btn--sm" type="submit">{% trans "Confirm restore" %}</button></form></details>
+      </div>{% endif %}
+    </li>
+    {% empty %}<li>{% trans "No saved versions yet." %}</li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}

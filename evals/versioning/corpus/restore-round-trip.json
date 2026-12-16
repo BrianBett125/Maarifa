@@ -1,0 +1,16 @@
+{
+  "initial": {
+    "title": "Mabadiliko ya hali ya hewa",
+    "body_markdown": "# Kumbukumbu\n\nMabadiliko ya **hali ya hewa** affect coastal communities. 🌊"
+  },
+  "edits": [
+    {
+      "title": "Climate observations",
+      "body_markdown": "# Field notes\n\nRainfall increased by 12%. `Mombasa` 🌧️"
+    },
+    {
+      "title": "Study summary",
+      "body_markdown": "## Findings\n\n> Local data matters.\n\nKeep the source link: https://example.test/a?b=1"
+    }
+  ]
+}

@@ -57,6 +57,7 @@ RICH_EDITOR_FLAG = 'rich_editor'
 ATTACHMENTS_FLAG = 'attachments'
 TRASH_FLAG = 'trash'
 TAGS_FLAG = 'tags'
+VERSION_HISTORY_FLAG = 'version_history'
 
 
 def _rich_editor_enabled(request):
@@ -111,6 +112,16 @@ def _tags_required(view):
             raise Http404('tags are not enabled')
         return view(request, *args, **kwargs)
 
+    return wrapped
+
+
+def _version_history_required(view):
+    """Hide version routes and controls until history is enabled."""
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(VERSION_HISTORY_FLAG, user=request.user):
+            raise Http404('version history is not enabled')
+        return view(request, *args, **kwargs)
     return wrapped
 
 
@@ -264,6 +275,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     that produced it -- the same place the user made the mistake.
     """
     attachments_enabled = _attachments_enabled(request)
+    version_history_enabled = feature_enabled(VERSION_HISTORY_FLAG, user=request.user)
     media_types = sorted(allowed_media_types()) if attachments_enabled else ()
     upload_limit = max_upload_bytes() if attachments_enabled else None
     attachment_policy_hint = None
@@ -314,6 +326,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         'preserved_filters': _preserved_filters(request),
         'filter_action': reverse('learning_logs:topic', args=[topic.pk]),
         'attachments_enabled': attachments_enabled,
+        'version_history_enabled': version_history_enabled,
         'attachment_allowed_types': media_types,
         'attachment_max_upload_bytes': upload_limit,
         'attachment_policy_hint': attachment_policy_hint,
@@ -489,6 +502,106 @@ def edit_entry(request, entry_id):
     }
     oversized = any(error.code == 'max_chars' for error in form.errors.as_data().get('body_markdown', []))
     return render(request, 'learning_logs/edit_entry.html', context, status=422 if oversized else 200)
+
+
+@login_required
+@_version_history_required
+def entry_history(request, entry_id):
+    """Show retained snapshots for one live entry owned by the current user."""
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    versions = list(entry.versions.select_related('author').order_by('-revision'))
+    revision_sizes = {
+        entry.version: len(entry.title) + len(entry.body_markdown),
+        **{version.revision: len(version.title) + len(version.body_markdown)
+           for version in versions},
+    }
+    revisions = [{'revision': entry.version, 'title': entry.title,
+                  'created_at': entry.updated_at, 'author': request.user,
+                  'current': True, 'pinned': False,
+                  'size_delta': 0}]
+    revisions.extend({'revision': v.revision, 'title': v.title,
+                      'created_at': v.created_at, 'author': v.author,
+                      'current': False, 'pinned': v.pinned,
+                      'size_delta': (revision_sizes[v.revision] -
+                                     revision_sizes.get(v.revision - 1, revision_sizes[v.revision]))}
+                     for v in versions)
+    return render(request, 'learning_logs/entry_history.html', {
+        'entry': entry, 'topic': entry.topic, 'revisions': revisions,
+    })
+
+
+@login_required
+@_version_history_required
+def entry_version(request, entry_id, revision):
+    """Render one owned retained version, or the current revision."""
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    if revision == entry.version:
+        version = None
+        title, body_markdown = entry.title, entry.body_markdown
+    else:
+        version = get_object_or_404(entry.versions.select_related('author'), revision=revision)
+        title, body_markdown = version.title, version.body_markdown
+    return render(request, 'learning_logs/entry_version.html', {
+        'entry': entry, 'topic': entry.topic, 'version': version,
+        'revision': revision, 'title': title, 'body_html': render_markdown(body_markdown),
+    })
+
+
+@login_required
+@_version_history_required
+def entry_diff(request, entry_id):
+    """Compare two retained or current revisions with escaped word segments."""
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    try:
+        revision_a = int(request.GET.get('a', ''))
+        revision_b = int(request.GET.get('b', ''))
+        segments = editing_service.diff_entry_versions(
+            entry_id=entry.pk, owner=request.user,
+            revision_a=revision_a, revision_b=revision_b,
+        )
+    except (ValueError, editing_service.VersionNotFound):
+        raise Http404 from None
+    return render(request, 'learning_logs/entry_diff.html', {
+        'entry': entry, 'topic': entry.topic, 'revision_a': revision_a,
+        'revision_b': revision_b, 'segments': segments,
+    })
+
+
+@login_required
+@_version_history_required
+@require_POST
+def restore_entry_version(request, entry_id, revision):
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    try:
+        expected = int(request.POST.get('version', ''))
+        restored = editing_service.restore_entry_version(
+            entry_id=entry.pk, owner=request.user,
+            expected_version=expected, revision=revision,
+        )
+    except ValueError:
+        raise Http404 from None
+    except editing_service.VersionNotFound:
+        raise Http404 from None
+    except editing_service.ConflictError:
+        messages.error(request, _('This entry changed in another tab. Review the latest version and try again.'))
+        return redirect('learning_logs:entry_history', entry_id=entry.pk)
+    messages.success(request, _('Version restored as a new revision.'))
+    return redirect('learning_logs:entry_history', entry_id=restored.pk)
+
+
+@login_required
+@_version_history_required
+@require_POST
+def pin_entry_version(request, entry_id, revision):
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    try:
+        editing_service.set_entry_version_pinned(
+            entry_id=entry.pk, owner=request.user, revision=revision,
+            pinned=request.POST.get('pinned') == 'true',
+        )
+    except editing_service.VersionNotFound:
+        raise Http404 from None
+    return redirect('learning_logs:entry_history', entry_id=entry.pk)
 
 @login_required
 def edit_topic(request, topic_id):

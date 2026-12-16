@@ -45,6 +45,9 @@ F3_COMPONENTS = (
     'mf-empty',
     'mf-toolbar',
     'mf-pagination',
+    'mf-tabs',
+    'mf-history__list',
+    'mf-diff__content',
 )
 
 # A `var(--mf-...)` read, and a `--mf-...:` declaration. The declaration form

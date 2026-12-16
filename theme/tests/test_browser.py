@@ -105,6 +105,15 @@ def test_styleguide_background_flips_with_the_theme(styleguide_page):
     assert dark_bg == 'rgb(11, 18, 32)'  # --mf-color-bg, dark
 
 
+@pytest.mark.parametrize(('width', 'column_count'), [(320, 1), (375, 1), (768, 1), (1280, 2), (1440, 2)])
+def test_version_diff_uses_columns_on_wide_screens_and_stacks_on_mobile(styleguide_page, width, column_count):
+    diff = styleguide_page.locator('.mf-diff__columns').first
+    styleguide_page.set_viewport_size({'width': width, 'height': 812})
+    columns = diff.evaluate('el => getComputedStyle(el).gridTemplateColumns')
+    assert len(columns.split()) == column_count
+    assert diff.evaluate('el => el.scrollWidth <= el.clientWidth')
+
+
 def test_app_shell_has_no_axe_violations(app_shell_page, axe):
     results = axe.run(app_shell_page)
     assert results.violations_count == 0, '\n' + results.generate_report()

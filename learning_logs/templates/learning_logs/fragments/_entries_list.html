@@ -16,7 +16,7 @@
 </div>
 <div class="mf-entry-list">
   {% for entry in entries %}
-    <article class="mf-card mf-entry">
+    <article id="entry-{{ entry.id }}" class="mf-card mf-entry">
       <header class="mf-card__header">
         <div>
           <h2 class="mf-card__title">{{ entry.display_title|default:"Learning note" }}</h2>
@@ -37,6 +37,7 @@
             </form>
           {% endfor %}
           <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:edit_entry' entry.id %}" aria-label="{% blocktrans with date=entry.date_added|date:'M j, Y' %}Edit entry from {{ date }}{% endblocktrans %}">{% trans "Edit" %}</a>
+          {% if version_history_enabled %}<a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:entry_history' entry.id %}" aria-label="{% blocktrans with date=entry.date_added|date:'M j, Y' %}Version history for entry from {{ date }}{% endblocktrans %}">{% trans "History" %}</a>{% endif %}
           <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'learning_logs:delete_entry' entry.id %}" aria-label="{% blocktrans with date=entry.date_added|date:'M j, Y' %}Delete entry from {{ date }}{% endblocktrans %}">{% trans "Delete" %}</a>
         </div>
       </header>

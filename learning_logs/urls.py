@@ -21,6 +21,11 @@ urlpatterns = [
         path('new_entry/<int:topic_id>/', views.new_entry, name='new_entry'),
         # page for editing an entry
         path('edit_entry/<int:entry_id>/', views.edit_entry, name='edit_entry'),
+        path('entries/<int:entry_id>/history/', views.entry_history, name='entry_history'),
+        path('entries/<int:entry_id>/versions/<int:revision>/', views.entry_version, name='entry_version'),
+        path('entries/<int:entry_id>/diff/', views.entry_diff, name='entry_diff'),
+        path('entries/<int:entry_id>/versions/<int:revision>/restore/', views.restore_entry_version, name='restore_entry_version'),
+        path('entries/<int:entry_id>/versions/<int:revision>/pin/', views.pin_entry_version, name='pin_entry_version'),
         # page for deleting an entry
         path('delete_entry/<int:entry_id>/', views.delete_entry, name='delete_entry'),
         path('trash/', views.trash, name='trash'),

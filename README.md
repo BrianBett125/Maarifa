@@ -440,7 +440,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G0.5 | Entry titles, optimistic locking, draft safety | Done | 2026-12-15 | Merged to `main` as `38f92c3`; 1,182 tests, lint, migration checks, browser acceptance, and visual checks pass. |
 | G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; full suite and Chromium checks pass. |
 | G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Async signature scanning, EXIF-free originals and thumbnails, owner-checked S3 presign/confirm/status and thumbnail routes, local multipart fallback, per-owner dedupe, and 24-hour orphan cleanup. Full suite: 1,196 passed; final attachment/eval lane: 53 passed. |
-| G1.2 | Version history and restore | Todo | | |
+| G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI shipped; 1,272 tests, 61 browser checks, focused restore eval, responsive viewports, lint, and migration checks pass. |
 | G1.3 | Search and the command palette | Todo | | |
 | G1.4 | Internal links and backlinks | Todo | | |
 | G1.5 | Collections and bookmarks | Todo | | |
