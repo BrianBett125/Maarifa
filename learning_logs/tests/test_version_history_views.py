@@ -54,6 +54,44 @@ def test_history_flag_hides_route_and_topic_control(client, user, history_entry)
     assert b'Version history' not in topic_response.content
 
 
+def test_every_history_endpoint_is_blocked_when_flag_is_off(client, user, history_entry):
+    client.force_login(user)
+    routes = [
+        ('entry_history', [history_entry.pk]),
+        ('entry_version', [history_entry.pk, 1]),
+        ('entry_diff', [history_entry.pk]),
+        ('restore_entry_version', [history_entry.pk, 1]),
+        ('pin_entry_version', [history_entry.pk, 1]),
+    ]
+    for name, args in routes:
+        url = reverse(f'learning_logs:{name}', args=args)
+        request = client.post if name.startswith(('restore_', 'pin_')) else client.get
+        assert request(url, {'version': 1, 'pinned': 'true'}).status_code == 404
+
+
+def test_history_routes_require_login_and_mutations_require_post(client, user, history_entry):
+    history_url = reverse('learning_logs:entry_history', args=[history_entry.pk])
+    assert client.get(history_url).status_code == 302
+
+    enable_history()
+    client.force_login(user)
+    restore_url = reverse('learning_logs:restore_entry_version', args=[history_entry.pk, 1])
+    pin_url = reverse('learning_logs:pin_entry_version', args=[history_entry.pk, 1])
+    assert client.get(restore_url).status_code == 405
+    assert client.get(pin_url).status_code == 405
+
+
+def test_version_and_diff_views_hide_another_owners_content(client, user, other_user, history_entry):
+    enable_history()
+    save_entry(entry_id=history_entry.pk, owner=user, expected_version=1,
+               title='Private second title', body_markdown='Private second body.')
+    client.force_login(other_user)
+    version_url = reverse('learning_logs:entry_version', args=[history_entry.pk, 1])
+    diff_url = reverse('learning_logs:entry_diff', args=[history_entry.pk])
+    assert client.get(version_url).status_code == 404
+    assert client.get(diff_url, {'a': 1, 'b': 2}).status_code == 404
+
+
 def test_history_is_owner_scoped_and_renders_history_diff_and_restore(client, user, other_user, history_entry):
     enable_history()
     save_entry(entry_id=history_entry.pk, owner=user, expected_version=1,
