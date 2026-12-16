@@ -24,6 +24,7 @@ from core.admin import (
 )
 from core.models import WorkflowDefinition, WorkflowState, WorkflowTransition
 from core.workflows import validate_guard
+from learning_logs.models import Entry, Topic
 
 pytestmark = pytest.mark.django_db
 
@@ -238,6 +239,84 @@ def test_deleting_a_state_audits_it(events):
     assert any(
         e[0] == 'workflowstate.delete' and e[1]['name'] == 'Draft' for e in events
     )
+
+
+def test_cannot_delete_a_workflows_last_initial_state():
+    definition = _workflow('state.last.initial')
+    initial = make_state(definition, 'Draft', is_initial=True)
+    initial.save()
+
+    with pytest.raises(ValidationError, match='last initial state'):
+        initial.delete()
+
+    assert WorkflowState.objects.filter(pk=initial.pk).exists()
+
+
+def test_deleting_a_state_used_by_a_live_topic_is_blocked():
+    definition = _workflow('state.used.topic')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='state-topic-owner')
+    topic = Topic.objects.create(owner=owner, text='State use', workflow_state=state)
+
+    with pytest.raises(ValidationError, match='Move those records'):
+        state.delete()
+
+    topic.refresh_from_db()
+    assert topic.workflow_state_id == state.pk
+
+
+def test_bulk_delete_of_a_state_used_by_an_entry_is_blocked():
+    definition = _workflow('state.used.entry')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='state-entry-owner')
+    topic = Topic.objects.create(owner=owner, text='Entry state use')
+    Entry.objects.create(topic=topic, body_markdown='Saved note', workflow_state=state)
+
+    with pytest.raises(ValidationError, match='Move those records'):
+        WorkflowState.objects.filter(pk=state.pk).delete()
+
+    assert WorkflowState.objects.filter(pk=state.pk).exists()
+
+
+def test_a_soft_deleted_record_still_blocks_state_removal():
+    definition = _workflow('state.used.trash')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='state-trash-owner')
+    topic = Topic.objects.create(owner=owner, text='Trashed state use', workflow_state=state)
+    topic.delete()
+
+    with pytest.raises(ValidationError, match='Move those records'):
+        state.delete()
+
+
+def test_deleting_a_workflow_definition_cannot_cascade_through_used_states():
+    definition = _workflow('state.used.definition')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='state-definition-owner')
+    Topic.objects.create(owner=owner, text='Definition state use', workflow_state=state)
+
+    with pytest.raises(ValidationError, match='Move those records'):
+        definition.delete()
+
+    assert WorkflowState.objects.filter(pk=state.pk).exists()
+
+
+def test_bulk_deleting_a_workflow_definition_cannot_cascade_through_used_states():
+    definition = _workflow('state.used.bulk-definition')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='state-bulk-definition-owner')
+    Topic.objects.create(owner=owner, text='Bulk definition state use', workflow_state=state)
+
+    with pytest.raises(ValidationError, match='Move those records'):
+        WorkflowDefinition.objects.filter(pk=definition.pk).delete()
+
+    assert WorkflowDefinition.objects.filter(pk=definition.pk).exists()
+    assert WorkflowState.objects.filter(pk=state.pk).exists()
 
 
 # --- WorkflowTransition -----------------------------------------------------
@@ -466,6 +545,28 @@ def test_admin_creates_a_state(admin_client):
     assert WorkflowState.objects.filter(
         workflow=definition, name='Draft', is_initial=True
     ).exists()
+
+
+def test_admin_does_not_offer_delete_for_a_state_in_use(admin_client):
+    definition = _workflow('test.admin.in_use')
+    state = make_state(definition, 'Active')
+    state.save()
+    owner = User.objects.create_user(username='admin-state-owner')
+    Topic.objects.create(owner=owner, text='Admin state use', workflow_state=state)
+
+    response = admin_client.get(reverse('admin:core_workflowstate_delete', args=[state.pk]))
+    assert response.status_code == 403
+    assert WorkflowState.objects.filter(pk=state.pk).exists()
+
+
+def test_admin_does_not_offer_delete_for_a_workflows_last_initial_state(admin_client):
+    definition = _workflow('test.admin.last_initial')
+    state = make_state(definition, 'Draft', is_initial=True)
+    state.save()
+
+    response = admin_client.get(reverse('admin:core_workflowstate_delete', args=[state.pk]))
+    assert response.status_code == 403
+    assert WorkflowState.objects.filter(pk=state.pk).exists()
 
 
 def test_admin_rejects_a_second_initial_state(admin_client):

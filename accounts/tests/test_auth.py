@@ -19,11 +19,14 @@ from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import User
 from django.urls import reverse
 from core.models import Role, RoleAssignment
+from core.rbac import assign_owner_role
 
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(username='brian', password='test-pass-123')
+    user = User.objects.create_user(username='brian', password='test-pass-123')
+    assign_owner_role(user)
+    return user
 
 
 # --- Routes -----------------------------------------------------------------

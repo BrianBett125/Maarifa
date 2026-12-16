@@ -21,7 +21,7 @@ lands in, written through ``core.audit``.
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 from . import audit, flags, notifications, rbac, schedules, workflows
 from .crypto import SecretDecryptionError, decrypt, encrypt
@@ -290,6 +290,96 @@ class FeatureFlag(models.Model):
         return result
 
 
+def _workflow_states_in_use(state_ids):
+    """Return the number of topic and entry rows that reference these states."""
+    state_ids = tuple(state_ids)
+    if not state_ids:
+        return {'topics': 0, 'entries': 0}
+    # Import at call time to keep core's model import independent of the domain
+    # app while still counting soft-deleted rows, which retain their workflow
+    # state and must also be remapped before an operator removes it.
+    from learning_logs.models import Entry, Topic
+
+    return {
+        'topics': Topic.all_objects.filter(workflow_state_id__in=state_ids).count(),
+        'entries': Entry.all_objects.filter(workflow_state_id__in=state_ids).count(),
+    }
+
+
+def _assert_workflow_states_unused(state_ids):
+    usage = _workflow_states_in_use(state_ids)
+    if usage['topics'] or usage['entries']:
+        raise ValidationError(
+            'Cannot delete workflow states while topics or entries still use them. '
+            'Move those records to another state first.'
+        )
+
+
+def _assert_initial_states_remain(states):
+    selected = tuple(state.pk for state in states if state.is_initial)
+    if not selected:
+        return
+    workflows = {
+        state.workflow_id for state in states if state.is_initial
+    }
+    remaining = set(WorkflowState.objects.filter(
+        workflow_id__in=workflows,
+        is_initial=True,
+    ).exclude(pk__in=selected).values_list('workflow_id', flat=True))
+    missing = workflows - remaining
+    if missing:
+        raise ValidationError(
+            'Cannot delete the last initial state in a workflow. '
+            'Mark a replacement state as initial first.'
+        )
+
+
+class WorkflowStateQuerySet(models.QuerySet):
+    """Protect bulk deletes, including Django admin's delete-selected action."""
+
+    def delete(self):
+        with transaction.atomic():
+            states = list(self.select_related('workflow').select_for_update())
+            state_ids = tuple(state.pk for state in states)
+            _assert_workflow_states_unused(state_ids)
+            _assert_initial_states_remain(states)
+            deleted_count, details = 0, {}
+            for state in states:
+                count, labels = state.delete()
+                deleted_count += count
+                for label, amount in labels.items():
+                    details[label] = details.get(label, 0) + amount
+            return deleted_count, details
+
+
+class WorkflowStateManager(models.Manager.from_queryset(WorkflowStateQuerySet)):
+    pass
+
+
+class WorkflowDefinitionQuerySet(models.QuerySet):
+    """Do not cascade-delete workflow states that are assigned to records."""
+
+    def delete(self):
+        with transaction.atomic():
+            definitions = list(self.select_for_update())
+            definition_ids = tuple(definition.pk for definition in definitions)
+            state_ids = WorkflowState.objects.select_for_update().filter(
+                workflow_id__in=definition_ids
+            ).values_list('pk', flat=True)
+            _assert_workflow_states_unused(state_ids)
+            deleted_count, details = 0, {}
+            for definition in definitions:
+                count, labels = definition.delete()
+                deleted_count += count
+                for label, amount in labels.items():
+                    details[label] = details.get(label, 0) + amount
+            return deleted_count, details
+
+
+class WorkflowDefinitionManager(models.Manager.from_queryset(WorkflowDefinitionQuerySet)):
+    pass
+
+
 class WorkflowDefinition(models.Model):
     """A declarative state machine for one entity type (plan §1.4, Phase 9a).
 
@@ -330,6 +420,8 @@ class WorkflowDefinition(models.Model):
     )
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = WorkflowDefinitionManager()
+
     class Meta:
         ordering = ['entity', 'key']
         verbose_name = 'workflow definition'
@@ -337,6 +429,11 @@ class WorkflowDefinition(models.Model):
 
     def __str__(self):
         return f'{self.key} ({self.entity}) v{self.version}'
+
+    @property
+    def is_in_use(self):
+        state_ids = self.states.values_list('pk', flat=True)
+        return any(_workflow_states_in_use(state_ids).values())
 
     def save(self, *args, **kwargs):
         # A definition whose entity changed would leave the old entity's cached
@@ -362,7 +459,16 @@ class WorkflowDefinition(models.Model):
 
     def delete(self, *args, **kwargs):
         key, entity = self.key, self.entity
-        result = super().delete(*args, **kwargs)
+        with transaction.atomic():
+            tuple(
+                type(self).objects.select_for_update()
+                .filter(pk=self.pk).values_list('pk', flat=True)
+            )
+            state_ids = WorkflowState.objects.select_for_update().filter(
+                workflow_id=self.pk
+            ).values_list('pk', flat=True)
+            _assert_workflow_states_unused(state_ids)
+            result = super().delete(*args, **kwargs)
         cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowdefinition.delete', key=key)
         return result
@@ -412,6 +518,8 @@ class WorkflowState(models.Model):
     )
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = WorkflowStateManager()
+
     class Meta:
         ordering = ['workflow', 'order', 'name']
         verbose_name = 'workflow state'
@@ -434,6 +542,20 @@ class WorkflowState(models.Model):
 
     def __str__(self):
         return f'{self.workflow.key}:{self.name}'
+
+    @property
+    def usage_counts(self):
+        return _workflow_states_in_use((self.pk,))
+
+    @property
+    def is_in_use(self):
+        return any(self.usage_counts.values())
+
+    @property
+    def is_last_initial(self):
+        return self.is_initial and not WorkflowState.objects.filter(
+            workflow_id=self.workflow_id, is_initial=True,
+        ).exclude(pk=self.pk).exists()
 
     def clean(self):
         super().clean()
@@ -480,11 +602,20 @@ class WorkflowState(models.Model):
         return result
 
     def delete(self, *args, **kwargs):
-        # Capture the entity before the row is gone so the cache key is still
-        # resolvable after the delete.
-        workflow, name = self.workflow.key, self.name
-        entity = self.workflow.entity
-        result = super().delete(*args, **kwargs)
+        with transaction.atomic():
+            # Lock the referenced state while checking so an assignment cannot
+            # race between the guard and the database's ON DELETE behavior.
+            tuple(
+                type(self).objects.select_for_update()
+                .select_related('workflow').filter(pk=self.pk)
+            )
+            _assert_workflow_states_unused((self.pk,))
+            _assert_initial_states_remain((self,))
+            # Capture the entity before the row is gone so its cache key remains
+            # resolvable after the delete.
+            workflow, name = self.workflow.key, self.name
+            entity = self.workflow.entity
+            result = super().delete(*args, **kwargs)
         cache.delete(workflows.workflow_cache_key(entity))
         audit.emit('workflowstate.delete', workflow=workflow, name=name)
         return result

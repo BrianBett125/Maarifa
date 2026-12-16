@@ -22,15 +22,21 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def user(db):
     from django.contrib.auth.models import User
+    from core.rbac import assign_owner_role
 
-    return User.objects.create_user(username='links-owner', password='secret123')
+    user = User.objects.create_user(username='links-owner', password='secret123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture
 def other(db):
     from django.contrib.auth.models import User
+    from core.rbac import assign_owner_role
 
-    return User.objects.create_user(username='links-other', password='secret123')
+    user = User.objects.create_user(username='links-other', password='secret123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +44,7 @@ def enable_links():
     FeatureFlag.objects.update_or_create(
         key='internal_links', defaults={'enabled': True, 'rollout': {}}
     )
+    cache.delete(flags.flag_cache_key('internal_links'))
     Setting.objects.update_or_create(
         key='links.max_per_entry', scope_type='global', scope_id=None,
         defaults={'value': 200, 'value_type': 'int'},

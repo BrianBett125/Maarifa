@@ -62,7 +62,6 @@ from .crypto import SecretDecryptionError, decrypt
 from .models import (
     FeatureFlag,
     NotificationTemplate,
-    Role,
     RoleAssignment,
     Setting,
     WorkflowDefinition,
@@ -703,17 +702,42 @@ def has(user, codename, space=None):
     every call -- authorization is not cached -- so a revoked grant takes effect
     on the next check.
     """
+    return has_all(user, (codename,), space=space)
+
+
+def _permission_query(user, codenames, space):
+    space_id = _space_id(space)
+    assignments = RoleAssignment.objects.filter(
+        Q(user_id=user.pk) | Q(group__user__pk=user.pk)
+    )
+    if space_id is None:
+        assignments = assignments.filter(scope_type=rbac.GrantScope.GLOBAL)
+    else:
+        assignments = assignments.filter(
+            Q(scope_type=rbac.GrantScope.GLOBAL)
+            | Q(scope_type=rbac.GrantScope.SPACE, scope_id=space_id)
+        )
+    return assignments.filter(
+        role__permissions__codename__in=codenames
+    ).values_list('role__permissions__codename', flat=True).distinct()
+
+
+def has_all(user, codenames, space=None):
+    """Whether a user holds every named permission in one database query."""
+    required = frozenset(codenames)
+    if not required:
+        return True
     if not _is_authenticated_user(user):
         return False
-    space_id = _space_id(space)
-    role_ids = {
-        row['role_id'] for row in _applicable_assignments(user, space_id)
-    }
-    if not role_ids:
+    return required.issubset(_permission_query(user, required, space))
+
+
+def has_any(user, codenames, space=None):
+    """Whether a user holds at least one named permission in one query."""
+    choices = tuple(dict.fromkeys(codenames))
+    if not choices or not _is_authenticated_user(user):
         return False
-    return Role.objects.filter(
-        id__in=role_ids, permissions__codename=codename
-    ).exists()
+    return _permission_query(user, choices, space).exists()
 
 
 def has_role(user, name, space=None):

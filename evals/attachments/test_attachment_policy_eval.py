@@ -26,6 +26,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, override_settings
 from django.urls import reverse
 from PIL import Image
+from core.rbac import assign_owner_role
 
 from core import media
 from core.config import allowed_media_types, max_upload_bytes
@@ -162,6 +163,7 @@ def owner(db, tmp_path):
         key=ATTACHMENTS_FLAG, defaults={'enabled': True, 'rollout': {}}
     )
     user = User.objects.create_user(username='author', password='author-pass-123')
+    assign_owner_role(user)
     topic = Topic.objects.create(text='Media', owner=user)
     entry = Entry.objects.create(topic=topic, body_markdown='Attach here.')
     with override_settings(STORAGES=storages):

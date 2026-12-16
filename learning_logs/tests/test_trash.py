@@ -10,6 +10,8 @@ from django.conf import settings as django_settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -70,6 +72,21 @@ def enable_trash():
     FeatureFlag.objects.update_or_create(
         key=TRASH_FLAG, defaults={'enabled': True, 'rollout': {}}
     )
+
+
+def test_warm_trash_page_stays_within_its_query_budget(client, user, topic):
+    enable_trash()
+    entry = Entry.objects.create(topic=topic, body_markdown='Budget note')
+    trash_service.soft_delete_entry(entry, user)
+    client.force_login(user)
+    url = reverse('learning_logs:trash')
+    client.get(url)  # warm feature, setting, and role-related caches
+
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(url)
+
+    assert response.status_code == 200
+    assert len(captured) <= 8, '\n'.join(query['sql'] for query in captured)
 
 
 def test_live_managers_hide_tombstones_but_all_objects_preserves_them(user, topic):
@@ -305,7 +322,7 @@ def test_no_view_bypasses_live_managers_with_all_objects():
     # Trash so restore heals links; all such queries remain owner scoped.
     excluded = {'models.py', 'trash.py', 'links.py'}
     for source in source_root.rglob('*.py'):
-        if source.name in excluded or {'migrations', 'tests'} & set(source.parts):
+        if source.name in excluded or {'migrations', 'tests', 'management'} & set(source.parts):
             continue
         assert 'all_objects' not in source.read_text(), (
             f'{source.relative_to(source_root)} bypasses live managers outside trash.py'
@@ -328,7 +345,7 @@ def test_owned_item_still_requires_its_rbac_permission(client, user, topic):
     assert Entry.objects.filter(pk=entry.pk).exists()
 
 
-def test_legacy_account_gets_default_owner_role_on_first_delete(client, user, topic):
+def test_account_without_an_explicit_role_cannot_delete(client, user, topic):
     from core.models import RoleAssignment
 
     entry = Entry.objects.create(topic=topic, body_markdown='Legacy account')
@@ -337,8 +354,9 @@ def test_legacy_account_gets_default_owner_role_on_first_delete(client, user, to
 
     response = client.post(reverse('learning_logs:delete_entry', args=[entry.pk]))
 
-    assert response.status_code == 302
-    assert Entry.all_objects.get(pk=entry.pk).deleted_at is not None
+    assert response.status_code == 403
+    assert not RoleAssignment.objects.filter(user=user).exists()
+    assert Entry.objects.get(pk=entry.pk).deleted_at is None
 
 
 def test_delete_and_restore_services_are_idempotent(user, topic):

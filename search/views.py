@@ -1,5 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
@@ -8,7 +9,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
-from core.config import feature_enabled, settings
+from core.config import feature_enabled, has_all, settings
 from learning_logs.models import Entry, Topic
 from .services import parse_query, safe_snippet, search_documents
 
@@ -16,6 +17,11 @@ from .services import parse_query, safe_snippet, search_documents
 def _enabled(request, key):
     if not feature_enabled(key, user=request.user):
         raise Http404
+
+
+def _require_search_access(request):
+    if not has_all(request.user, ('topic.view', 'entry.view')):
+        raise PermissionDenied
 
 
 def _decorate(docs):
@@ -44,6 +50,7 @@ def _decorate(docs):
 @transaction.atomic
 def results(request):
     _enabled(request, 'search')
+    _require_search_access(request)
     raw = request.GET.get('q', '')
     q = raw[:200]
     filters = {name: request.GET.get(name, '')[:100] for name in ('tag', 'topic', 'state') if request.GET.get(name)}
@@ -64,6 +71,7 @@ def results(request):
 def palette(request):
     _enabled(request, 'search')
     _enabled(request, 'command_palette')
+    _require_search_access(request)
     q = request.GET.get('q', '')[:200]
     if len(q.strip()) >= settings.get('search.min_query_length', scope=request.user, default=2):
         docs = list(search_documents(request.user, q)[:max(1, min(20, int(settings.get('search.palette_limit', scope=request.user, default=8))))])

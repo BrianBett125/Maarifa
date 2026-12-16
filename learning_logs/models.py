@@ -154,6 +154,11 @@ class Entry(SoftDeleteMixin):
                 condition=models.Q(deleted_at__isnull=True),
                 name='entry_live_topic_date_idx',
             ),
+            models.Index(
+                fields=['topic', '-deleted_at', '-id'],
+                condition=models.Q(deleted_at__isnull=False),
+                name='entry_trash_topic_date_idx',
+            ),
         ]
 
     def save(self, *args, **kwargs):

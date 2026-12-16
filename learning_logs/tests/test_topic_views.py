@@ -451,9 +451,9 @@ def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
     with CaptureQueriesContext(connection) as captured:
         client.get(url, {'page': 2})
 
-    # Authorization stays uncached by design, so the permission read costs two
-    # stable queries in addition to the five data/session reads.
-    assert len(captured) <= 7, '\n'.join(query['sql'] for query in captured)
+    # Authorization stays uncached by design; the grant lookup is one bounded
+    # query in addition to the page's data/session reads.
+    assert len(captured) <= 6, '\n'.join(query['sql'] for query in captured)
 
 
 def test_unknown_topic_id_returns_404_not_500(client, user):
