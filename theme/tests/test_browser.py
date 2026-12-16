@@ -119,6 +119,24 @@ def test_app_shell_has_no_axe_violations(app_shell_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
+def test_command_palette_keyboard_and_axe(palette_page, axe):
+    palette_page.keyboard.press('Control+k')
+    dialog = palette_page.locator('[data-palette]')
+    assert dialog.evaluate('(el) => el.open')
+    assert palette_page.locator('#palette-query').evaluate('(el) => el === document.activeElement')
+    palette_page.keyboard.press('ArrowDown')
+    assert palette_page.locator('#palette-query').get_attribute('aria-activedescendant') == 'palette-action-new-topic'
+    palette_page.keyboard.press('ArrowDown')
+    assert palette_page.locator('#palette-query').get_attribute('aria-activedescendant') == 'palette-action-topics'
+    assert palette_page.locator('#palette-action-topics').get_attribute('aria-selected') == 'true'
+    palette_page.keyboard.press('Escape')
+    assert not dialog.evaluate('(el) => el.open')
+    palette_page.keyboard.press('/')
+    assert dialog.evaluate('(el) => el.open')
+    results = axe.run(palette_page)
+    assert results.violations_count == 0, '\n' + results.generate_report()
+
+
 def test_skip_link_is_first_in_tab_order(app_shell_page):
     app_shell_page.keyboard.press('Tab')
     active = app_shell_page.evaluate(

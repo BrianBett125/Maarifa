@@ -9,6 +9,7 @@ import { init as initTagChips } from './tag-chips.js';
 import { initDrafts } from './drafts.js';
 import { initTheme } from './theme.js';
 import { init as initUploads } from './upload.js';
+import { init as initPalette } from './palette.js';
 
 function bootstrap() {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -83,6 +84,7 @@ function bootstrap() {
   initUploads(document);
   initDrafts();
   initTheme();
+  initPalette(document);
 }
 
 if (document.readyState === 'loading') {

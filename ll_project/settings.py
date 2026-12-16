@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     # my apps.
     'core',
     'learning_logs',
+    'search',
     'accounts',
     'theme',
 

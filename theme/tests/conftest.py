@@ -226,6 +226,24 @@ def app_shell_page(page):
 
 
 @pytest.fixture
+def palette_page(page):
+    """The real workspace shell, palette partial, JS, and design-system CSS."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from django.test import RequestFactory
+
+    request = RequestFactory().get('/search/')
+    request.resolver_match = resolve(request.path_info)
+    user = SimpleNamespace(is_authenticated=True, pk=1, id=1, username='learner')
+    with patch('core.config.feature_enabled', side_effect=lambda key, **kwargs: key in {'search', 'command_palette'}):
+        html = render_to_string('theme/base.html', {
+            'user': user, 'request': request, 'messages': [], 'csrf_token': '',
+        }, request=request)
+    return _serve_theme_page(page, html)
+
+
+@pytest.fixture
 def table_page(page):
     """The real topics index template in the browser, with synthetic rows.
 

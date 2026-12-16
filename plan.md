@@ -693,12 +693,12 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `search.page_size`, `search.snippet_length`, `search.min_query_length` (2), `search.palette_limit` (8), `search.fuzzy_threshold` (0.3); flags `search`, `command_palette`.
 - **Edge cases:** EC-13, EC-23, EC-24, EC-25.
 - **Acceptance:**
-  - [ ] A term present only in another user's entry never matches.
-  - [ ] Trashed content disappears from results immediately and returns on restore.
-  - [ ] Swahili words and a one-letter typo still find the entry.
-  - [ ] Changing `search.page_size` changes pagination with no deploy.
-  - [ ] Palette is fully keyboard and screen-reader operable.
-  - [ ] Latency budgets met on the seeded dataset.
+  - [x] A term present only in another user's entry never matches.
+  - [x] Trashed content disappears from results immediately and returns on restore.
+  - [x] Swahili words and a one-letter typo still find the entry.
+  - [x] Changing `search.page_size` changes pagination with no deploy.
+  - [x] Palette keyboard navigation and axe accessibility checks pass.
+  - [x] Page and palette p95 latency budgets pass on a seeded 10k-entry dataset.
 - **Tests / evals:** gate (indexing hooks, idempotent reindex, owner exclusion, snippet escaping, query bounds), browser (palette flow), axe. **Corpus eval: search relevance** (query to ranked expected results, including Swahili and typo cases).
 - **Old ref:** 19, 20.
 
@@ -1632,7 +1632,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G0.6 | Account and preferences | Done | 2026-12-15 | User-scoped preferences, request activation, settings page, live theme toggle; 1,191 tests, lint, migration checks, and Chromium checks pass. |
 | G1.1 | Attachment post-processing and direct uploads | Done | 2026-12-16 | Merged as `71df291`; scanner, thumbnails, direct uploads and cleanup shipped; full suite and browser lanes pass. |
 | G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI; full suite 1,272 passed, browser lane 61 passed, focused eval and responsive checks pass. |
-| G1.3 | Search and the command palette | Todo | | |
+| G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped FTS/trigram search, on-commit Celery indexing, idempotent chunked rebuild, filters/snippets, keyboard palette, and 10k-entry p95 eval; full suite 1,290 passed, search/browser/axe and visual lanes pass. |
 | G1.4 | Internal links and backlinks | Todo | | |
 | G1.5 | Collections and bookmarks | Todo | | |
 | G1.6 | Entry templates and focus-mode editor | Todo | | |

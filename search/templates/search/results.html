@@ -1,0 +1,23 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Search" %} · Maarifa{% endblock %}
+{% block page_header %}<h1>{% trans "Search" %}</h1>{% endblock %}
+{% block content %}
+<form method="get" action="{% url 'search:results' %}" class="mf-search-form">
+  <label for="search-query">{% trans "Search your topics and entries" %}</label>
+  <input id="search-query" name="q" value="{{ q }}" maxlength="200" minlength="{{ minimum }}" type="search" autofocus>
+  {% for key,value in filters.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <button class="mf-btn mf-btn--primary" type="submit">{% trans "Search" %}</button>
+</form>
+{% if filter_chips %}<nav class="mf-search-filters" aria-label="{% trans 'Active search filters' %}">{% for key,value in filter_chips.items %}<span class="mf-filter-chip">{{ key }}: {{ value }}</span>{% endfor %}</nav>{% endif %}
+{% if q|length < minimum %}<p role="status">{% blocktrans with minimum=minimum %}Type at least {{ minimum }} characters to search.{% endblocktrans %}</p>
+{% elif rows %}
+  <p role="status">{% blocktrans count count=page_obj.paginator.count %}{{ count }} result{% plural %}{{ count }} results{% endblocktrans %}</p>
+  <ul class="mf-search-results">{% for row in rows %}<li><a href="{{ row.href }}"><span class="mf-search-result__kind">{{ row.kind }}</span><h2>{{ row.title }}</h2></a><p>{{ row.snippet }}</p></li>{% endfor %}</ul>
+  <nav aria-label="{% trans 'Search result pages' %}" class="mf-pagination">
+    {% if page_obj.has_previous %}<a class="mf-btn mf-btn--secondary" href="?q={{ q|urlencode }}{% for key,value in filters.items %}&{{ key }}={{ value|urlencode }}{% endfor %}&page={{ page_obj.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}
+    <span>{% blocktrans with current=page_obj.number total=page_obj.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</span>
+    {% if page_obj.has_next %}<a class="mf-btn mf-btn--secondary" href="?q={{ q|urlencode }}{% for key,value in filters.items %}&{{ key }}={{ value|urlencode }}{% endfor %}&page={{ page_obj.next_page_number }}">{% trans "Next" %}</a>{% endif %}
+  </nav>
+{% else %}<section class="mf-empty" aria-labelledby="search-empty-title"><h2 id="search-empty-title">{% trans "No results found" %}</h2><p>{% trans "Try a shorter phrase, check the spelling, or remove a filter." %}</p></section>{% endif %}
+{% endblock %}

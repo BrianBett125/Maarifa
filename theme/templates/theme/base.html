@@ -1,4 +1,4 @@
-{% load static %}{% load django_bootstrap5 %}<!doctype html>
+{% load static %}{% load django_bootstrap5 maarifa %}<!doctype html>
 <html lang="{{ request.ui_preferences.language|default:'en' }}" data-theme-preference="{{ request.ui_preferences.theme|default:'system' }}" data-density="{{ request.ui_preferences.density|default:'comfortable' }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
 <head>
   <meta charset="utf-8">
@@ -61,6 +61,19 @@
     <a class="mf-skip-link" href="#main-content">Skip to main content</a>
 
     {% include "theme/components/nav.html" with user=user request=request csrf_token=csrf_token only %}
+
+    {% if user.is_authenticated %}{% feature_enabled "search" as show_search %}{% feature_enabled "command_palette" as show_command_palette %}{% if show_search and show_command_palette %}
+      <dialog class="mf-palette" data-palette aria-labelledby="palette-title" aria-modal="true">
+        <h2 class="visually-hidden" id="palette-title">Search and commands</h2>
+        <form method="get" action="{% url 'search:results' %}" class="mf-palette__form">
+          <label class="visually-hidden" for="palette-query">Search</label>
+          <input id="palette-query" type="search" name="q" autocomplete="off" placeholder="Search topics and entries…" maxlength="200" hx-get="{% url 'search:palette' %}" hx-trigger="input changed delay:180ms" hx-target="#palette-results" hx-swap="innerHTML" aria-controls="palette-results" aria-activedescendant="">
+          <kbd>Esc</kbd>
+        </form>
+        <div id="palette-results" aria-live="polite">{% include "search/_palette_results.html" with rows=None q="" %}</div>
+        <section class="mf-palette__recent" data-recent-searches hidden aria-label="Recent searches"><h3>Recent searches</h3><ul data-recent-list></ul><button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-clear-recent>Clear</button></section>
+      </dialog>
+    {% endif %}{% endif %}
 
     {% include "theme/components/messages.html" with messages=messages only %}
 

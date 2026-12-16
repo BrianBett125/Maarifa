@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="mf-palette-results">
+  {% if not rows %}{% if q %}<p class="mf-palette-empty" role="status">{% trans "No matching notes" %}</p>{% else %}<p class="mf-palette-empty" role="status">{% trans "Type to search your notes" %}</p>{% endif %}{% endif %}
+  <div role="listbox" aria-label="{% trans 'Search results and actions' %}">
+  {% for row in rows %}<a role="option" id="palette-option-{{ forloop.counter0 }}" class="mf-palette-option" href="{{ row.href }}"><span>{{ row.kind }}</span><strong>{{ row.title }}</strong><small>{{ row.snippet }}</small></a>{% endfor %}
+  <a role="option" id="palette-action-new-topic" class="mf-palette-option" href="{% url 'learning_logs:new_topic' %}"><span>{% trans "Action" %}</span><strong>{% trans "New topic" %}</strong></a>
+  <a role="option" id="palette-action-topics" class="mf-palette-option" href="{% url 'learning_logs:topics' %}"><span>{% trans "Action" %}</span><strong>{% trans "Go to Topics" %}</strong></a>
+  </div>
+</div>
