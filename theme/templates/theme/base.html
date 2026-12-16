@@ -71,7 +71,11 @@
           <kbd>Esc</kbd>
         </form>
         <div id="palette-results" aria-live="polite">{% include "search/_palette_results.html" with rows=None q="" %}</div>
-        <section class="mf-palette__recent" data-recent-searches hidden aria-label="Recent searches"><h3>Recent searches</h3><ul data-recent-list></ul><button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-clear-recent>Clear</button></section>
+        <section class="mf-palette__recent" data-recent-searches hidden aria-label="Recent searches">
+          <h3>Recent searches</h3>
+          <ul data-recent-list></ul>
+          <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-clear-recent>Clear</button>
+        </section>
       </dialog>
     {% endif %}{% endif %}
 
