@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from core.models import FeatureFlag, Setting
 from learning_logs import collections
-from learning_logs.models import Bookmark, CollectionItem, Entry, Topic
+from learning_logs.models import Bookmark, Collection, CollectionItem, Entry, Topic
 
 pytestmark = pytest.mark.django_db
 
@@ -43,6 +43,73 @@ def test_depth_cap_and_cycle_rejection(user):
         collections.create_collection(user, 'Too deep', child)
     with pytest.raises(ValidationError, match='beneath itself'):
         collections.move_collection(user, root.pk, 'into', child.pk)
+
+
+def test_collection_service_validation_and_reordering(user, other):
+    with pytest.raises(ValidationError, match='Unsupported'):
+        collections.target_for(user, 'unsupported', 1)
+    with pytest.raises(ValidationError, match='Unsupported'):
+        collections._target_type('unsupported')
+    with pytest.raises(ValidationError, match='required'):
+        collections.create_collection(user, '  ')
+
+    first = collections.create_collection(user, 'First')
+    second = collections.create_collection(user, 'Second')
+    assert collections.move_collection(user, first.pk, 'up').position == 0
+    assert collections.move_collection(user, second.pk, 'up').position == 0
+    assert collections.move_collection(user, second.pk, 'down').position == 1
+    assert collections.move_collection(user, first.pk, 'down').position == 1
+    with pytest.raises(ValidationError, match='Invalid collection move'):
+        collections.move_collection(user, first.pk, 'sideways')
+    foreign = collections.create_collection(other, 'Foreign parent')
+    with pytest.raises(Collection.DoesNotExist):
+        collections.create_collection(user, 'Foreign child', parent=foreign)
+
+    Setting.objects.filter(key='collections.max_depth').update(value='bad')
+    cache.clear()
+    assert collections._max_depth() == 4
+
+
+def test_move_collection_checks_subtree_depth_and_can_reparent(user):
+    Setting.objects.update_or_create(key='collections.max_depth', scope_type='global', scope_id=None,
+                                     defaults={'value': 3, 'value_type': 'int'})
+    cache.clear()
+    source = collections.create_collection(user, 'Source')
+    child = collections.create_collection(user, 'Nested', source)
+    target = collections.create_collection(user, 'Target')
+    deep_parent = collections.create_collection(user, 'Deep parent', target)
+    moved = collections.move_collection(user, source.pk, 'into', target.pk)
+    assert moved.parent_id == target.pk
+    assert child.parent_id == source.pk
+
+    Setting.objects.filter(key='collections.max_depth').update(value=2)
+    cache.clear()
+    with pytest.raises(ValidationError, match='depth'):
+        collections.move_collection(user, source.pk, 'into', deep_parent.pk)
+
+
+def test_collection_item_invalid_setting_entry_target_and_stale_rows(user):
+    collection = collections.create_collection(user, 'Mixed targets')
+    topic = Topic.objects.create(owner=user, text='Entry topic')
+    entry = Entry.objects.create(topic=topic, title='Entry')
+    item = collections.add_item(user, collection.pk, 'entry', entry.pk)
+    assert collections.live_items(collection)[0].target == entry
+    with pytest.raises(ValidationError, match='Unsupported'):
+        collections.add_item(user, collection.pk, 'unknown', 1)
+
+    Setting.objects.update_or_create(key='collections.max_items', scope_type='global', scope_id=None,
+                                     defaults={'value': 1, 'value_type': 'int'})
+    cache.clear()
+    assert collections.add_item(user, collection.pk, 'entry', entry.pk).pk == item.pk
+    Setting.objects.filter(key='collections.max_items').update(value='bad')
+    cache.clear()
+    other_topic = Topic.objects.create(owner=user, text='Second topic')
+    assert collections.add_item(user, collection.pk, 'topic', other_topic.pk)
+
+    stale = collections.add_item(user, collection.pk, 'topic', other_topic.pk)
+    Topic.all_objects.filter(pk=other_topic.pk).delete()
+    assert stale in CollectionItem.objects.all()
+    assert collections.live_items(collection) == [item]
 
 
 def test_add_is_owner_scoped_and_trashed_targets_are_hidden(user, other):

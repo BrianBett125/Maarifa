@@ -57,7 +57,8 @@ def create_collection(owner, name, parent=None):
         parent = Collection.objects.select_for_update().get(pk=parent.pk, owner=owner)
         if _collection_depth(parent) + 1 > _max_depth():
             raise ValidationError('Maximum collection depth reached.')
-    position = (Collection.objects.filter(owner=owner, parent=parent).aggregate(v=Max('position'))['v'] or -1) + 1
+    max_position = Collection.objects.filter(owner=owner, parent=parent).aggregate(v=Max('position'))['v']
+    position = (max_position if max_position is not None else -1) + 1
     return Collection.objects.create(owner=owner, name=name[:120], parent=parent, position=position)
 
 
@@ -85,7 +86,8 @@ def move_collection(owner, collection_id, direction, parent_id=None):
     if _collection_depth(parent) + _subtree_height(collection) > _max_depth():
         raise ValidationError('Maximum collection depth reached.')
     collection.parent = parent
-    collection.position = (Collection.objects.filter(owner=owner, parent=parent).aggregate(v=Max('position'))['v'] or -1) + 1
+    max_position = Collection.objects.filter(owner=owner, parent=parent).aggregate(v=Max('position'))['v']
+    collection.position = (max_position if max_position is not None else -1) + 1
     collection.save(update_fields=['parent', 'position'])
     return collection
 
@@ -104,7 +106,8 @@ def add_item(owner, collection_id, kind, object_id):
         cap = 500
     if collection.items.count() >= cap:
         raise ValidationError('Collection item limit reached.')
-    position = (collection.items.aggregate(v=Max('position'))['v'] or -1) + 1
+    max_position = collection.items.aggregate(v=Max('position'))['v']
+    position = (max_position if max_position is not None else -1) + 1
     return CollectionItem.objects.create(collection=collection, content_type=content_type, object_id=target.pk, position=position)
 
 
