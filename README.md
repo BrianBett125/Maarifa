@@ -460,7 +460,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.3, Search and the command palette.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -474,7 +474,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G1.2 | Version history and restore | Done | 2026-12-16 | Immutable snapshots, optimistic restore, pin-aware pruning, owner-scoped word diffs, and flag-gated history UI shipped; 1,272 tests, 61 browser checks, focused restore eval, responsive viewports, lint, and migration checks pass. |
 | G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped PostgreSQL search, async indexing and rebuild, keyboard palette, relevance evaluation, browser/accessibility checks; 1,290 tests pass. |
 | G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks and keyboard picker; full suite: 1,302 passed, browser/axe and 320/375px checks pass. |
-| G1.5 | Collections and bookmarks | Todo | | |
+| G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Verification: 11 focused tests, browser tree/bookmark flow, RBAC denial, and Ruff pass. The 10k-entry palette p95 issue (247 ms vs 150 ms) belongs to G1.3. |
 | G1.6 | Entry templates and focus-mode editor | Todo | | |
 | G1.7 | RBAC sweep and database optimization | Todo | | |
 | G1.8 | Public site v2 and onboarding | Todo | | |
