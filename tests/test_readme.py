@@ -140,6 +140,12 @@ def test_readme_shows_build_coverage_version_and_maintenance_badges():
     missing = [source for source in REQUIRED_BADGE_SOURCES if source not in readme]
 
     assert missing == [], f'README is missing badges: {missing}'
+    assert 'badge.svg?branch=main' in readme, (
+        'the CI badge must report the default branch, not another branch run'
+    )
+    assert 'ci.yml?query=branch%3Amain' in readme, (
+        'the CI badge link must open the main-branch workflow runs'
+    )
 
 
 def test_version_badge_matches_the_release_line():

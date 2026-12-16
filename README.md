@@ -6,8 +6,8 @@
 <p align="center"><strong>Learn. Reflect. Understand. Grow.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml">
-    <img src="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml/badge.svg"
+  <a href="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml?query=branch%3Amain">
+    <img src="https://github.com/BrianBett125/Maarifa/actions/workflows/ci.yml/badge.svg?branch=main"
          alt="CI status">
   </a>
   <a href=".github/badges/coverage.json">
@@ -415,7 +415,7 @@ conventions are documented in [theme/README.md](theme/README.md).
 | Markdown | `Markdown` for parsing, `nh3` for sanitizing, `Pygments` for code highlighting |
 | Testing | `pytest` and `pytest-django` on PostgreSQL, `pytest-cov` for coverage |
 | Linting | `ruff` (Python), `djlint` (templates) |
-| CI | GitHub Actions (lint, template lint, migration check, tests with a coverage floor, browser accessibility lane) |
+| CI | GitHub Actions (lint, template lint, migration check, tests with a coverage floor, browser accessibility, responsive, and visual lanes) |
 | Deployment | Scalingo is primary (gunicorn, worker, beat, WhiteNoise); Vercel is demo/preview only |
 
 Exact versions are pinned in [requirements.txt](requirements.txt) and
@@ -696,7 +696,7 @@ DJANGO_DEBUG=False DJANGO_ALLOWED_HOSTS=example.com python manage.py check --dep
 ```
 
 CI runs the same lint, template lint, migration check, and test steps on every
-push and pull request, plus a browser lane, in
+push and pull request, plus browser accessibility, responsive, and visual lanes, in
 [.github/workflows/ci.yml](.github/workflows/ci.yml).
 The template lint covers all four production Django template trees: accounts,
 core, learning logs, and theme. Coverage reports print two decimal places so a
