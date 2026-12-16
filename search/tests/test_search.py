@@ -3,9 +3,12 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
+from django.db import connection
 from django.urls import reverse
 
 from core.models import FeatureFlag, Setting
+from core.models import Role, RoleAssignment
 from learning_logs.models import ContentTag, Entry, Tag, Topic
 from search.indexing import index_object, reindex_all
 from search.models import SearchDocument
@@ -16,12 +19,16 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(username='search-owner', password='secret123')
+    user = User.objects.create_user(username='search-owner', password='secret123')
+    RoleAssignment.objects.create(role=Role.objects.get(name='owner'), user=user)
+    return user
 
 
 @pytest.fixture
 def other(db):
-    return User.objects.create_user(username='search-other', password='secret123')
+    user = User.objects.create_user(username='search-other', password='secret123')
+    RoleAssignment.objects.create(role=Role.objects.get(name='owner'), user=user)
+    return user
 
 
 @pytest.fixture(autouse=True)
@@ -141,6 +148,20 @@ def test_search_and_palette_routes_obey_flags(user):
     FeatureFlag.objects.filter(key='command_palette').update(enabled=False)
     cache.clear()
     assert client.get(reverse('search:palette'), {'q': 'notes'}).status_code == 404
+
+
+def test_warm_search_page_stays_within_its_query_budget(user):
+    indexed_entry(user, 'budgeted search note', title='Budget')
+    client = Client()
+    client.force_login(user)
+    url = reverse('search:results')
+    client.get(url, {'q': 'budgeted'})  # warm flags, settings, and content types
+
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(url, {'q': 'budgeted'})
+
+    assert response.status_code == 200
+    assert len(captured) <= 12, '\n'.join(query['sql'] for query in captured)
 
 
 def test_live_page_size_setting_changes_pagination(user):

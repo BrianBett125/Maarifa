@@ -15,17 +15,22 @@ import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
 
+from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
 
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(username='alice', password='alice-pass-123')
+    user = User.objects.create_user(username='alice', password='alice-pass-123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture
 def other_user(db):
-    return User.objects.create_user(username='bob', password='bob-pass-123')
+    user = User.objects.create_user(username='bob', password='bob-pass-123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture

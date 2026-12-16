@@ -1479,7 +1479,7 @@ Existing: `topic`, `entry` (Draft, In progress, Reviewing, Mastered). New: `road
 
 ### 14.4 Roles and permissions
 
-Existing roles `owner, editor, viewer, moderator`; existing permissions `topic.publish, topic.edit, topic.delete, entry.create, entry.edit, entry.delete, space.moderate`. New permissions (added as rows by the slice that needs them): `tag.manage`, `collection.manage`, `deck.manage`, `roadmap.manage`, `share.create`, `comment.create`, `comment.moderate`, `export.create`, `import.create`, `api.token.create`.
+Existing roles `owner, editor, viewer, moderator`; existing permissions `topic.publish, topic.edit, topic.delete, entry.create, entry.edit, entry.delete, space.moderate`. G1.7 adds `topic.view`, `entry.view`, `collection.view`, `bookmark.manage`, and `tag.manage` as seeded data rows; the default viewer can read owned content and manage personal bookmarks but cannot edit content. Other planned permissions (added as rows by the slice that needs them): `collection.manage`, `deck.manage`, `roadmap.manage`, `share.create`, `comment.create`, `comment.moderate`, `export.create`, `import.create`, `api.token.create`.
 
 ### 14.5 Schedules (`ScheduleConfig` rows)
 
@@ -1636,7 +1636,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks, keyboard picker, sanitizer integration, contract and Markdown eval; 1,302 tests pass, browser/axe and responsive checks pass. |
 | G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Follow-up verification: 11 focused tests, browser tree/bookmark flow, RBAC denial, and Ruff pass. The 10k-entry palette p95 issue (247 ms vs 150 ms) belongs to G1.3. |
 | G1.6 | Entry templates and focus-mode editor | Done | 2026-12-16 | Six sanitized system templates, owner-scoped personal templates with a transactional per-user cap, template picker/save/edit/delete flow, and keyboard-first focus/split editor controls. Added root-relative static URLs so editor modules load on nested entry routes. Focused gate/browser suite: 31 passed; template corpus eval passed. |
-| G1.7 | RBAC sweep and database optimization | Todo | | |
+| G1.7 | RBAC sweep and database optimization | In progress | | Explicit grants and two-user route coverage, workflow deletion guards, DEBUG-only demo seeding, and EXPLAIN-backed trash index are implemented. On 10k entries, measured p95: topics 57.2 ms, topic detail 52.1 ms, search 136.0 ms. Browser/visual and final acceptance review remain. |
 | G1.8 | Public site v2 and onboarding | Todo | | |
 | G2.1 | Learning events and daily aggregates | Todo | | |
 | G2.2 | Dashboard, heatmap and progress | Todo | | |

@@ -560,10 +560,11 @@ def test_a_new_entity_starts_with_no_workflow_state(user):
     assert topic.workflow_state is None
 
 
-def test_deleting_a_state_nulls_the_entity_fk(user):
+def test_deleting_an_in_use_state_is_blocked_without_changing_entity_fk(user):
     definition = make_definition('test.setnull', entity='topic')
     state = make_state(definition, 'Solo')
     topic = Topic.objects.create(text='Python', owner=user, workflow_state=state)
-    state.delete()
+    with pytest.raises(ValidationError, match='Move those records'):
+        state.delete()
     topic.refresh_from_db()
-    assert topic.workflow_state is None
+    assert topic.workflow_state == state

@@ -11,6 +11,7 @@ from django.test import Client
 from django.urls import reverse
 
 from core.models import FeatureFlag
+from core.rbac import assign_owner_role
 from django.db.models import F
 
 from learning_logs.models import Entry, Topic
@@ -22,6 +23,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.eval]
 
 def test_swahili_typo_relevance_and_search_budgets():
     user = User.objects.create_user(username='search-eval')
+    assign_owner_role(user)
     topic = Topic.objects.create(owner=user, text='Kiswahili')
     entries = [Entry(topic=topic, title=f'Note {i}', body_markdown=(
         'Elimu ya mazingira ni muhimu kwa jamii ya Kiswahili.' if i == 0

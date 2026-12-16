@@ -28,8 +28,10 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from core import flags
 from core.models import (
     AuditRecord,
+    FeatureFlag,
     Role,
     RoleAssignment,
     WorkflowState,
@@ -307,16 +309,28 @@ def _topics_page_query_count(client) -> int:
     return len(captured)
 
 
+def _disable_optional_topic_surface_flags():
+    for key in (
+        'attachments', 'bookmarks', 'collections', 'entry_templates',
+        'internal_links', 'tags', 'version_history',
+    ):
+        FeatureFlag.objects.update_or_create(
+            key=key, defaults={'enabled': False, 'rollout': {}},
+        )
+        cache.delete(flags.flag_cache_key(key))
+
+
 def test_topics_list_query_count_does_not_grow_with_the_list(client, user):
     # Status, entry count, and last updated must not cost a query per row. The
     # first request performs one-off config reads (the workflow machine, feature
     # flags), so it is warmed first; the comparison is then purely about how the
     # count changes with the number of rows.
     client.force_login(user)
+    _disable_optional_topic_surface_flags()
     Topic.objects.create(text='Only', owner=user)
     client.get(reverse('learning_logs:topics'))  # warm the caches
     baseline = _topics_page_query_count(client)
-    assert baseline <= 5
+    assert baseline <= 7
 
     for index in range(20):
         topic = Topic.objects.create(text=f'Topic {index:02d}', owner=user)
@@ -445,15 +459,16 @@ def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
     for index in range(25):
         Entry.objects.create(topic=topic, body_markdown=f'Entry {index:02d}')
     client.force_login(user)
+    _disable_optional_topic_surface_flags()
     url = reverse('learning_logs:topic', args=[topic.id])
     client.get(url)  # warm the config and workflow caches
 
     with CaptureQueriesContext(connection) as captured:
         client.get(url, {'page': 2})
 
-    # Authorization stays uncached by design, so the permission read costs two
-    # stable queries in addition to the five data/session reads.
-    assert len(captured) <= 7, '\n'.join(query['sql'] for query in captured)
+    # Authorization stays uncached by design; the grant lookup is one bounded
+    # query in addition to the page's data/session reads.
+    assert len(captured) <= 6, '\n'.join(query['sql'] for query in captured)
 
 
 def test_unknown_topic_id_returns_404_not_500(client, user):

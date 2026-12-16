@@ -402,6 +402,13 @@ def test_a_direct_grant_grants_its_permission(user):
     assert has(user, 'doc.publish') is True
 
 
+def test_has_resolves_direct_and_group_grants_in_one_query(user, django_assert_num_queries):
+    group = Group.objects.create(name='query-budget-writers')
+    _grant(_role('query-budget-role', [_permission('doc.publish')]), group=group)
+    user.groups.add(group)
+    django_assert_num_queries(1, has, user, 'doc.publish')
+
+
 def test_a_role_that_lacks_the_permission_is_denied(user):
     _grant(_role('test-viewer', [_permission('doc.read')]), user=user)
     assert has(user, 'doc.publish') is False
@@ -685,6 +692,11 @@ def test_a_role_guard_is_checked_against_the_grants(user):
 # --- Seed integrity ---------------------------------------------------------
 
 SEEDED_PERMISSIONS = {
+    'topic.view',
+    'entry.view',
+    'collection.view',
+    'bookmark.manage',
+    'tag.manage',
     'topic.publish',
     'topic.edit',
     'topic.delete',
@@ -697,6 +709,7 @@ SEEDED_PERMISSIONS = {
 
 SEEDED_ROLES = {
     'owner': {
+        'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
         'topic.publish',
         'topic.edit',
         'topic.delete',
@@ -705,13 +718,19 @@ SEEDED_ROLES = {
         'entry.delete',
         'collection.manage',
     },
-    'editor': {'topic.publish', 'topic.edit', 'entry.create', 'entry.edit'},
-    'viewer': set(),
-    'moderator': {'space.moderate', 'topic.publish', 'entry.edit'},
+    'editor': {
+        'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
+        'topic.publish', 'topic.edit', 'entry.create', 'entry.edit',
+    },
+    'viewer': {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage'},
+    'moderator': {
+        'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
+        'space.moderate', 'topic.publish', 'entry.edit',
+    },
 }
 
 
-def test_the_seven_permissions_are_seeded():
+def test_domain_permissions_are_seeded():
     seeded = set(Permission.objects.values_list('codename', flat=True))
     assert SEEDED_PERMISSIONS <= seeded
 
@@ -723,8 +742,9 @@ def test_each_seeded_role_grants_exactly_its_permissions(name):
     assert granted == SEEDED_ROLES[name]
 
 
-def test_viewer_is_seeded_without_permissions():
-    assert not Role.objects.get(name='viewer').permissions.exists()
+def test_viewer_gets_read_and_personal_actions_but_not_content_writes():
+    granted = set(Role.objects.get(name='viewer').permissions.values_list('codename', flat=True))
+    assert granted == {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage'}
 
 
 def test_no_role_assignments_are_seeded():
@@ -823,6 +843,7 @@ def test_admin_rejects_a_grant_with_no_subject(admin_client):
 def test_admin_role_changelist_shows_grant_counts(admin_client):
     response = admin_client.get(reverse('admin:core_role_changelist'))
     assert response.status_code == 200
-    # The seeded owner role grants seven permissions and has no assignments.
+    # The seeded owner role has explicit read, write, tag, collection, and
+    # bookmark grants and has no assignments.
     html = response.content.decode()
-    assert 'field-permission_count">7<' in html
+    assert 'field-permission_count">12<' in html

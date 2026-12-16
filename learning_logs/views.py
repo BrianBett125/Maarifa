@@ -30,11 +30,12 @@ from core.config import (
     max_editor_chars,
     editor_autosave_seconds,
     has,
+    has_all,
+    has_any,
     policy_for,
     render_markdown,
     transition,
 )
-from core.rbac import ensure_owner_role
 from core.media import normalize_content_type
 from core.rendering import RenderInputTooLarge
 from core.config import settings as config_settings
@@ -198,9 +199,16 @@ def _require_permission(user, codename):
         raise PermissionDenied
 
 
-def _ensure_legacy_owner_role(user):
-    """Assign the seeded owner role to a legacy account before its first write."""
-    ensure_owner_role(user)
+def _require_any_permission(user, *codenames):
+    """Authorize an operation requiring any one of a small permission set."""
+    if not has_any(user, codenames):
+        raise PermissionDenied
+
+
+def _require_permissions(user, *codenames):
+    """Authorize an operation requiring all listed grants in one query."""
+    if not has_all(user, codenames):
+        raise PermissionDenied
 
 
 def index(request):
@@ -259,6 +267,7 @@ def topics(request):
     through a fixed whitelist before they can reach ``order_by``. Pagination
     uses the global ``ui.page_size`` and ``ui.page_size_max`` settings.
     """
+    _require_permission(request.user, 'topic.view')
     topics = (
         Topic.objects.filter(owner=request.user)
         .select_related('workflow_state')
@@ -323,6 +332,7 @@ def topic(request, topic_id):
     # Scope the lookup to the owner: another user's topic and a nonexistent id
     # both 404, so the view never confirms that someone else's topic exists.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    _require_permissions(request.user, 'topic.view', 'entry.view')
     context = _topic_context(topic, request)
     return render_page_or_fragment(
         request,
@@ -480,6 +490,7 @@ def _configure_link_picker(form, request):
 @login_required
 def new_topic(request):
     """Add a new topic."""
+    _require_permission(request.user, 'topic.edit')
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     if request.method != 'POST':
         # No data submitted; create a blank form.
@@ -515,6 +526,7 @@ def new_entry(request, topic_id):
     """Add a new entry for a particular topic."""
     # Scope to the owner: another user's topic and a nonexistent id both 404.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    _require_permission(request.user, 'entry.create')
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     templates_enabled = feature_enabled(ENTRY_TEMPLATES_FLAG, user=request.user)
     selected_template = None
@@ -579,6 +591,7 @@ def edit_entry(request, entry_id):
     # Scope through the topic owner: another user's entry and a nonexistent id
     # both 404, so the view never confirms that a private entry exists.
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.edit')
 
     topic = entry.topic
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
@@ -615,6 +628,13 @@ def edit_entry(request, entry_id):
                     'conflict': True, 'submitted_title': request.POST.get('title', ''),
                     'submitted_body': request.POST.get('body_markdown', ''),
                     'templates_enabled': templates_enabled,
+                    'save_template_form': EntryTemplateForm(
+                        instance=EntryTemplate(owner=request.user),
+                        initial={
+                            'name': entry.title or _('Untitled entry'),
+                            'body_markdown': entry.body_markdown,
+                        },
+                    ),
                 }, status=409)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
@@ -658,6 +678,7 @@ def template_picker(request):
     except (TypeError, ValueError) as exc:
         raise Http404 from exc
     topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    _require_permission(request.user, 'topic.view')
     templates = _template_preview_context(_visible_templates(request.user))
     is_htmx = request.headers.get('HX-Request') == 'true'
     response = render(
@@ -675,7 +696,6 @@ def template_picker(request):
 @require_POST
 def save_as_template(request, entry_id):
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.edit')
     form_data = request.POST.copy()
     form_data['body_markdown'] = entry.body_markdown
@@ -716,7 +736,6 @@ def save_as_template(request, entry_id):
 @_entry_templates_required
 def template_edit(request, template_id):
     template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.create')
     form = EntryTemplateForm(request.POST or None, instance=template)
     if request.method == 'POST' and form.is_valid():
@@ -731,7 +750,6 @@ def template_edit(request, template_id):
 @require_POST
 def template_delete(request, template_id):
     template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
-    _ensure_legacy_owner_role(request.user)
     _require_permission(request.user, 'entry.create')
     template.delete()
     messages.success(request, _('Template deleted.'))
@@ -743,6 +761,7 @@ def template_delete(request, template_id):
 def entry_history(request, entry_id):
     """Show retained snapshots for one live entry owned by the current user."""
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.view')
     versions = list(entry.versions.select_related('author').order_by('-revision'))
     revision_sizes = {
         entry.version: len(entry.title) + len(entry.body_markdown),
@@ -769,6 +788,7 @@ def entry_history(request, entry_id):
 def entry_version(request, entry_id, revision):
     """Render one owned retained version, or the current revision."""
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.view')
     if revision == entry.version:
         version = None
         title, body_markdown = entry.title, entry.body_markdown
@@ -786,6 +806,7 @@ def entry_version(request, entry_id, revision):
 def entry_diff(request, entry_id):
     """Compare two retained or current revisions with escaped word segments."""
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.view')
     try:
         revision_a = int(request.GET.get('a', ''))
         revision_b = int(request.GET.get('b', ''))
@@ -806,6 +827,7 @@ def entry_diff(request, entry_id):
 @require_POST
 def restore_entry_version(request, entry_id, revision):
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.edit')
     try:
         expected = int(request.POST.get('version', ''))
         restored = editing_service.restore_entry_version(
@@ -828,6 +850,7 @@ def restore_entry_version(request, entry_id, revision):
 @require_POST
 def pin_entry_version(request, entry_id, revision):
     entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.edit')
     try:
         editing_service.set_entry_version_pinned(
             entry_id=entry.pk, owner=request.user, revision=revision,
@@ -848,6 +871,7 @@ def edit_topic(request, topic_id):
     reassign the topic.
     """
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    _require_permission(request.user, 'topic.edit')
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
 
     if request.method != 'POST':
@@ -902,10 +926,9 @@ def delete_topic(request, topic_id):
     entries the learner had already trashed independently.
     """
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
+    _require_permission(request.user, 'topic.delete')
 
     if request.method == 'POST':
-        _ensure_legacy_owner_role(request.user)
-        _require_permission(request.user, 'topic.delete')
         trash_service.soft_delete_topic(topic, request.user)
         if request.headers.get('HX-Request') == 'true':
             response = render(request, 'learning_logs/fragments/_deleted_notice.html', {
@@ -939,11 +962,10 @@ def delete_entry(request, entry_id):
     # Scope through the topic owner: another user's entry and a nonexistent id
     # both 404, so the view never confirms that a private entry exists.
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.delete')
     topic = entry.topic
 
     if request.method == 'POST':
-        _ensure_legacy_owner_role(request.user)
-        _require_permission(request.user, 'entry.delete')
         trash_service.soft_delete_entry(entry, request.user)
         if request.headers.get('HX-Request') == 'true':
             response = render(request, 'learning_logs/fragments/_deleted_notice.html', {
@@ -972,6 +994,7 @@ def delete_entry(request, entry_id):
 @_trash_required
 def trash(request):
     """Show this owner's soft-deleted content, newest deletion first."""
+    _require_permissions(request.user, 'topic.view', 'entry.view')
     page_size, page_size_max = _list_page_size()
     items, total, page, last_page = trash_service.page_for_user(
         request.user, request.GET.get('page'), request.GET.get('per_page'),
@@ -1079,6 +1102,7 @@ def empty_trash(request):
 @login_required
 @_tags_required
 def tag_suggest(request):
+    _require_permission(request.user, 'tag.manage')
     matches = tagging_service.suggestions(
         request.user, request.GET.get('q', request.GET.get('tag_names', '')), limit=10
     )
@@ -1100,7 +1124,7 @@ def _owned_taggable(kind, object_id, user):
 @require_POST
 def set_tags_view(request, kind, object_id):
     obj = _owned_taggable(kind, object_id, request.user)
-    _require_permission(request.user, 'topic.edit' if kind == 'topic' else 'entry.edit')
+    _require_permission(request.user, 'tag.manage')
     raw_names = request.POST.get('tag_names', '')
     try:
         names = json.loads(raw_names) if raw_names.lstrip().startswith('[') else raw_names.split(',')
@@ -1124,7 +1148,7 @@ def set_tags_view(request, kind, object_id):
 @login_required
 @_tags_required
 def tags_view(request):
-    _require_permission(request.user, 'topic.edit')
+    _require_permission(request.user, 'tag.manage')
     tags = list(Tag.objects.filter(owner=request.user))
     counts = tagging_service.live_assignment_counts(request.user)
     for tag in tags:
@@ -1137,7 +1161,7 @@ def tags_view(request):
 @require_POST
 def tag_rename(request, tag_id):
     get_object_or_404(Tag, pk=tag_id, owner=request.user)
-    _require_permission(request.user, 'topic.edit')
+    _require_permission(request.user, 'tag.manage')
     try:
         tagging_service.rename_tag(request.user, tag_id, request.POST.get('name', ''))
     except Tag.DoesNotExist as exc:
@@ -1157,7 +1181,7 @@ def tag_merge(request, tag_id):
         target_id = int(request.POST.get('target_id', ''))
         get_object_or_404(Tag, pk=tag_id, owner=request.user)
         get_object_or_404(Tag, pk=target_id, owner=request.user)
-        _require_permission(request.user, 'topic.edit')
+        _require_permission(request.user, 'tag.manage')
         tagging_service.merge_tags(request.user, tag_id, target_id)
     except Tag.DoesNotExist as exc:
         raise Http404 from exc
@@ -1176,7 +1200,7 @@ def tag_merge(request, tag_id):
 @require_POST
 def tag_delete(request, tag_id):
     get_object_or_404(Tag, pk=tag_id, owner=request.user)
-    _require_permission(request.user, 'topic.edit')
+    _require_permission(request.user, 'tag.manage')
     try:
         tagging_service.delete_tag(request.user, tag_id)
     except Tag.DoesNotExist as exc:
@@ -1211,6 +1235,7 @@ def preview_markdown(request):
     leaves the server, which is what makes it safe for the client to assign to
     ``innerHTML``.
     """
+    _require_any_permission(request.user, 'entry.create', 'entry.edit')
     if not _rich_editor_enabled(request):
         raise Http404('rich_editor is not enabled')
     markdown = request.POST.get('body_markdown', '')
@@ -1226,6 +1251,7 @@ def preview_markdown(request):
 @require_GET
 def link_targets(request):
     """Owner-scoped targets for the ``[[`` editor picker."""
+    _require_permissions(request.user, 'topic.view', 'entry.view')
     query = request.GET.get('q', '').strip()[:100]
     rows = []
     if len(query) >= 2:
@@ -1245,6 +1271,7 @@ def link_targets(request):
 @require_GET
 def entry_backlinks(request, entry_id):
     entry = get_object_or_404(Entry.objects.select_related('topic'), pk=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.view')
     sources = links_service.backlinks_for(request.user, entry=entry)
     return render(request, 'learning_logs/fragments/_backlinks.html', {'sources': sources})
 
@@ -1254,6 +1281,7 @@ def entry_backlinks(request, entry_id):
 @require_GET
 def topic_backlinks(request, topic_id):
     topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    _require_permission(request.user, 'topic.view')
     sources = links_service.backlinks_for(request.user, topic=topic)
     return render(request, 'learning_logs/fragments/_backlinks.html', {'sources': sources})
 
@@ -1298,6 +1326,7 @@ def upload_attachment(request, entry_id):
     A valid file is persisted and the user returns to the topic.
     """
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.edit')
 
     if entry.attachments.count() >= max_attachments_per_entry():
         form = AttachmentForm(request.POST, request.FILES)
@@ -1332,6 +1361,7 @@ def upload_attachment(request, entry_id):
 def presign_attachment(request, entry_id):
     """Create an owner-scoped pending row and presigned S3 PUT URL."""
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
+    _require_permission(request.user, 'entry.edit')
     if not hasattr(default_storage, 'bucket'):
         return JsonResponse({'error': 'Direct uploads require configured S3 storage.'}, status=503)
     try:
@@ -1371,6 +1401,7 @@ def confirm_attachment(request, attachment_id):
     """Verify an uploaded object exists with the promised size, then scan it."""
     attachment = get_object_or_404(Attachment, pk=attachment_id, entry__topic__owner=request.user,
                                    status=Attachment.STATUS_PENDING)
+    _require_permission(request.user, 'entry.edit')
     if not hasattr(default_storage, 'bucket'):
         return JsonResponse({'error': 'Direct uploads require configured S3 storage.'}, status=503)
     try:
@@ -1395,6 +1426,7 @@ def confirm_attachment(request, attachment_id):
 @require_GET
 def attachment_status(request, attachment_id):
     attachment = get_object_or_404(Attachment, pk=attachment_id, entry__topic__owner=request.user)
+    _require_permission(request.user, 'entry.view')
     if getattr(request, 'htmx', False):
         return render(request, 'learning_logs/fragments/_attachment_row.html', {'attachment': attachment})
     return JsonResponse({'id': attachment.pk, 'status': attachment.status,
@@ -1411,6 +1443,7 @@ def attachment_thumbnail(request, attachment_id, size):
         Attachment, pk=attachment_id, entry__topic__owner=request.user,
         status=Attachment.STATUS_READY,
     )
+    _require_permission(request.user, 'entry.view')
     name = attachment.thumbnails.get(size)
     if not name:
         raise Http404('thumbnail not found')
@@ -1429,12 +1462,14 @@ def transition_workflow(request, entity, object_id):
     """Apply one configured lifecycle transition to an owned topic or entry."""
     if entity == 'topic':
         instance = get_object_or_404(Topic, id=object_id, owner=request.user)
+        _require_permission(request.user, 'topic.view')
         return_to = redirect('learning_logs:topic', topic_id=instance.id)
     elif entity == 'entry':
         instance = get_object_or_404(
             Entry.objects.select_related('topic'), id=object_id,
             topic__owner=request.user,
         )
+        _require_permission(request.user, 'entry.view')
         return_to = redirect('learning_logs:topic', topic_id=instance.topic_id)
     else:
         raise Http404('Unknown workflow entity')
@@ -1475,6 +1510,7 @@ def serve_attachment(request, attachment_id):
         entry__deleted_at__isnull=True, entry__topic__deleted_at__isnull=True,
         status=Attachment.STATUS_READY,
     )
+    _require_permission(request.user, 'entry.view')
     try:
         handle = attachment.file.open('rb')
     except FileNotFoundError as exc:
@@ -1502,6 +1538,7 @@ def delete_attachment(request, attachment_id):
         Attachment, id=attachment_id, entry__topic__owner=request.user,
         entry__deleted_at__isnull=True, entry__topic__deleted_at__isnull=True,
     )
+    _require_permission(request.user, 'entry.edit')
 
     if request.method == 'POST':
         topic_id = attachment.entry.topic_id
@@ -1518,6 +1555,7 @@ def delete_attachment(request, attachment_id):
 @login_required
 @_collections_required
 def collections_view(request):
+    _require_permission(request.user, 'collection.view')
     roots = Collection.objects.filter(owner=request.user, parent__isnull=True).prefetch_related('children')
     return render(request, 'learning_logs/collections.html', {'roots': roots, 'all_collections': Collection.objects.filter(owner=request.user)})
 
@@ -1526,6 +1564,7 @@ def collections_view(request):
 @_collections_required
 def collection_view(request, collection_id):
     collection = get_object_or_404(Collection, pk=collection_id, owner=request.user)
+    _require_permission(request.user, 'collection.view')
     return render(request, 'learning_logs/collection.html', {
         'collection': collection, 'items': collections_service.live_items(collection),
     })
@@ -1535,13 +1574,22 @@ def collection_view(request, collection_id):
 @_collections_required
 @require_POST
 def collection_add(request):
-    _require_permission(request.user, 'collection.manage')
     try:
         if request.POST.get('name'):
             parent = get_object_or_404(Collection, pk=request.POST['parent'], owner=request.user) if request.POST.get('parent') else None
+            _require_permission(request.user, 'collection.manage')
             collections_service.create_collection(request.user, request.POST['name'], parent)
         else:
-            collections_service.add_item(request.user, int(request.POST['collection']), request.POST['kind'], int(request.POST['object_id']))
+            collection = get_object_or_404(
+                Collection, pk=int(request.POST['collection']), owner=request.user,
+            )
+            kind = request.POST['kind']
+            object_id = int(request.POST['object_id'])
+            _owned_taggable(kind, object_id, request.user)
+            _require_permission(request.user, 'collection.manage')
+            collections_service.add_item(
+                request.user, collection.pk, kind, object_id,
+            )
     except (ValidationError, ValueError, Collection.DoesNotExist, Topic.DoesNotExist, Entry.DoesNotExist) as exc:
         message = '; '.join(exc.messages) if isinstance(exc, ValidationError) else _('Invalid collection request.')
         return HttpResponse(message, status=400)
@@ -1555,9 +1603,12 @@ def collection_add(request):
 @_collections_required
 @require_POST
 def collection_move(request, collection_id):
-    _require_permission(request.user, 'collection.manage')
+    get_object_or_404(Collection, pk=collection_id, owner=request.user)
     try:
         parent_id = int(request.POST['parent']) if request.POST.get('parent') else None
+        if parent_id is not None:
+            get_object_or_404(Collection, pk=parent_id, owner=request.user)
+        _require_permission(request.user, 'collection.manage')
         collections_service.move_collection(request.user, collection_id, request.POST.get('direction', ''), parent_id)
     except (ValidationError, ValueError, Collection.DoesNotExist) as exc:
         message = '; '.join(exc.messages) if isinstance(exc, ValidationError) else _('Invalid collection move.')
@@ -1568,6 +1619,7 @@ def collection_move(request, collection_id):
 @login_required
 @_bookmarks_required
 def bookmarks_view(request):
+    _require_permission(request.user, 'bookmark.manage')
     rows = Bookmark.objects.filter(owner=request.user).select_related('content_type').order_by('-created_at')
     items = []
     for row in rows:
@@ -1583,6 +1635,8 @@ def bookmarks_view(request):
 @_bookmarks_required
 @require_POST
 def bookmark_toggle(request, kind, object_id):
+    _owned_taggable(kind, object_id, request.user)
+    _require_permission(request.user, 'bookmark.manage')
     try:
         bookmarked = collections_service.toggle_bookmark(request.user, kind, object_id)
     except (ValidationError, Topic.DoesNotExist, Entry.DoesNotExist):

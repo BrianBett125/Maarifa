@@ -25,6 +25,7 @@ from django.test import Client, override_settings
 from django.urls import reverse
 
 from core.models import FeatureFlag
+from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
 from learning_logs.views import RICH_EDITOR_FLAG
 
@@ -59,6 +60,7 @@ def author(db):
         key=RICH_EDITOR_FLAG, defaults={'enabled': True, 'rollout': {}}
     )
     user = User.objects.create_user(username='author', password='author-pass-123')
+    assign_owner_role(user)
     topic = Topic.objects.create(text='Corpus', owner=user)
     client = Client()
     client.force_login(user)

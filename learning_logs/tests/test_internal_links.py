@@ -22,26 +22,35 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def user(db):
     from django.contrib.auth.models import User
+    from core.rbac import assign_owner_role
 
-    return User.objects.create_user(username='links-owner', password='secret123')
+    user = User.objects.create_user(username='links-owner', password='secret123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture
 def other(db):
     from django.contrib.auth.models import User
+    from core.rbac import assign_owner_role
 
-    return User.objects.create_user(username='links-other', password='secret123')
+    user = User.objects.create_user(username='links-other', password='secret123')
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture(autouse=True)
 def enable_links():
+    cache.clear()
     FeatureFlag.objects.update_or_create(
         key='internal_links', defaults={'enabled': True, 'rollout': {}}
     )
+    cache.delete(flags.flag_cache_key('internal_links'))
     Setting.objects.update_or_create(
         key='links.max_per_entry', scope_type='global', scope_id=None,
         defaults={'value': 200, 'value_type': 'int'},
     )
+    cache.delete(setting_cache_key('links.max_per_entry', 'global', None))
     yield
     cache.delete(flags.flag_cache_key('internal_links'))
     cache.delete(setting_cache_key('links.max_per_entry', 'global', None))
@@ -152,11 +161,16 @@ def test_target_picker_is_owner_scoped_and_flag_gated(user, other):
 def test_topic_detail_renders_links_and_live_backlinks(user):
     target = make_entry(user, 'Target note')
     source = make_entry(user, 'Source note', f'[[e:{target.pk}|Go to target]]')
+    assert Link.objects.filter(owner=user, from_entry=source, to_entry=target).exists()
     client = Client()
     client.force_login(user)
-    target_html = client.get(reverse('learning_logs:topic', args=[target.topic_id])).content.decode()
+    target_response = client.get(reverse('learning_logs:topic', args=[target.topic_id]))
+    assert target_response.status_code == 200
+    target_html = target_response.content.decode()
     assert f'href="/topics/{source.topic_id}/#entry-{source.pk}"' in target_html
-    source_html = client.get(reverse('learning_logs:topic', args=[source.topic_id])).content.decode()
+    source_response = client.get(reverse('learning_logs:topic', args=[source.topic_id]))
+    assert source_response.status_code == 200
+    source_html = source_response.content.decode()
     assert f'href="/topics/{target.topic_id}/#entry-{target.pk}"' in source_html
     assert 'Go to target' in source_html
     source.delete()

@@ -428,6 +428,16 @@ class WorkflowDefinitionAdmin(admin.ModelAdmin):
             obj.updated_by = request.user
         super().save_model(request, obj, form, change)
 
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.is_in_use:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions
+
 
 @admin.register(WorkflowState)
 class WorkflowStateAdmin(admin.ModelAdmin):
@@ -437,12 +447,38 @@ class WorkflowStateAdmin(admin.ModelAdmin):
         'is_initial',
         'is_terminal',
         'order',
+        'topic_use_count',
+        'entry_use_count',
         'updated_at',
     )
     list_filter = ('is_initial', 'is_terminal', 'workflow')
     search_fields = ('name', 'workflow__key')
     list_select_related = ('workflow', 'updated_by')
     readonly_fields = ('updated_at', 'updated_by')
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            topic_use_count=Count('topics', distinct=True),
+            entry_use_count=Count('entries', distinct=True),
+        )
+
+    @admin.display(description='topics using state', ordering='topic_use_count')
+    def topic_use_count(self, obj):
+        return obj.topic_use_count
+
+    @admin.display(description='entries using state', ordering='entry_use_count')
+    def entry_use_count(self, obj):
+        return obj.entry_use_count
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and (obj.is_in_use or obj.is_last_initial):
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions
 
     def save_model(self, request, obj, form, change):
         if request.user.is_authenticated:
