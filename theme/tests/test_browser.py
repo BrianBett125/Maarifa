@@ -18,7 +18,10 @@ Marked ``browser``. They skip, not fail, when Chromium is not installed.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
+from django.template.loader import render_to_string
 
 pytestmark = pytest.mark.browser
 
@@ -210,6 +213,65 @@ def test_trash_screen_fits_supported_viewports(trash_page, width):
     assert metrics['scroll'] <= metrics['width'], (
         f'trash overflows at {width}px: scroll width {metrics["scroll"]}'
     )
+
+
+def test_collections_tree_and_bookmark_toggle_work_in_browser(page):
+    """The real collection and bookmark fragments work with keyboard and HTMX."""
+    class Children:
+        def __init__(self, items):
+            self.items = items
+
+        def all(self):
+            return self.items
+
+    child = SimpleNamespace(id=2, name='Nested', children=Children([]))
+    root = SimpleNamespace(id=1, name='Study', children=Children([child]))
+    tree = render_to_string(
+        'learning_logs/fragments/_collection_node.html',
+        {'node': root, 'all_collections': [root, child]},
+    )
+    bookmark = render_to_string(
+        'learning_logs/fragments/_bookmark_button.html',
+        {'kind': 'topic', 'object_id': 42, 'bookmarked': False},
+    )
+    html = f'''<!doctype html>
+      <html><head><script defer src="/static/theme/vendor/htmx/htmx.min.js"></script></head>
+      <body><main><h1>Collections</h1><ul class="mf-collection-tree">{tree}</ul>
+      <h2>Bookmark</h2><div id="bookmark-control">{bookmark}</div></main></body></html>'''
+    from theme.tests.conftest import _serve_theme_page
+    _serve_theme_page(page, html)
+
+    bookmark_state = {'bookmarked': False}
+
+    def toggle_bookmark(route):
+        bookmark_state['bookmarked'] = not bookmark_state['bookmarked']
+        response = render_to_string(
+            'learning_logs/fragments/_bookmark_button.html',
+            {
+                'kind': 'topic', 'object_id': 42,
+                'bookmarked': bookmark_state['bookmarked'],
+            },
+        )
+        route.fulfill(status=200, content_type='text/html', body=response)
+
+    page.route('**/bookmarks/topic/42/toggle/', toggle_bookmark)
+
+    root_summary = page.get_by_role('link', name='Study')
+    assert root_summary.is_visible()
+    assert page.get_by_role('link', name='Nested').is_visible()
+    assert page.get_by_role('button', name='Move up').count() == 2
+    assert page.get_by_role('button', name='Move down').count() == 2
+
+    button = page.get_by_role('button', name='Bookmark')
+    assert button.get_attribute('aria-pressed') == 'false'
+    button.click()
+    bookmarked = page.get_by_role('button', name='Remove bookmark')
+    bookmarked.wait_for()
+    assert bookmarked.get_attribute('aria-pressed') == 'true'
+    bookmarked.click()
+    unbookmarked = page.get_by_role('button', name='Bookmark')
+    unbookmarked.wait_for()
+    assert unbookmarked.get_attribute('aria-pressed') == 'false'
 
 
 # --- Phase F6: the public hero, in the browser --------------------------------

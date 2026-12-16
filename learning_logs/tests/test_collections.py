@@ -214,3 +214,23 @@ def test_collection_and_bookmark_posts_reject_external_return_urls(user):
         'next': 'https://outside.example/redirect',
     })
     assert response.url == reverse('learning_logs:bookmarks')
+
+
+def test_collection_mutations_require_collection_manage_permission(db):
+    from django.contrib.auth.models import User
+    from django.test import Client
+
+    user = User.objects.create_user(username='read-only-collector', password='secret123')
+    collection = collections.create_collection(user, 'Private')
+    client = Client()
+    client.force_login(user)
+
+    response = client.post(reverse('learning_logs:collection_add'), {'name': 'Not allowed'})
+    assert response.status_code == 403
+    assert not Collection.objects.filter(owner=user, name='Not allowed').exists()
+
+    response = client.post(
+        reverse('learning_logs:collection_move', args=[collection.pk]),
+        {'direction': 'up'},
+    )
+    assert response.status_code == 403
