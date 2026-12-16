@@ -14,7 +14,27 @@
       {% if conflict %}<input type="hidden" name="version" value="{{ entry.version }}">{% else %}{{ form.version }}{% endif %}
       {% if form.version.errors %}<p class="mf-field-error" role="alert">This edit is missing its version check. Reload the page and try again.</p>{% endif %}
       <div class="mf-field"><label for="{{ form.title.id_for_label }}">Title <span class="mf-field-hint">Optional</span></label>{{ form.title|field_control }}{% for error in form.title.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
-      {% if conflict %}<section class="mf-alert mf-alert--warning" role="alert" data-conflict-panel data-latest-version="{{ entry.version }}" data-latest-title="{{ entry.title|escape }}"><h2>Another edit was saved</h2><p>Compare your draft with the latest version.</p><div class="mf-conflict-columns"><div><h3>Your version</h3><p>Title: {{ submitted_title|default:"Untitled" }}</p><pre>{{ submitted_body }}</pre></div><div><h3>Latest version</h3><p>Title: {{ entry.title|default:"Untitled" }}</p><pre>{{ entry.body_markdown }}</pre></div></div><button type="submit" class="mf-btn mf-btn--primary" data-keep-mine>Keep mine (overwrite)</button> <button type="button" class="mf-btn mf-btn--secondary" data-use-latest>Use latest</button> <button type="button" class="mf-btn mf-btn--ghost" data-copy-mine>Copy mine</button></section>{% endif %}
+      {% if conflict %}
+        <section class="mf-alert mf-alert--warning" role="alert" data-conflict-panel data-latest-version="{{ entry.version }}" data-latest-title="{{ entry.title|escape }}">
+          <h2>Another edit was saved</h2>
+          <p>Compare your draft with the latest version.</p>
+          <div class="mf-conflict-columns">
+            <div>
+              <h3>Your version</h3>
+              <p>Title: {{ submitted_title|default:"Untitled" }}</p>
+              <pre>{{ submitted_body }}</pre>
+            </div>
+            <div>
+              <h3>Latest version</h3>
+              <p>Title: {{ entry.title|default:"Untitled" }}</p>
+              <pre>{{ entry.body_markdown }}</pre>
+            </div>
+          </div>
+          <button type="submit" class="mf-btn mf-btn--primary" data-keep-mine>Keep mine (overwrite)</button>
+          <button type="button" class="mf-btn mf-btn--secondary" data-use-latest>Use latest</button>
+          <button type="button" class="mf-btn mf-btn--ghost" data-copy-mine>Copy mine</button>
+        </section>
+      {% endif %}
       <div data-draft-form data-draft-key="entry:{{ user.id }}:{{ entry.id }}" data-server-updated-at="{{ entry.updated_at|date:'c' }}" data-autosave-seconds="{{ autosave_seconds }}"><p role="status" data-draft-status></p><div data-draft-restore hidden><p>A newer local draft is available.</p><button type="button" data-draft-restore-button>Restore</button> <button type="button" data-draft-discard>Discard</button></div>
       {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
       {% if tags_enabled %}{% include "learning_logs/fragments/_tag_input.html" with tag_input_id="edit-entry-tags" current_tags=current_tags only %}{% for error in form.tag_names.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}

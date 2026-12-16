@@ -58,7 +58,7 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Lint templates
-        run: djlint theme/templates --lint
+        run: djlint accounts/templates core/templates learning_logs/templates theme/templates --lint
       - name: Check theme contrast
         run: python bin/check_theme_contrast.py
       - name: Check theme asset budgets

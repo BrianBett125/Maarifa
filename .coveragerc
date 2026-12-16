@@ -15,6 +15,9 @@ omit =
     */__init__.py
 
 [report]
+# Keep the report precise enough to explain a CI threshold miss (94.87% must
+# not look like a passing 95% after rounding).
+precision = 2
 # `raise NotImplementedError` / `...` bodies are placeholders, not untested
 # branches; counting them as misses would punish correct stubs.
 exclude_also =

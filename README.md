@@ -698,6 +698,9 @@ DJANGO_DEBUG=False DJANGO_ALLOWED_HOSTS=example.com python manage.py check --dep
 CI runs the same lint, template lint, migration check, and test steps on every
 push and pull request, plus a browser lane, in
 [.github/workflows/ci.yml](.github/workflows/ci.yml).
+The template lint covers all four production Django template trees: accounts,
+core, learning logs, and theme. Coverage reports print two decimal places so a
+94.87% result is visibly below the 95% gate.
 
 ---
 
@@ -1055,7 +1058,7 @@ is the checklist a change has to satisfy.
 
    ```bash
    ruff check .
-   djlint theme/templates --lint            # if a template changed
+   djlint accounts/templates core/templates learning_logs/templates theme/templates --lint  # if a template changed
    python manage.py makemigrations --check --dry-run   # if a model changed
    pytest                                   # includes the docs gate in tests/test_readme.py
    ```

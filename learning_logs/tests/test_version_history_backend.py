@@ -230,6 +230,24 @@ def test_version_services_never_cross_owner_boundaries(owner_entry):
         )
 
 
+def test_missing_revision_and_entry_errors_are_explicit(owner_entry):
+    owner, entry = owner_entry
+
+    assert editing.prune_entry_versions(entry.pk + 1000) == 0
+    with pytest.raises(editing.VersionNotFound):
+        editing.restore_entry_version(
+            entry_id=entry.pk, owner=owner, expected_version=1, revision=99
+        )
+    with pytest.raises(editing.VersionNotFound):
+        editing.set_entry_version_pinned(
+            entry_id=entry.pk, owner=owner, revision=99, pinned=True
+        )
+    with pytest.raises(editing.VersionNotFound):
+        editing.diff_entry_versions(
+            entry_id=entry.pk, owner=owner, revision_a=99, revision_b=1
+        )
+
+
 def test_soft_delete_retains_history_and_purge_cascades_it(owner_entry):
     owner, entry = owner_entry
     editing.save_entry(

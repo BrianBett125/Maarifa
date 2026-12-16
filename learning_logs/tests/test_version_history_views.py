@@ -130,3 +130,34 @@ def test_pin_and_invalid_revision_routes(client, user, history_entry):
     assert client.post(pin_url, {'pinned': 'true'}).status_code == 302
     assert EntryVersion.objects.get(entry=history_entry, revision=1).pinned is True
     assert client.get(reverse('learning_logs:entry_version', args=[history_entry.pk, 99])).status_code == 404
+
+
+def test_invalid_diff_restore_and_pin_requests_are_not_exposed(client, user, history_entry):
+    enable_history()
+    save_entry(entry_id=history_entry.pk, owner=user, expected_version=1,
+               title='Second title', body_markdown='Second body.')
+    client.force_login(user)
+    diff_url = reverse('learning_logs:entry_diff', args=[history_entry.pk])
+    restore_url = reverse('learning_logs:restore_entry_version', args=[history_entry.pk, 99])
+    pin_url = reverse('learning_logs:pin_entry_version', args=[history_entry.pk, 99])
+
+    assert client.get(diff_url, {'a': 'bad', 'b': 2}).status_code == 404
+    assert client.get(diff_url, {'a': 99, 'b': 2}).status_code == 404
+    assert client.post(restore_url, {'version': 2}).status_code == 404
+    assert client.post(restore_url, {'version': 'bad'}).status_code == 404
+    assert client.post(pin_url, {'pinned': 'true'}).status_code == 404
+
+
+def test_restore_conflict_returns_to_history_with_message(client, user, history_entry):
+    enable_history()
+    save_entry(entry_id=history_entry.pk, owner=user, expected_version=1,
+               title='Second title', body_markdown='Second body.')
+    client.force_login(user)
+    restore_url = reverse('learning_logs:restore_entry_version', args=[history_entry.pk, 1])
+
+    response = client.post(restore_url, {'version': 1})
+
+    assert response.status_code == 302
+    assert response.url == reverse('learning_logs:entry_history', args=[history_entry.pk])
+    history = client.get(response.url)
+    assert b'changed in another tab' in history.content
