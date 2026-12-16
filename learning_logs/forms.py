@@ -5,7 +5,7 @@ from django.utils.translation import gettext as _
 from core import media, rendering
 from core.config import allowed_media_types, max_upload_bytes, max_editor_chars
 
-from .models import Attachment, Topic, Entry
+from .models import Attachment, Topic, Entry, EntryTemplate
 
 class TopicForm(forms.ModelForm):
     tag_names = forms.CharField(required=False, label='Tags')
@@ -87,6 +87,42 @@ class EntryForm(forms.ModelForm):
                 % {'count': MAX_LINK_LABEL_LENGTH},
                 code='link_label_too_long',
             )
+        return value
+
+
+class EntryTemplateForm(forms.ModelForm):
+    """A user-owned reusable Markdown structure."""
+
+    class Meta:
+        model = EntryTemplate
+        fields = ['name', 'description', 'body_markdown']
+        widgets = {
+            'name': forms.TextInput(attrs={'maxlength': 120}),
+            'description': forms.TextInput(attrs={'maxlength': 500}),
+            'body_markdown': forms.Textarea(attrs={'rows': 8, 'aria-label': 'Template text'}),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        if not name:
+            raise forms.ValidationError(_('A template name is required.'))
+        return name
+
+    def clean_description(self):
+        return self.cleaned_data['description'].strip()
+
+    def clean_body_markdown(self):
+        value = self.cleaned_data['body_markdown']
+        limit = max_editor_chars()
+        if len(value) > limit:
+            raise forms.ValidationError(
+                _('Template text must be %(limit)s characters or fewer.') % {'limit': f'{limit:,}'},
+                code='max_chars',
+            )
+        try:
+            rendering.check_renderable(value)
+        except rendering.RenderInputTooLarge as exc:
+            raise forms.ValidationError(str(exc), code='render_bound') from exc
         return value
 
 

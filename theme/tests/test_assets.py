@@ -74,6 +74,16 @@ def test_rendered_page_references_no_third_party_origin():
     assert off_origin == [], f'off-origin asset references: {off_origin}'
 
 
+def test_static_asset_paths_are_root_relative_on_nested_pages():
+    """Entry pages need root-relative assets so module URLs do not nest below the route."""
+    assert settings.STATIC_URL == '/static/'
+    parser = _AssetRefs()
+    parser.feed(_head())
+    assets = [ref for ref in parser.refs if 'theme/' in ref]
+    assert assets
+    assert all(ref.startswith('/static/') for ref in assets)
+
+
 def test_head_links_the_css_layers_in_cascade_order():
     head = _head()
     positions = [head.index(path) for path in CSS_LAYERS]

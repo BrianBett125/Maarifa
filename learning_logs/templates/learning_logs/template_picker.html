@@ -1,0 +1,5 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Choose a writing template" %} | Maarifa{% endblock title %}
+{% block page_header %}{% trans "Choose a writing template" as picker_title %}{% include "theme/components/page_header.html" with title=picker_title subtitle=topic.text only %}{% endblock page_header %}
+{% block content %}{% include "learning_logs/fragments/_template_picker.html" %}{% endblock content %}

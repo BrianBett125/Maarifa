@@ -1,0 +1,16 @@
+{% load i18n %}
+<section class="mf-template-grid" aria-label="{% trans 'Available writing templates' %}">
+  {% for template in templates %}
+    <article class="mf-card mf-template-card">
+      <header><h2>{{ template.name }}</h2>
+        <p>{{ template.description }}</p>
+      </header>
+      <div class="mf-template-card__preview mf-markdown-content" tabindex="0" role="region" aria-label="{% trans 'Preview' %}: {{ template.name }}">{{ template.preview_html }}</div>
+      <a class="mf-btn mf-btn--primary" href="{% url 'learning_logs:new_entry' topic.id %}?template={{ template.id }}">{% trans "Use template" %}</a>
+      {% if not template.is_system %}
+        <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:template_edit' template.id %}">{% trans "Edit" %}</a>
+        <form method="post" action="{% url 'learning_logs:template_delete' template.id %}">{% csrf_token %}<button class="mf-btn mf-btn--ghost" type="submit">{% trans "Delete" %}</button></form>
+      {% endif %}
+    </article>
+  {% empty %}<p>{% trans "No templates are available yet." %}</p>{% endfor %}
+</section>

@@ -233,7 +233,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 # Where `collectstatic` gathers files for the production static handler
 # (WhiteNoise on Scalingo). Git-ignored; see .gitignore.

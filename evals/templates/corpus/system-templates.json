@@ -1,0 +1,8 @@
+[
+  {"name": "Cornell notes", "contains": ["# Notes", "## Cues", "## Summary"]},
+  {"name": "Feynman technique", "contains": ["## Explain it simply", "## Where I got stuck", "## Refined explanation"]},
+  {"name": "Daily learning log", "contains": ["# Today I learned", "## What I practiced", "## Questions to revisit"]},
+  {"name": "Code snippet and explanation", "contains": ["```text", "## How it works", "## Edge cases"]},
+  {"name": "Book notes", "contains": ["## Main argument", "## Passages to remember", "## Connections and questions"]},
+  {"name": "Problem and solution", "contains": ["## Known information", "## Solution", "## Verification"]}
+]

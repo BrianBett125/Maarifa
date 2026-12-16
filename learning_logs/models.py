@@ -4,9 +4,11 @@ from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from core.workflows import WorkflowEntity
 
@@ -204,6 +206,58 @@ class Entry(SoftDeleteMixin):
         if len(candidate) > 80:
             return candidate[:79].rstrip() + '…'
         return candidate
+
+
+class EntryTemplate(models.Model):
+    """Reusable Markdown structure, either seeded for everyone or owned by a user."""
+
+    owner = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.CASCADE,
+        related_name='entry_templates',
+    )
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=500, blank=True)
+    body_markdown = models.TextField()
+    is_system = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-is_system', 'name', 'pk']
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_system=True, owner__isnull=True)
+                    | models.Q(is_system=False, owner__isnull=False)
+                ),
+                name='entry_template_system_owner_match',
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.name = self.name.strip()
+        self.description = self.description.strip()
+        if not self.name:
+            raise ValidationError({'name': _('A template name is required.')})
+        if len(self.name) > 120:
+            raise ValidationError({'name': _('Template names must be 120 characters or fewer.')})
+        if len(self.description) > 500:
+            raise ValidationError({'description': _('Descriptions must be 500 characters or fewer.')})
+        if self.is_system != (self.owner_id is None):
+            raise ValidationError(
+                _('System templates must not have an owner; user templates must.')
+            )
+        from core.config import render_markdown
+        from core.rendering import RenderInputTooLarge
+
+        try:
+            render_markdown(self.body_markdown)
+        except RenderInputTooLarge as exc:
+            raise ValidationError({'body_markdown': str(exc)}) from exc
+
+    def __str__(self):
+        return self.name
 
 
 class Link(models.Model):
