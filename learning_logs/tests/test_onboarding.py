@@ -74,6 +74,7 @@ def test_sample_action_creates_one_topic_and_two_template_entries_idempotently()
 @pytest.mark.django_db
 def test_onboarding_endpoints_are_gated_post_only_and_dismissal_is_user_scoped(client):
     user = User.objects.create_user(username='dismiss-one', password='pass-12345')
+    RoleAssignment.objects.create(role=Role.objects.get(name='owner'), user=user)
     other = User.objects.create_user(username='dismiss-two', password='pass-12345')
     sample_url = reverse('learning_logs:create_sample')
     dismiss_url = reverse('learning_logs:onboarding_dismiss')
@@ -92,6 +93,17 @@ def test_onboarding_endpoints_are_gated_post_only_and_dismissal_is_user_scoped(c
     assert onboarding.is_dismissed(user)
     assert not onboarding.is_dismissed(other)
     assert b'Make this space yours' not in client.get(reverse('learning_logs:topics')).content
+
+
+@pytest.mark.django_db
+def test_sample_action_requires_topic_and_entry_permissions(client):
+    viewer = User.objects.create_user(username='onboarding-viewer', password='pass-12345')
+    RoleAssignment.objects.create(role=Role.objects.get(name='viewer'), user=viewer)
+    enable_flags('onboarding')
+    client.force_login(viewer)
+
+    assert client.post(reverse('learning_logs:create_sample')).status_code == 403
+    assert not Topic.objects.filter(owner=viewer, is_sample=True).exists()
 
 
 @pytest.mark.django_db

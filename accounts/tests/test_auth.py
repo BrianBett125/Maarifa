@@ -21,6 +21,8 @@ from django.urls import reverse
 from core.models import Role, RoleAssignment
 from core.rbac import assign_owner_role
 
+pytestmark = pytest.mark.django_db
+
 
 @pytest.fixture
 def user(db):

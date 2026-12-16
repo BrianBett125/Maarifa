@@ -40,6 +40,8 @@ from core.models import (
 from core.workflows import workflow_cache_key
 from learning_logs.models import Entry, Topic
 
+pytestmark = pytest.mark.django_db
+
 
 @pytest.fixture
 def user(db):

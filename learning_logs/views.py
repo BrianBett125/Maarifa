@@ -252,6 +252,7 @@ def _onboarding_required(view):
 @_onboarding_required
 @require_POST
 def onboarding_dismiss(request):
+    _require_permission(request.user, 'topic.view')
     onboarding_service.dismiss(request.user)
     return redirect('learning_logs:topics')
 
@@ -260,6 +261,7 @@ def onboarding_dismiss(request):
 @_onboarding_required
 @require_POST
 def create_sample(request):
+    _require_permissions(request.user, 'topic.edit', 'entry.create')
     topic, _created = onboarding_service.create_sample(request.user)
     return redirect('learning_logs:topic', topic_id=topic.pk)
 

@@ -18,6 +18,8 @@ from django.urls import reverse
 from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
 
+pytestmark = pytest.mark.django_db
+
 
 @pytest.fixture
 def user(db):
