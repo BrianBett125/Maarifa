@@ -99,7 +99,11 @@ another user's data.
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
   see is what is saved. Fenced code blocks are highlighted server-side with
-  Pygments.
+  Pygments. The entry editor also supports reusable system and personal
+  templates, keyboard formatting shortcuts, a word count, reading-time estimate,
+  split preview, and a focus mode. Template selection and management are gated
+  by the `entry_templates` feature flag; the per-user limit is controlled by
+  `templates.max_per_user` (default 50).
 - **Attachments.** Upload a file to an entry, download it, and delete it, with
   owner-scoped storage and a content-type allowlist.
 - **Configuration engine.** Typed settings resolved with precedence
@@ -460,7 +464,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -475,7 +479,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G1.3 | Search and the command palette | Done | 2026-12-16 | Owner-scoped PostgreSQL search, async indexing and rebuild, keyboard palette, relevance evaluation, browser/accessibility checks; 1,290 tests pass. |
 | G1.4 | Internal links and backlinks | Done | 2026-12-16 | Owner-scoped topic/entry links, broken-link recovery, backlinks and keyboard picker; full suite: 1,302 passed, browser/axe and 320/375px checks pass. |
 | G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Verification: 11 focused tests, browser tree/bookmark flow, RBAC denial, and Ruff pass. The 10k-entry palette p95 issue (247 ms vs 150 ms) belongs to G1.3. |
-| G1.6 | Entry templates and focus-mode editor | Todo | | |
+| G1.6 | Entry templates and focus-mode editor | Done | 2026-12-16 | Six sanitized system templates, owner-scoped personal templates with a transactional per-user cap, template picker/save/edit/delete flow, and keyboard-first focus/split editor controls. Added root-relative static URLs so editor modules load on nested entry routes. |
 | G1.7 | RBAC sweep and database optimization | Todo | | |
 | G1.8 | Public site v2 and onboarding | Todo | | |
 | G2.1 | Learning events and daily aggregates | Todo | | |

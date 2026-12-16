@@ -1,0 +1,20 @@
+{% load i18n %}
+<section class="mf-editor-tools" data-focus-editor aria-label="{% trans 'Editor tools' %}">
+  <div class="mf-editor-tools__row" data-editor-controls hidden>
+    <div class="mf-editor-tools__format" role="group" aria-label="{% trans 'Formatting' %}">
+      <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-format="bold" aria-label="{% trans 'Bold' %}" title="{% trans 'Bold (Ctrl+B)' %}"><strong>B</strong></button>
+      <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-format="italic" aria-label="{% trans 'Italic' %}" title="{% trans 'Italic (Ctrl+I)' %}"><em>I</em></button>
+      <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-format="code" aria-label="{% trans 'Code' %}"><code>{ }</code></button>
+      <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-format="heading" aria-label="{% trans 'H2 heading' %}">H2</button>
+    </div>
+    <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-editor-focus data-focus-label="{% trans 'Focus mode' %}" data-exit-focus-label="{% trans 'Exit focus mode' %}">{% trans "Focus mode" %}</button>
+    <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-editor-split data-show-preview-label="{% trans 'Show preview' %}" data-hide-preview-label="{% trans 'Hide preview' %}" aria-pressed="true">{% trans "Hide preview" %}</button>
+    <button type="button" class="mf-btn mf-btn--ghost mf-btn--sm" data-editor-help>{% trans "Shortcuts" %}</button>
+    <span class="mf-editor-tools__stats"><span data-word-count>0</span> {% trans "words" %} · <span data-reading-time>1</span> {% trans "min read" %}</span>
+  </div>
+</section>
+<dialog class="mf-editor-help" data-editor-help-dialog aria-labelledby="editor-help-title">
+  <h2 id="editor-help-title">{% trans "Editor shortcuts" %}</h2>
+  <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>B</kbd> {% trans "bold" %}; <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>I</kbd> {% trans "italic" %}.</p>
+  <button type="button" class="mf-btn mf-btn--primary" data-editor-help-close>{% trans "Close" %}</button>
+</dialog>

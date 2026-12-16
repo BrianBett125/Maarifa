@@ -1,0 +1,14 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n maarifa %}
+{% block title %}{% trans "Edit template" %} · {{ template.name }} | Maarifa{% endblock title %}
+{% block page_header %}{% trans "Edit template" as edit_title %}{% include "theme/components/page_header.html" with title=edit_title subtitle=template.name only %}{% endblock page_header %}
+{% block content %}
+  <section class="mf-card mf-form-card"><form class="mf-form" method="post">
+    {% csrf_token %}
+    <div class="mf-field"><label for="{{ form.name.id_for_label }}">{% trans "Template name" %}</label>{{ form.name|field_control }}{% for error in form.name.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+    <div class="mf-field"><label for="{{ form.description.id_for_label }}">{% trans "Description" %}</label>{{ form.description|field_control }}{% for error in form.description.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+    <div class="mf-field"><label for="{{ form.body_markdown.id_for_label }}">{% trans "Template text" %}</label>{{ form.body_markdown|field_control }}{% for error in form.body_markdown.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+    {% for error in form.non_field_errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="mf-form__actions"><button class="mf-btn mf-btn--primary" type="submit">{% trans "Save changes" %}</button><a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topics' %}">{% trans "Cancel" %}</a></div>
+  </form></section>
+{% endblock content %}

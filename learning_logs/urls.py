@@ -21,6 +21,10 @@ urlpatterns = [
         path('new_entry/<int:topic_id>/', views.new_entry, name='new_entry'),
         # page for editing an entry
         path('edit_entry/<int:entry_id>/', views.edit_entry, name='edit_entry'),
+        path('entries/templates/picker/', views.template_picker, name='template_picker'),
+        path('entries/<int:entry_id>/templates/save/', views.save_as_template, name='save_as_template'),
+        path('entries/templates/<int:template_id>/edit/', views.template_edit, name='template_edit'),
+        path('entries/templates/<int:template_id>/delete/', views.template_delete, name='template_delete'),
         path('entries/<int:entry_id>/history/', views.entry_history, name='entry_history'),
         path('entries/<int:entry_id>/backlinks/', views.entry_backlinks, name='entry_backlinks'),
         path('topics/<int:topic_id>/backlinks/', views.topic_backlinks, name='topic_backlinks'),

@@ -1,5 +1,5 @@
 {% extends "learning_logs/base.html" %}
-{% load maarifa %}
+{% load maarifa i18n %}
 
 {% block title %}Edit entry · {{ topic.text }} | Maarifa{% endblock title %}
 
@@ -36,14 +36,30 @@
         </section>
       {% endif %}
       <div data-draft-form data-draft-key="entry:{{ user.id }}:{{ entry.id }}" data-server-updated-at="{{ entry.updated_at|date:'c' }}" data-autosave-seconds="{{ autosave_seconds }}"><p role="status" data-draft-status></p><div data-draft-restore hidden><p>A newer local draft is available.</p><button type="button" data-draft-restore-button>Restore</button> <button type="button" data-draft-discard>Discard</button></div>
-      {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
+      {% include "learning_logs/_editor_tools.html" %}
+      <div class="mf-split" data-editor-split-root>
+        {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
+        {% include "learning_logs/_markdown_editor.html" %}
+      </div>
       {% if tags_enabled %}{% include "learning_logs/fragments/_tag_input.html" with tag_input_id="edit-entry-tags" current_tags=current_tags only %}{% for error in form.tag_names.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
-      {% include "learning_logs/_markdown_editor.html" %}
       </div>
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary" name="submit">Save changes</button>
         <a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topic' topic.id %}">Cancel</a>
       </div>
     </form>
+    {% if templates_enabled %}
+      <details class="mf-save-template">
+        <summary class="mf-btn mf-btn--secondary">{% trans "Save this entry as a template" %}</summary>
+        <form class="mf-form" action="{% url 'learning_logs:save_as_template' entry.id %}" method="post">
+          {% csrf_token %}
+          <div class="mf-field"><label for="{{ save_template_form.name.id_for_label }}">{% trans "Template name" %}</label>{{ save_template_form.name|field_control }}{% for error in save_template_form.name.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+          <div class="mf-field"><label for="{{ save_template_form.description.id_for_label }}">{% trans "Description" %}</label>{{ save_template_form.description|field_control }}{% for error in save_template_form.description.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+          {{ save_template_form.body_markdown.as_hidden }}
+          {% for error in save_template_form.non_field_errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}
+          <button class="mf-btn mf-btn--primary" type="submit">{% trans "Save template" %}</button>
+        </form>
+      </details>
+    {% endif %}
   </section>
 {% endblock content %}

@@ -15,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.template.defaultfilters import filesizeformat
 from django.utils.translation import gettext as _
+from django.utils.safestring import mark_safe
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_GET
@@ -39,9 +40,9 @@ from core.rendering import RenderInputTooLarge
 from core.config import settings as config_settings
 from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
-from .forms import AttachmentForm, EntryForm, TopicForm
+from .forms import AttachmentForm, EntryForm, EntryTemplateForm, TopicForm
 from . import editing as editing_service
-from .models import Attachment, Entry, Topic
+from .models import Attachment, Entry, EntryTemplate, Topic
 from . import trash as trash_service
 from . import tagging as tagging_service
 from .models import Tag
@@ -65,6 +66,7 @@ TAGS_FLAG = 'tags'
 VERSION_HISTORY_FLAG = 'version_history'
 COLLECTIONS_FLAG = 'collections'
 BOOKMARKS_FLAG = 'bookmarks'
+ENTRY_TEMPLATES_FLAG = 'entry_templates'
 
 
 def _rich_editor_enabled(request):
@@ -158,6 +160,36 @@ def _bookmarks_required(view):
             raise Http404
         return view(request, *args, **kwargs)
     return wrapped
+
+
+def _entry_templates_required(view):
+    """Hide template management routes while their operator flag is off."""
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not feature_enabled(ENTRY_TEMPLATES_FLAG, user=request.user):
+            raise Http404
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def _template_limit():
+    try:
+        return max(0, min(1000, int(config_settings.get('templates.max_per_user', default=50))))
+    except (TypeError, ValueError):
+        return 50
+
+
+def _visible_templates(user):
+    limit = _template_limit()
+    return list(EntryTemplate.objects.filter(
+        Q(is_system=True, owner__isnull=True) | Q(is_system=False, owner=user),
+    ).order_by('-is_system', 'name', 'pk')[:limit + 6])
+
+
+def _template_preview_context(templates):
+    for template in templates:
+        template.preview_html = mark_safe(render_markdown(template.body_markdown))
+    return templates
 
 
 def _require_permission(user, codename):
@@ -484,10 +516,24 @@ def new_entry(request, topic_id):
     # Scope to the owner: another user's topic and a nonexistent id both 404.
     topic = get_object_or_404(Topic, id=topic_id, owner=request.user)
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
+    templates_enabled = feature_enabled(ENTRY_TEMPLATES_FLAG, user=request.user)
+    selected_template = None
 
     if request.method != 'POST':
         # No data submitted; create a blank form.
-        form = EntryForm(initial={'version': 1})
+        initial = {'version': 1}
+        if templates_enabled and request.GET.get('template'):
+            try:
+                template_id = int(request.GET['template'])
+            except (TypeError, ValueError) as exc:
+                raise Http404 from exc
+            selected_template = get_object_or_404(
+                EntryTemplate.objects.filter(
+                    Q(is_system=True, owner__isnull=True) | Q(is_system=False, owner=request.user)
+                ), pk=template_id,
+            )
+            initial.update(title=selected_template.name, body_markdown=selected_template.body_markdown)
+        form = EntryForm(initial=initial)
     else:
         # POST data submitted; process data.
         form = EntryForm(data=request.POST)
@@ -521,6 +567,8 @@ def new_entry(request, topic_id):
         'current_tags': _tag_form_values(request, request.user, enabled=tags_enabled),
         'autosave_seconds': editor_autosave_seconds(),
         'max_chars': max_editor_chars(),
+        'templates_enabled': templates_enabled,
+        'selected_template': selected_template,
     }
     oversized = any(error.code == 'max_chars' for error in form.errors.as_data().get('body_markdown', []))
     return render(request, 'learning_logs/new_entry.html', context, status=422 if oversized else 200)
@@ -534,6 +582,7 @@ def edit_entry(request, entry_id):
 
     topic = entry.topic
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
+    templates_enabled = feature_enabled(ENTRY_TEMPLATES_FLAG, user=request.user)
 
     if request.method != 'POST':
         # Initial request; pre-fill form with the current entry.
@@ -565,6 +614,7 @@ def edit_entry(request, entry_id):
                     'current_tags': _tag_form_values(request, request.user, entry, enabled=tags_enabled),
                     'conflict': True, 'submitted_title': request.POST.get('title', ''),
                     'submitted_body': request.POST.get('body_markdown', ''),
+                    'templates_enabled': templates_enabled,
                 }, status=409)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
@@ -586,9 +636,106 @@ def edit_entry(request, entry_id):
         'current_tags': _tag_form_values(request, request.user, entry, enabled=tags_enabled),
         'autosave_seconds': editor_autosave_seconds(),
         'max_chars': max_editor_chars(),
+        'templates_enabled': templates_enabled,
+        'save_template_form': EntryTemplateForm(
+            instance=EntryTemplate(owner=request.user),
+            initial={'name': entry.title or _('Untitled entry'), 'body_markdown': entry.body_markdown},
+        ),
     }
     oversized = any(error.code == 'max_chars' for error in form.errors.as_data().get('body_markdown', []))
     return render(request, 'learning_logs/edit_entry.html', context, status=422 if oversized else 200)
+
+
+@login_required
+@_entry_templates_required
+@require_GET
+def template_picker(request):
+    topic_id = request.GET.get('topic')
+    if not topic_id:
+        raise Http404
+    try:
+        topic_id = int(topic_id)
+    except (TypeError, ValueError) as exc:
+        raise Http404 from exc
+    topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    templates = _template_preview_context(_visible_templates(request.user))
+    is_htmx = request.headers.get('HX-Request') == 'true'
+    response = render(
+        request,
+        'learning_logs/fragments/_template_picker.html' if is_htmx else 'learning_logs/template_picker.html',
+        {'templates': templates, 'topic': topic},
+    )
+    from django.utils.cache import patch_vary_headers
+    patch_vary_headers(response, ('HX-Request',))
+    return response
+
+
+@login_required
+@_entry_templates_required
+@require_POST
+def save_as_template(request, entry_id):
+    entry = get_object_or_404(Entry, pk=entry_id, topic__owner=request.user)
+    _ensure_legacy_owner_role(request.user)
+    _require_permission(request.user, 'entry.edit')
+    form_data = request.POST.copy()
+    form_data['body_markdown'] = entry.body_markdown
+    form = EntryTemplateForm(
+        form_data,
+        instance=EntryTemplate(owner=request.user),
+        initial={'name': entry.title or _('Untitled entry'), 'body_markdown': entry.body_markdown},
+    )
+    if form.is_valid():
+        with transaction.atomic():
+            # Serializing on the owner row makes the configured cap hold even
+            # when two save requests arrive at the same time.
+            request.user.__class__.objects.select_for_update().get(pk=request.user.pk)
+            if EntryTemplate.objects.filter(owner=request.user, is_system=False).count() >= _template_limit():
+                form.add_error(None, _('You have reached the limit of %(limit)s templates.') % {'limit': _template_limit()})
+            else:
+                template = form.save(commit=False)
+                template.owner = request.user
+                template.is_system = False
+                template.save()
+                messages.success(request, _('Template saved.'))
+                return redirect('learning_logs:edit_entry', entry_id=entry.pk)
+    return render(request, 'learning_logs/edit_entry.html', {
+        'entry': entry,
+        'topic': entry.topic,
+        'form': EntryForm(instance=entry, initial={'version': entry.version}, require_version=True),
+        'rich_editor': _rich_editor_enabled(request),
+        'tags_enabled': feature_enabled(TAGS_FLAG, user=request.user),
+        'current_tags': _tag_form_values(request, request.user, entry, enabled=feature_enabled(TAGS_FLAG, user=request.user)),
+        'autosave_seconds': editor_autosave_seconds(),
+        'max_chars': max_editor_chars(),
+        'templates_enabled': True,
+        'save_template_form': form,
+    }, status=422)
+
+
+@login_required
+@_entry_templates_required
+def template_edit(request, template_id):
+    template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
+    _ensure_legacy_owner_role(request.user)
+    _require_permission(request.user, 'entry.create')
+    form = EntryTemplateForm(request.POST or None, instance=template)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, _('Template updated.'))
+        return redirect('learning_logs:topics')
+    return render(request, 'learning_logs/template_edit.html', {'form': form, 'template': template})
+
+
+@login_required
+@_entry_templates_required
+@require_POST
+def template_delete(request, template_id):
+    template = get_object_or_404(EntryTemplate, pk=template_id, owner=request.user, is_system=False)
+    _ensure_legacy_owner_role(request.user)
+    _require_permission(request.user, 'entry.create')
+    template.delete()
+    messages.success(request, _('Template deleted.'))
+    return redirect('learning_logs:topics')
 
 
 @login_required
