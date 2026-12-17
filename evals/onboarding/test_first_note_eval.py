@@ -42,8 +42,8 @@ def test_new_learner_reaches_first_note_under_two_minutes(live_server):
                 const button = document.querySelector('.mf-public-hero__actions .mf-btn--inverse');
                 const style = getComputedStyle(button);
                 const expected = theme === 'dark'
-                  ? ['rgb(255, 255, 255)', 'rgb(189, 0, 0)']
-                  : ['rgb(255, 255, 255)', 'rgb(189, 0, 0)'];
+                  ? ['rgb(255, 255, 255)', 'rgb(46, 102, 67)']
+                  : ['rgb(255, 255, 255)', 'rgb(22, 59, 44)'];
                 return style.backgroundColor === expected[0] && style.color === expected[1];
               }
             """, arg=theme)

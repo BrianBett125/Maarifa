@@ -1877,17 +1877,17 @@
   }
 }
 
-/* Red and charcoal component refinements. */
+/* Forest-green component refinements. */
 @layer components {
   .mf-btn { border-radius: var(--radius-pill); }
   .mf-btn--primary { background: var(--color-primary); color: var(--color-surface-inverse); }
   .mf-btn--primary:hover { background: var(--color-primary-dark); }
-  .mf-btn--accent { background: var(--color-primary); color: var(--color-surface-inverse); }
-  .mf-btn--accent:hover { background: var(--color-primary-dark); }
+  .mf-btn--accent { background: var(--color-accent); color: var(--color-accent-ink); }
+  .mf-btn--accent:hover { background: var(--color-accent-hover); }
   .mf-btn--secondary { border: 2px solid var(--color-primary); color: var(--color-primary); }
   .mf-btn--secondary:hover { background: var(--color-primary-tint); color: var(--color-primary-dark); }
   .mf-btn--danger { background: var(--color-danger); color: var(--color-surface); }
-  .mf-btn--danger:hover { background: var(--color-primary-dark); }
+  .mf-btn--danger:hover { background: var(--color-danger-hover); }
   .mf-btn--inverse { background: var(--color-surface-inverse); color: var(--color-primary-dark); }
   .mf-btn--onbrand:hover { background: var(--color-primary-dark); }
 

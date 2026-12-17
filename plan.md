@@ -49,9 +49,9 @@
 
 This direction applies to every development task that creates or changes a user-facing screen, page, component, layout, prototype, or visual asset, in every phase. Treat it as a standing requirement, not an optional redesign brief:
 
-- **Always use Maarifa's forest-green theme.** Use the shared design tokens and components in section 4 for both light and dark mode. Dark mode stays pine and moss green; do not introduce blue or navy as a parallel theme.
-- **Always consult the [official Vodafone website](https://www.vodafone.com/) as a living reference for frontend layout and visual composition.** Revisit it as the site and its features evolve, and apply the patterns consistently across new and revised pages: clear hierarchy, bold typography, generous spacing, structured content bands, prominent calls to action, and coherent card and navigation patterns (section 4.2).
-- **Adapt the Vodafone reference to Maarifa; do not copy its identity.** Keep Maarifa's forest-green and sage palette in both light and dark mode, along with the Maarifa name, wordmark, icons, and assets. Borrow page structure and interaction patterns only. Never introduce Vodafone's red palette or use its logo, speech-mark icon, proprietary fonts, or other brand assets.
+- **Always keep Maarifa's forest-green and sage visual identity across the entire application.** Use the shared tokens in `theme/static/theme/css/tokens.css` for every page, component, state, favicon, and browser theme color. Light mode uses forest green, sage, and green-tinted neutrals; dark mode uses pine and moss surfaces with readable green accents. Green success remains a separate semantic role. Use red only for danger/error states, never as the brand palette.
+- **Always consult the [official Vodafone website](https://www.vodafone.com/) as a living reference for frontend structure and styling patterns.** Revisit it as the site evolves, and consistently adapt its clear hierarchy, bold typography, generous spacing, full-width content bands, prominent pill actions, rounded cards, navigation composition, and disciplined icon placement to Maarifa (section 4.2).
+- **Borrow the Vodafone-style presentation, not Vodafone's colors or identity.** The reference informs layout and interaction only. Keep Maarifa's name, wordmark, Lucide icon set, and assets; do not use Vodafone red as a brand color, its logo, speech-mark icon, proprietary font, or other brand assets. Use Maarifa's existing icons with consistent size, stroke, labels, and accessible names.
 - Fit each new feature into this shared visual system. Extend the design tokens or reusable components when needed instead of introducing a one-off visual style. Accessibility, responsive behavior, and the requirements of the feature still apply to every screen.
 
 ### 0.2 Invariants (never regress these)
@@ -201,17 +201,15 @@ There is **no REST API, no JSON API beyond the preview, and no WebSocket layer**
 
 | Token | Light | Dark |
 |---|---|---|
-| Brand | `#1B2E27` | `#C5D7AD` |
-| Brand hover | `#16261F` | `#D6E2C6` |
-| Accent / link | `#0E7490` | `#5EEAD4` |
-| Accent soft | `#E6F2F4` | `#12283A` |
-| Text | `#0F172A` | `#E6EBF3` |
-| Secondary text | `#5B6664` | `#9AA7BD` |
-| Canvas | `#F7F8F7` | `#0B1220` |
-| Surface | `#FFFFFF` | `#121A2B` |
-| Sunken surface | `#F1F3F2` | `#0E1526` |
-| Border / strong | `#E2E6E5` / `#7F8986` | `#27324A` / `#64748B` |
-| Sage (brand mark fill) | `#C5D7AD` | n/a |
+| Brand / hover | `#1B4332` / `#163B2C` | `#245236` / `#2E6643` |
+| Link / accent | `#1B4332` / `#236B45` | `#9CD1A4` / `#87C792` |
+| Accent soft | `#E8F2EA` | `#1B3523` |
+| Text / secondary text | `#17221A` / `#526358` | `#E4EFE5` / `#C3D0C5` |
+| Canvas | `#F5F8F4` | `#0B1710` |
+| Surface | `#FFFFFF` | `#122219` |
+| Sunken surface | `#EDF3ED` | `#0E1B13` |
+| Border | `#DCE6DC` | `#263B2E` |
+| Sage | `#C5D7AD` | `#BAD5AE` |
 
 - Lifecycle colors: Draft = neutral, In progress = info (forest green), Reviewing = warning, Mastered = success. Always shown with the state name as text.
 - Authenticated shell: fixed desktop navigation rail with only real destinations, compact context header, responsive drawer (backdrop, Escape, focus return, no-JS fallback). Public/auth pages use a slim top nav.
@@ -258,7 +256,7 @@ Each ADR is final unless Brian overrides it in section 17. The agent records any
 
 ## 4. Frontend design system v2
 
-The visual direction is **a calm, high-trust learning workspace in forest green, with Vodafone-style structure**. The colors stay Maarifa's: forest green and sage across both themes, with a green accent and green-tinted neutral surfaces. Dark mode uses deep pine backgrounds and moss-green surfaces instead of navy. What we borrow from Vodafone, Stripe, Linear, Vercel and Ramp is *structure and discipline*, not logos, brand assets or the red palette.
+The visual direction is **a calm, high-trust learning workspace in forest green, using Vodafone-inspired structure and styling**. Both themes use Maarifa's forest-green and sage palette with green-tinted neutral surfaces. Dark mode uses deep pine backgrounds and moss-green surfaces. Vodafone is a continuing reference for hierarchy, typography, whitespace, page bands, pill actions, cards, navigation, and icon placement. Its red palette and brand assets are never used; semantic danger and error states keep their own red role.
 
 ### 4.1 Design laws
 
