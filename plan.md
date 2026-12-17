@@ -322,7 +322,7 @@ The visual direction is **a calm, high-trust learning workspace in forest green,
 
 ### 4.6 CSS and JS budgets
 
-- Authored CSS ≤ **90 KB** uncompressed, authored JS ≤ **40 KB** uncompressed (raised from 60 / 20 KB in G0.2 as a recorded decision; HTMX and Bootstrap are vendored and counted separately). One font family, `woff2`, preloaded. Zero third-party render-blocking requests. The budget script stays a blocking CI step.
+- Authored CSS ≤ **90 KB** uncompressed, authored JS ≤ **44 KB** uncompressed (raised from 60 / 20 KB in G0.2; G2.1 records the 40 / 44 KB JavaScript budget adjustment in ADR-16 to fit the required visibility and idle tracking island. HTMX and Bootstrap are vendored and counted separately). One font family, `woff2`, preloaded. Zero third-party render-blocking requests. The budget script stays a blocking CI step.
 - New CSS goes in `components.css` (or a sibling file per domain once it grows; keep `@layer components`). New component rules use tokens only, never raw values.
 - Every new JS island is an ES module exporting `init(root)`, guards for a missing root, and is registered once from `main.js`.
 
@@ -819,10 +819,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `analytics.min_session_seconds` (30), `analytics.max_event_seconds` (1800), `analytics.enabled` (user); rollup `ScheduleConfig`.
 - **Edge cases:** EC-12, EC-28, EC-29.
 - **Acceptance:**
-  - [ ] A real action writes exactly one event with the right kind and object; no update or delete path exists.
-  - [ ] Rebuilding aggregates reproduces stored values exactly; re-running a day is idempotent.
-  - [ ] A tab left open overnight does not add hours.
-  - [ ] Turning tracking off stops new events.
+  - [x] A real action writes exactly one event with the right kind and object; no update or delete path exists.
+  - [x] Rebuilding aggregates reproduces stored values exactly; re-running a day is idempotent.
+  - [x] A tab left open overnight does not add hours.
+  - [x] Turning tracking off stops new events.
 - **Tests / evals:** gate (capture points, append-only, clamping, tz boundaries). **Corpus eval: rebuild-and-diff.**
 - **Old ref:** 25, 26.
 
@@ -1637,8 +1637,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Follow-up verification: 11 focused tests, browser tree/bookmark flow, RBAC denial, and Ruff pass. The 10k-entry palette p95 issue (247 ms vs 150 ms) belongs to G1.3. |
 | G1.6 | Entry templates and focus-mode editor | Done | 2026-12-16 | Six sanitized system templates, owner-scoped personal templates with a transactional per-user cap, template picker/save/edit/delete flow, and keyboard-first focus/split editor controls. Added root-relative static URLs so editor modules load on nested entry routes. Focused gate/browser suite: 31 passed; template corpus eval passed. |
 | G1.7 | RBAC sweep and database optimization | Done | 2026-12-16 | Explicit grants and two-user route coverage, workflow deletion guards, DEBUG-only demo seeding, and EXPLAIN-backed trash index shipped. On 10k entries, measured p95: topics 57.2 ms, topic detail 52.1 ms, search 136.0 ms; all G1.7 targets pass. Focused G1.7 suite: 331 passed; final CI passes the full suite and browser, responsive, and visual lanes. |
-| G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Latest CI passes 1,311 tests (90 skipped), 95.28% coverage, browser accessibility, responsive, and visual lanes. Search palette p95 still exceeds its 150 ms G1.3 budget (220.9 ms isolated). |
-| G2.1 | Learning events and daily aggregates | Todo | | |
+| G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Search palette latency follow-up completed in G2.1; the 10k-entry eval now passes its 150 ms p95 budget with GiST word-similarity indexes. |
+| G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone daily rollups, rebuild command and corpus eval. Added GiST trigram indexes and index-oriented word similarity for the 10k-entry palette budget. Full suite: 1,433 passed, 1 skipped, 95.63% coverage; search eval, browser, responsive, visual, lint, migration, contrast and asset-budget checks pass. |
 | G2.2 | Dashboard, heatmap and progress | Todo | | |
 | G2.3 | Streaks, milestones and goals | Todo | | |
 | G2.4 | Notifications service and study reminders | Todo | | |

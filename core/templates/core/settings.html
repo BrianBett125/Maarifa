@@ -1,5 +1,5 @@
 {% extends "learning_logs/base.html" %}
-{% load maarifa %}
+{% load i18n maarifa %}
 
 {% block title %}Settings | Maarifa{% endblock title %}
 
@@ -39,6 +39,20 @@
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary">Save preferences</button>
       </div>
+    </form>
+
+    <form class="mf-card mf-form-card mf-settings-form" action="{% url 'analytics:set_tracking' %}" method="post">
+      {% csrf_token %}
+      <section aria-labelledby="settings-learning-data-heading">
+        <h2 id="settings-learning-data-heading">{% trans "Learning activity" %}</h2>
+        <p>{% trans "Maarifa records entry opens, note edits, searches, and active reading time to calculate learning activity. Search terms and note text are never stored in these events." %}</p>
+        <input type="hidden" name="enabled" value="false">
+        <label class="mf-settings-tracking-toggle" for="analytics-enabled">
+          <input id="analytics-enabled" type="checkbox" name="enabled" value="true"{% if analytics_enabled %} checked{% endif %}>
+          {% trans "Track my learning activity" %}
+        </label>
+        <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Save tracking preference" %}</button>
+      </section>
     </form>
   </div>
 {% endblock content %}

@@ -10,6 +10,7 @@ from django.core.files.storage import default_storage
 
 from core import audit
 from core.config import feature_enabled, settings
+from analytics.privacy import detach_content
 
 from .models import Attachment, Entry, Topic
 
@@ -33,6 +34,7 @@ def soft_delete_entry(entry, actor):
         locked.deleted_by = actor
         locked.deleted_with = None
         locked.save(update_fields=['deleted_at', 'deleted_by', 'deleted_with'])
+        detach_content(Entry, [locked.pk], actor=actor)
         audit.record(actor=actor, action='soft_delete', target=f'entry:{locked.pk}')
         return True
 
@@ -51,6 +53,8 @@ def soft_delete_topic(topic, actor):
     topic.save(update_fields=['deleted_at', 'deleted_by', 'deletion_token'])
     entries = Entry.all_objects.filter(topic=topic, deleted_at__isnull=True)
     entry_ids = list(entries.values_list('pk', flat=True))
+    detach_content(Topic, [topic.pk], actor=actor)
+    detach_content(Entry, entry_ids, actor=actor)
     entries.update(deleted_at=now, deleted_by=actor, deleted_with=token)
     audit.record(actor=actor, action='soft_delete', target=f'topic:{topic.pk}')
     for entry_id in entry_ids:
@@ -132,6 +136,8 @@ def purge_items(items, *, actor=None):
     attachments = list(
         Attachment.objects.filter(entry_id__in=entry_ids).only('id', 'file')
     )
+    detach_content(Topic, topic_ids, actor=actor)
+    detach_content(Entry, entry_ids, actor=actor)
     _remove_attachment_files(attachments)
     with transaction.atomic():
         for entry_id in sorted(entry_ids):

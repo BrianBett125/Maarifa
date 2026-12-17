@@ -71,6 +71,7 @@ SETTINGS_ENCRYPTION_KEY = os.environ.get('SETTINGS_ENCRYPTION_KEY')
 INSTALLED_APPS = [
     # my apps.
     'core',
+    'analytics',
     'learning_logs',
     'search',
     'accounts',

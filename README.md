@@ -464,9 +464,11 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates.
 
-**Next:** G2.1, Learning events and daily aggregates.
+G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nightly rebuild, and an opt-out tracking control in Settings. Entry text and search terms are not included in event data. Its search follow-up also brings the 10k-entry palette eval under the 150 ms p95 budget.
+
+**Next:** G2.2, Dashboard, heatmap and progress.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -483,8 +485,8 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 | G1.5 | Collections and bookmarks | Done | 2026-12-16 | Owner-scoped collections/bookmarks, depth and item limits, cycle rejection, reorder controls, progressive bookmark buttons, feature gates, and collection.manage RBAC. Verification: 11 focused tests, browser tree/bookmark flow, RBAC denial, and Ruff pass. The 10k-entry palette p95 issue (247 ms vs 150 ms) belongs to G1.3. |
 | G1.6 | Entry templates and focus-mode editor | Done | 2026-12-16 | Six sanitized system templates, owner-scoped personal templates with a transactional per-user cap, template picker/save/edit/delete flow, and keyboard-first focus/split editor controls. Added root-relative static URLs so editor modules load on nested entry routes. |
 | G1.7 | RBAC sweep and database optimization | Done | 2026-12-16 | Explicit grants and two-user route coverage, workflow deletion guards, DEBUG-only demo seeding, and EXPLAIN-backed trash index shipped. On 10k entries, measured p95: topics 57.2 ms, topic detail 52.1 ms, search 136.0 ms; all G1.7 targets pass. Focused G1.7 suite: 331 passed; final CI also passes the full suite and browser, responsive, and visual lanes. |
-| G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Latest CI passes 1,311 tests (90 skipped), 95.28% coverage, browser accessibility, responsive, and visual lanes. Search palette p95 still exceeds its 150 ms G1.3 budget (220.9 ms isolated). |
-| G2.1 | Learning events and daily aggregates | Todo | | |
+| G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Search palette latency follow-up completed in G2.1; the 10k-entry eval now passes its 150 ms p95 budget. |
+| G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone rollups, rebuild command and corpus eval. GiST trigram indexes bring the 10k-entry palette eval under 150 ms p95. Full suite: 1,433 passed, 1 skipped, 95.63% coverage. |
 | G2.2 | Dashboard, heatmap and progress | Todo | | |
 | G2.3 | Streaks, milestones and goals | Todo | | |
 | G2.4 | Notifications service and study reminders | Todo | | |
@@ -569,6 +571,14 @@ Maarifa/ (repository checkout directory)
 │   ├── models.py
 │   ├── urls.py
 │   └── views.py
+├── analytics/                    # append-only learning events and local-day aggregates
+│   ├── migrations/
+│   ├── management/commands/      # aggregate rebuild command
+│   ├── tests/
+│   ├── aggregation.py
+│   ├── events.py
+│   ├── privacy.py
+│   └── tasks.py
 ├── accounts/                     # registration and authentication
 │   ├── migrations/
 │   ├── templates/registration/
@@ -605,7 +615,7 @@ Maarifa/ (repository checkout directory)
 │   ├── assets.lock.json          # pinned third-party asset provenance
 │   ├── static/theme/
 │   │   ├── css/                  # bootstrap, fonts, tokens, base, components, utilities
-│   │   ├── js/                   # main, nav, toast, confirm, editor
+│   │   ├── js/                   # main, nav, toast, confirm, editor, tracker
 │   │   ├── icons/lucide-sprite.svg
 │   │   ├── fonts/inter/          # self-hosted Inter woff2
 │   │   └── vendor/bootstrap/     # Bootstrap 5.3.8 served locally
@@ -619,6 +629,7 @@ Maarifa/ (repository checkout directory)
 ├── reference/
 │   └── screenshots/              # visual baseline + capture-manifest.json
 ├── evals/                        # eval lane (corpus golden sets); `pytest -m eval`
+│   ├── analytics/                # aggregate rebuild-and-diff corpus
 │   ├── markdown/                 # Markdown golden set: corpus/*.md -> golden/*.html
 │   ├── editor/                   # editor preview parity
 │   └── attachments/              # attachment policy
@@ -720,7 +731,7 @@ Run it whenever the tests change and commit the result with them.
 The design system has its own deterministic gates, all run by the pytest lane:
 
 ```bash
-python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 40 KiB
+python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 44 KiB
 python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
 ```
 

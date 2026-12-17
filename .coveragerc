@@ -4,6 +4,7 @@
 # when the app changes, not when the suite changes.
 [run]
 source =
+    analytics
     core
     learning_logs
     accounts

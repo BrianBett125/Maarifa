@@ -17,6 +17,7 @@ from django.urls import reverse
 
 from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
+from analytics.models import LearningEvent
 
 pytestmark = pytest.mark.django_db
 
@@ -99,6 +100,38 @@ def test_new_entry_post_creates_an_entry_in_the_topic(client, user, topic):
     assert response.status_code == 302
     assert response['Location'].startswith(reverse('learning_logs:topic', args=[topic.id]))
     assert Entry.objects.get(body_markdown='Learned about en passant.').topic == topic
+
+
+def test_successful_create_and_changed_edit_record_events(client, user, topic):
+    client.force_login(user)
+    created = client.post(
+        reverse('learning_logs:new_entry', args=[topic.pk]),
+        {'title': 'First note', 'body_markdown': 'Opening idea.'},
+    )
+    entry = Entry.objects.get(topic=topic, title='First note')
+    assert created.status_code == 302
+    assert LearningEvent.objects.filter(
+        user=user, kind=LearningEvent.ENTRY_CREATED, object_id=entry.pk
+    ).count() == 1
+
+    client.post(reverse('learning_logs:edit_entry', args=[entry.pk]), {
+        'title': 'First note',
+        'body_markdown': 'Updated idea.',
+        'version': entry.version,
+    })
+    assert LearningEvent.objects.filter(
+        user=user, kind=LearningEvent.ENTRY_EDITED, object_id=entry.pk
+    ).count() == 1
+
+    entry.refresh_from_db()
+    client.post(reverse('learning_logs:edit_entry', args=[entry.pk]), {
+        'title': entry.title,
+        'body_markdown': entry.body_markdown,
+        'version': entry.version,
+    })
+    assert LearningEvent.objects.filter(
+        user=user, kind=LearningEvent.ENTRY_EDITED, object_id=entry.pk
+    ).count() == 1
 
 
 def test_new_entry_requires_text(client, user, topic):

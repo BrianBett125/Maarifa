@@ -41,7 +41,7 @@ AUTHORED_CSS = (
 # G0.2 raises the authored budgets for the shared list toolbar and HTMX glue.
 # Vendored libraries remain outside these authored-code totals.
 CSS_BUDGET_BYTES = 90 * 1024
-JS_BUDGET_BYTES = 40 * 1024
+JS_BUDGET_BYTES = 44 * 1024
 
 
 def authored_css_bytes() -> int:

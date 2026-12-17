@@ -942,6 +942,13 @@
 
   .mf-settings-form section .mf-field { margin: 0; }
 
+  .mf-settings-tracking-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--mf-space-2);
+    margin: 0;
+  }
+
   .mf-entry__body {
     padding-block: var(--mf-space-4);
   }
