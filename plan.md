@@ -45,6 +45,15 @@
 8. **After merging:** update the status tracker (section 18), update `README.md` where user-visible behavior, env vars, setup, or deploy changed, and write a short restart note (what to restart: web, worker, beat).
 9. **Report format per slice:** commands run, results, files changed, known limitations, and any deviation from this plan.
 
+### 0.1.1 Always-on visual direction
+
+This direction applies to every development task that creates or changes a user-facing screen, page, component, layout, prototype, or visual asset, in every phase. Treat it as a standing requirement, not an optional redesign brief:
+
+- **Always use Maarifa's forest-green theme.** Use the shared design tokens and components in section 4 for both light and dark mode. Dark mode stays pine and moss green; do not introduce blue or navy as a parallel theme.
+- **Always use the Vodafone visual template consistently.** Use Vodafone as a reference for the presentation and composition: clear hierarchy, bold type, generous spacing, structured content bands, prominent calls to action, and consistent card and navigation patterns, following section 4.2.
+- **The Vodafone reference is about how the interface looks and is organized, not its colors or brand.** Keep Maarifa's forest-green and sage palette, name, logo, icons, and assets. Never copy Vodafone red, Vodafone logos, or other Vodafone brand assets.
+- Fit each new feature into this shared visual system. Extend the design tokens or reusable components when needed instead of introducing a one-off visual style. Accessibility, responsive behavior, and the requirements of the feature still apply to every screen.
+
 ### 0.2 Invariants (never regress these)
 
 | ID | Invariant |
