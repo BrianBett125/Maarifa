@@ -201,3 +201,70 @@ def set_tracking(request):
         },
     )
     return redirect('core:settings')
+
+
+@login_required
+def reports(request):
+    if not feature_enabled('weekly_reports', user=request.user):
+        return HttpResponse(status=404)
+    from .models import Report
+    return render(request, 'analytics/reports.html', {'reports': Report.objects.filter(user=request.user)[:52]})
+
+
+@login_required
+def report_detail(request, report_id):
+    if not feature_enabled('weekly_reports', user=request.user):
+        return HttpResponse(status=404)
+    from .models import Report
+    report = get_object_or_404(Report, pk=report_id, user=request.user)
+    return render(request, 'analytics/report.html', {'report': report})
+
+
+def health_ready(request):
+    from django.http import JsonResponse
+    from .observability import health_checks
+    checks = health_checks()
+    response = JsonResponse({'status': 'ok' if all(checks.values()) else 'unavailable', 'checks': checks}, status=200 if all(checks.values()) else 503)
+    return response
+
+
+def metrics(request):
+    import hmac
+    import os
+    from django.http import HttpResponse
+    from .observability import request_metrics
+    token = os.environ.get('METRICS_TOKEN', '')
+    supplied = request.headers.get('Authorization', '').removeprefix('Bearer ')
+    if not token or not hmac.compare_digest(supplied, token):
+        return HttpResponse('Unauthorized', status=401)
+    count, latency = request_metrics()
+    from .models import TaskExecution
+    body = f'# TYPE http_requests_total counter\nhttp_requests_total {count}\n# TYPE http_request_duration_seconds_sum counter\nhttp_request_duration_seconds_sum {latency:.6f}\n'
+    from django.db.models import Count
+    from ll_project.celery import app as celery_app
+    for row in TaskExecution.objects.values('status').annotate(total=Count('pk')):
+        body += f'celery_task_outcomes_total{{status="{row["status"]}"}} {row["total"]}\n'
+    try:
+        inspector = celery_app.control.inspect(timeout=1)
+        reserved = inspector.reserved() or {}
+        active = inspector.active() or {}
+        depth = sum(len(items) for items in reserved.values()) + sum(len(items) for items in active.values())
+    except Exception:
+        depth = -1
+    body += f'celery_queue_depth {depth}\n'
+    return HttpResponse(body, content_type='text/plain; version=0.0.4')
+
+
+@login_required
+def system_status(request):
+    if not request.user.is_staff:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden()
+    from core.models import ScheduleConfig
+    from .models import TaskExecution
+    from .observability import health_checks
+    return render(request, 'analytics/system_status.html', {
+        'checks': health_checks(),
+        'schedules': ScheduleConfig.objects.all(),
+        'tasks': TaskExecution.objects.all(),
+    })

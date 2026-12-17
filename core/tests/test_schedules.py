@@ -264,7 +264,7 @@ def test_initial_schedules_have_expected_activation_state():
     for row in seeded.values():
         if row.name in {
             'trash.purge', 'attachments.sweep', 'analytics.rollup',
-            'notifications.reminder_sweep',
+            'notifications.reminder_sweep', 'analytics.weekly_report',
         }:
             assert row.enabled is True
             continue
@@ -274,7 +274,7 @@ def test_initial_schedules_have_expected_activation_state():
         validate_crontab(row.crontab_fields())
     assert set(load_beat_schedule()) == {
         'trash.purge', 'attachments.sweep', 'analytics.rollup',
-        'notifications.reminder_sweep',
+        'notifications.reminder_sweep', 'analytics.weekly_report',
     }
 
 

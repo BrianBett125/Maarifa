@@ -346,8 +346,9 @@ def test_initial_notification_templates_have_expected_activation_state():
     assert set(seeded) >= {'reminder.due', 'reminder.revision', 'report.weekly'}
     assert seeded['email.verify'].is_active is True
     assert seeded['reminder.due'].is_active is True
+    assert seeded['report.weekly'].is_active is True
     for key, row in seeded.items():
-        if key not in {'email.verify', 'reminder.due'}:
+        if key not in {'email.verify', 'reminder.due', 'report.weekly'}:
             assert row.is_active is False
         # The seeded body and its declared variables agree, so the row the admin
         # will activate is already past the write gate.
