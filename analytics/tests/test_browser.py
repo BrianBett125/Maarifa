@@ -47,6 +47,10 @@ def test_tracking_preference_is_accessible_and_saves_on_mobile(live_server):
         assert not page.get_by_role('checkbox', name='Track my learning activity').is_checked()
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         page.locator('html').evaluate("el => el.dataset.theme = 'dark'")
+        page.evaluate(
+            '() => Promise.all(document.getAnimations().map(animation => '
+            'animation.finished.catch(() => {})))'
+        )
         result = axe.run(page)
         assert result.violations_count == 0, result.generate_report()
         context.close()
