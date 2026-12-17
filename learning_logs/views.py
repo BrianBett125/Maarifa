@@ -20,6 +20,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_GET
 
+from analytics.events import configuration_for, record_event
 from core.config import (
     TransitionNotAllowed,
     WorkflowError,
@@ -490,6 +491,13 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         'attachment_form': attachment_form,
         'attachment_form_entry': attachment_form_entry,
     }
+    analytics_config = configuration_for(request.user)
+    context.update({
+        'analytics_enabled': analytics_config['analytics.enabled'],
+        'analytics_beacon_url': reverse('analytics:beacon'),
+        'analytics_min_session_seconds': analytics_config['analytics.min_session_seconds'],
+        'analytics_max_event_seconds': analytics_config['analytics.max_event_seconds'],
+    })
     context['bookmarks_enabled'] = feature_enabled(BOOKMARKS_FLAG, user=request.user)
     context['collections_enabled'] = feature_enabled(COLLECTIONS_FLAG, user=request.user)
     if context['bookmarks_enabled']:
@@ -618,6 +626,7 @@ def new_entry(request, topic_id):
                         tagging_service.set_tags(
                             new_entry, _parse_form_tag_names(form.cleaned_data['tag_names'])
                         )
+                    record_event(request.user, 'entry.created', content=new_entry)
             except (ValidationError, json.JSONDecodeError) as exc:
                 form.add_error('tag_names', exc)
             else:
@@ -652,6 +661,8 @@ def edit_entry(request, entry_id):
     entry = get_object_or_404(Entry, id=entry_id, topic__owner=request.user)
     _require_permission(request.user, 'entry.edit')
 
+    original_title = entry.title
+    original_body = entry.body_markdown
     topic = entry.topic
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     templates_enabled = feature_enabled(ENTRY_TEMPLATES_FLAG, user=request.user)
@@ -675,6 +686,10 @@ def edit_entry(request, entry_id):
                         tagging_service.set_tags(
                             saved_entry, _parse_form_tag_names(form.cleaned_data['tag_names'])
                         )
+                    if (saved_entry.title, saved_entry.body_markdown) != (
+                        original_title, original_body
+                    ):
+                        record_event(request.user, 'entry.edited', content=saved_entry)
             except editing_service.ConflictError as exc:
                 if exc.current is None or exc.current.deleted_at is not None:
                     raise Http404 from exc

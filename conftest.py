@@ -38,6 +38,9 @@ def restore_seeded_rbac_catalog(request):
     from learning_logs.models import EntryTemplate
 
     template_migration = importlib.import_module('learning_logs.migrations.0017_entrytemplate')
+    sample_template_migration = importlib.import_module(
+        'learning_logs.migrations.0018_g1_8_sample_topic'
+    )
     required_permissions = {
         'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
     }
@@ -47,6 +50,9 @@ def restore_seeded_rbac_catalog(request):
         == len(required_permissions)
         and EntryTemplate.objects.filter(is_system=True, owner__isnull=True).count()
         >= len(template_migration.SYSTEM_TEMPLATES)
+        and EntryTemplate.objects.filter(
+            is_system=True, owner__isnull=True, name='First learning note'
+        ).exists()
     )
     if catalog_exists:
         return
@@ -76,3 +82,4 @@ def restore_seeded_rbac_catalog(request):
         for name, description, body in template_migration.SYSTEM_TEMPLATES
         if name not in existing
     ])
+    sample_template_migration.seed_sample_template(apps, None)

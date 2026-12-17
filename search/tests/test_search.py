@@ -13,6 +13,7 @@ from learning_logs.models import ContentTag, Entry, Tag, Topic
 from search.indexing import index_object, reindex_all
 from search.models import SearchDocument
 from search.services import safe_snippet, search_documents
+from analytics.models import LearningEvent
 
 pytestmark = pytest.mark.django_db
 
@@ -105,6 +106,20 @@ def test_short_query_is_empty_and_snippet_escapes_untrusted_markup(user):
     assert not search_documents(user, 'x').exists()
     assert '<script>' not in safe_snippet('<script>bad</script>⟦elimu⟧')
     assert '<mark>elimu</mark>' in safe_snippet('⟦elimu⟧')
+
+
+def test_search_run_event_never_stores_the_query(user, client):
+    indexed_entry(user, 'private query phrase')
+    client.force_login(user)
+
+    response = client.get(reverse('search:results'), {'q': 'private query phrase'})
+
+    assert response.status_code == 200
+    event = LearningEvent.objects.get(user=user, kind=LearningEvent.SEARCH_RUN)
+    assert event.metadata == {}
+    assert event.content_type_id is None
+    assert event.object_id is None
+    assert 'private query phrase' not in str(event.metadata)
 
 
 def test_fuzzy_typo_finds_indexed_entry(user):

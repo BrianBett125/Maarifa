@@ -9,6 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from .config import settings as config_settings
 from .forms import PreferencesForm
 from .models import Setting
 from .preferences import PREFERENCE_DEFAULTS, THEME_CHOICES, preferences_for
@@ -46,6 +47,9 @@ def settings_page(request):
         'form': form,
         'preferences': preferences,
         'timezone_offer': preferences['timezone'] == PREFERENCE_DEFAULTS['ui.timezone'],
+        'analytics_enabled': config_settings.get(
+            'analytics.enabled', scope=request.user, default=True
+        ),
     })
 
 

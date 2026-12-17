@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.indexes import GinIndex, GistIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 
@@ -22,7 +22,7 @@ class SearchDocument(models.Model):
         )]
         indexes = [
             GinIndex(fields=['tsv'], name='search_document_tsv_gin'),
-            GinIndex(fields=['title'], opclasses=['gin_trgm_ops'], name='search_document_title_trgm'),
-            GinIndex(fields=['body_text'], opclasses=['gin_trgm_ops'], name='search_document_body_trgm'),
+            GistIndex(fields=['title'], opclasses=['gist_trgm_ops'], name='search_document_title_trgm'),
+            GistIndex(fields=['body_text'], opclasses=['gist_trgm_ops'], name='search_document_body_trgm'),
             models.Index(fields=['owner', 'updated_at'], name='search_document_owner_updated'),
         ]

@@ -12,6 +12,7 @@ import { init as initUploads } from './upload.js';
 import { init as initPalette } from './palette.js';
 import { init as initLinker } from './linker.js';
 import { init as initFocusEditor } from './focus-editor.js';
+import { initTracking } from './track.js';
 
 function bootstrap() {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
@@ -89,6 +90,8 @@ function bootstrap() {
   initDrafts();
   initTheme();
   initPalette(document);
+  initTracking(document);
+  document.body.addEventListener('htmx:afterSwap', () => initTracking(document));
 }
 
 if (document.readyState === 'loading') {
