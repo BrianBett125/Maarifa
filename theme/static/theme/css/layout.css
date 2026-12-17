@@ -1,0 +1,41 @@
+@layer components {
+  .mf-nav--public {
+    position: relative;
+    margin-block-end: 0 !important;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+  .mf-nav__brand { color: var(--color-primary-dark) !important; font-weight: 700; }
+  .mf-nav__link { color: var(--color-ink); text-decoration: none; }
+  .mf-nav__link:hover, .mf-nav__link[aria-current="page"] { color: var(--color-primary-dark); }
+  .mf-nav__link[aria-current="page"] { border-block-end: 3px solid var(--color-primary); }
+  .mf-nav__toggler { border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-ink); }
+  .mf-workspace-nav { background: var(--color-surface); }
+  .mf-sidebar__brand { color: var(--color-primary); }
+  .mf-sidebar__link[aria-current="page"] { color: var(--color-primary-dark); border-inline-start: 3px solid var(--color-primary); }
+  .mf-footer { background: var(--color-footer-bg); color: var(--color-surface-inverse); }
+  .mf-footer h1, .mf-footer h2, .mf-footer h3, .mf-footer h4, .mf-footer h5, .mf-footer h6,
+  .mf-footer a, .mf-footer__note, .mf-public-footer__brand a,
+  .mf-public-footer__brand p, .mf-public-footer__copyright,
+  .mf-public-footer__columns h2, .mf-public-footer__columns h4, .mf-public-footer__columns a { color: var(--color-surface-inverse); }
+  .mf-footer a:hover { color: var(--color-surface-inverse); text-decoration-thickness: 2px; }
+  .mf-page-header { border-bottom-color: var(--color-border); }
+
+  @media (max-width: 767.98px) {
+    .mf-nav__link[aria-current="page"] { border-block-end: 0; border-inline-start: 3px solid var(--color-primary); }
+  }
+}
+
+@layer components {
+  .mf-nav--public .container { min-height: 4.5rem; }
+  .mf-nav--public .navbar-collapse { padding-block: var(--space-3); }
+  .mf-nav--public .navbar-nav { gap: var(--space-2); }
+  .mf-sidebar__link[aria-current="page"] { color: var(--color-primary-dark); border-radius: var(--radius-sm); background: var(--color-primary-tint); }
+  .mf-footer { padding-block: var(--space-5); }
+  .mf-public-footer__columns { gap: var(--space-5); }
+}
+
+@layer components {
+  [data-theme="dark"] .mf-sidebar__brand, [data-theme="dark"] .mf-nav__brand { color: var(--color-primary-light) !important; }
+  [data-theme="dark"] .mf-sidebar__link[aria-current="page"], [data-theme="dark"] .mf-nav__link[aria-current="page"] { color: var(--color-primary-light); }
+}

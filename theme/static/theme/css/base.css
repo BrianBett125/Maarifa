@@ -29,12 +29,12 @@
     flex-direction: column;
     min-height: 100vh;
     margin: 0;
-    background-color: var(--mf-color-bg);
-    color: var(--mf-color-text);
-    font-family: var(--mf-font-sans);
-    font-size: var(--mf-text-base);
-    font-weight: var(--mf-weight-regular);
-    line-height: var(--mf-leading-base);
+    background-color: var(--color-surface-alt);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-base);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -53,53 +53,53 @@
   h4,
   h5,
   h6 {
-    margin: 0 0 var(--mf-space-3);
-    color: var(--mf-color-text);
+    margin: 0 0 var(--space-3);
+    color: var(--color-ink);
     font-family: inherit;
-    font-weight: var(--mf-weight-semibold);
+    font-weight: var(--font-weight-semibold);
     line-height: 1.25;
     text-wrap: balance;
   }
 
-  h1 { font-size: var(--mf-text-3xl);  line-height: var(--mf-leading-3xl); }
-  h2 { font-size: var(--mf-text-2xl);  line-height: var(--mf-leading-2xl); }
-  h3 { font-size: var(--mf-text-xl);   line-height: var(--mf-leading-xl); }
-  h4 { font-size: var(--mf-text-lg);   line-height: var(--mf-leading-lg); }
-  h5 { font-size: var(--mf-text-base); line-height: var(--mf-leading-base); }
-  h6 { font-size: var(--mf-text-sm);   line-height: var(--mf-leading-sm); }
+  h1 { font-size: var(--font-size-3xl);  line-height: var(--line-height-3xl); }
+  h2 { font-size: var(--font-size-2xl);  line-height: var(--line-height-2xl); }
+  h3 { font-size: var(--font-size-heading-3); line-height: var(--line-height-heading-3); }
+  h4 { font-size: var(--font-size-lg);   line-height: var(--line-height-lg); }
+  h5 { font-size: var(--font-size-base); line-height: var(--line-height-base); }
+  h6 { font-size: var(--font-size-sm);   line-height: var(--line-height-sm); }
 
-  p { margin: 0 0 var(--mf-space-4); }
+  p { margin: 0 0 var(--space-4); }
 
-  small { font-size: var(--mf-text-sm); }
+  small { font-size: var(--font-size-sm); }
 
   strong,
-  b { font-weight: var(--mf-weight-semibold); }
+  b { font-weight: var(--font-weight-semibold); }
 
   ul,
   ol {
-    margin: 0 0 var(--mf-space-4);
-    padding-left: var(--mf-space-5);
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-5);
   }
 
-  li { margin-bottom: var(--mf-space-1); }
+  li { margin-bottom: var(--space-1); }
 
   code,
   kbd,
   samp {
     padding: 0.1em 0.35em;
-    border-radius: var(--mf-radius-sm);
-    background-color: var(--mf-color-surface-sunken);
-    color: var(--mf-color-text);
-    font-family: var(--mf-font-mono);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-alt);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
     font-size: 0.9em;
   }
 
   pre {
-    margin: 0 0 var(--mf-space-4);
-    padding: var(--mf-space-4);
-    border: 1px solid var(--mf-color-border);
-    border-radius: var(--mf-radius-md);
-    background-color: var(--mf-color-surface-sunken);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-alt);
     overflow-x: auto;
   }
 
@@ -110,33 +110,33 @@
   }
 
   blockquote {
-    margin: 0 0 var(--mf-space-4);
-    padding-left: var(--mf-space-4);
-    border-left: 3px solid var(--mf-color-border-strong);
-    color: var(--mf-color-text-muted);
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-4);
+    border-left: 3px solid var(--color-charcoal);
+    color: var(--color-charcoal);
   }
 
   hr {
-    margin: var(--mf-space-5) 0;
+    margin: var(--space-5) 0;
     border: 0;
-    border-top: 1px solid var(--mf-color-border);
+    border-top: 1px solid var(--color-border);
   }
 
   /* Bootstrap colours `caption` from its own secondary-colour variable, which
      never flips for dark; take it back with a token. */
-  caption { color: var(--mf-color-text-muted); }
+  caption { color: var(--color-charcoal); }
 
   /* --- Links (§5.8) --- */
 
   a {
-    color: var(--mf-color-accent);
+    color: var(--color-primary-dark);
     text-decoration: underline;
     text-decoration-thickness: max(1px, 0.05em);
     text-underline-offset: 0.15em;
   }
 
   a:hover {
-    color: var(--mf-color-accent-hover);
+    color: var(--color-primary-dark);
     text-decoration-thickness: max(2px, 0.08em);
   }
 
@@ -180,12 +180,12 @@
     display: block;
     width: 100%;
     min-height: 44px;
-    padding: var(--mf-space-2) var(--mf-space-3);
-    border: 1px solid var(--mf-color-border-strong);
-    border-radius: var(--mf-radius-sm);
-    background-color: var(--mf-color-surface);
-    color: var(--mf-color-text);
-    transition: border-color var(--mf-dur-fast) var(--mf-ease);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-charcoal);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    transition: border-color var(--motion-fast) var(--motion-ease);
   }
 
   textarea {
@@ -196,7 +196,7 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):hover,
   select:hover,
   textarea:hover {
-    border-color: var(--mf-color-text-muted);
+    border-color: var(--color-charcoal);
   }
 
   input[disabled],
@@ -211,7 +211,7 @@
   }
 
   ::placeholder {
-    color: var(--mf-color-text-muted);
+    color: var(--color-charcoal);
     opacity: 1;
   }
 
@@ -225,15 +225,15 @@
   label { display: inline-block; }
 
   fieldset {
-    margin: 0 0 var(--mf-space-4);
+    margin: 0 0 var(--space-4);
     padding: 0;
     border: 0;
   }
 
   legend {
-    margin-bottom: var(--mf-space-2);
-    font-size: var(--mf-text-lg);
-    font-weight: var(--mf-weight-semibold);
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
   }
 
   /* --- Focus (§5.8, §5.12) --- */
@@ -242,15 +242,15 @@
      component can never forget it; the layer puts it ahead of Bootstrap's
      `.btn:focus-visible { outline: 0 }`. */
   :focus-visible {
-    outline: 2px solid var(--mf-color-accent);
+    outline: 2px solid var(--color-primary-dark);
     outline-offset: 2px;
   }
 
   /* --- Selection --- */
 
   ::selection {
-    background-color: var(--mf-color-accent-soft);
-    color: var(--mf-color-text);
+    background-color: var(--color-primary-tint);
+    color: var(--color-ink);
   }
 
   /* --- Reduced motion (§5.12) --- */
@@ -272,4 +272,10 @@
       animation-iteration-count: infinite !important;
     }
   }
+}
+
+@layer base {
+  [data-theme="dark"] a { color: var(--color-primary-light); }
+  [data-theme="dark"] a:hover { color: var(--color-primary-light); }
+  [data-theme="dark"] :focus-visible { outline-color: var(--color-primary-light); }
 }

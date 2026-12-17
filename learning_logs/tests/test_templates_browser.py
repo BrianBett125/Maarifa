@@ -67,8 +67,8 @@ def test_template_editor_axe_keyboard_shortcuts_and_mobile_split(live_server):
         assert page.locator('.mf-nav').is_hidden()
         page.locator('html').evaluate("el => el.dataset.theme = 'dark'")
         page.wait_for_function("""
-          getComputedStyle(document.querySelector('.mf-btn--primary')).color === 'rgb(243, 247, 243)' &&
-          getComputedStyle(document.querySelector('.mf-btn--secondary')).color === 'rgb(228, 239, 229)'
+          getComputedStyle(document.querySelector('.mf-btn--primary')).color === 'rgb(255, 255, 255)' &&
+          getComputedStyle(document.querySelector('.mf-btn--secondary')).color === 'rgb(255, 170, 170)'
         """)
         result = axe.run(page)
         assert result.violations_count == 0, result.generate_report()

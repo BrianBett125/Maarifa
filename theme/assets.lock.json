@@ -13,8 +13,8 @@
     {
       "path": "vendor/bootstrap/bootstrap.min.css",
       "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css",
-      "bytes": 232111,
-      "sha256": "d85327d99c7a3ee1f9b5d0500d1370acea3ad2db39c163c2f51f232baedbdede"
+      "bytes": 233378,
+      "sha256": "75de83a468b3af71fd974dd94bb62295cdf8292b54f37c33d95e1f616335edc4"
     },
     {
       "path": "vendor/bootstrap/bootstrap.bundle.min.js",
@@ -67,8 +67,8 @@
         "clock",
         "paperclip"
       ],
-      "bytes": 4355,
-      "sha256": "c7a37c9c0904fe6f70eccd0c1cfde2ea2d7009d3455f99a367308dba4466c61f"
+      "bytes": 4357,
+      "sha256": "be1ffc58c1268fe9689edd92c0bbfaf659610c12f517886c08fd9407234a4231"
     }
   ],
   "icon_sources": [

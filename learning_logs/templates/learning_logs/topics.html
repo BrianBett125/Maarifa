@@ -9,9 +9,9 @@
   {% trans "Everything you're learning, from first note to mastered." as page_subtitle %}
   {% trans "New topic" as new_topic_label %}
   {% if page_obj.paginator.count %}
-    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle action_url=new_topic_url action_label=new_topic_label action_icon="plus" only %}
+    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle action_url=new_topic_url action_label=new_topic_label action_icon="plus" hero=True only %}
   {% else %}
-    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle only %}
+    {% include "theme/components/page_header.html" with title=page_title subtitle=page_subtitle hero=True only %}
   {% endif %}
 {% endblock page_header %}
 

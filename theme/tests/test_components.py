@@ -70,9 +70,9 @@ F3_COMPONENTS = (
 
 # A `var(--mf-...)` read, and a `--mf-...:` declaration. The declaration form
 # needs the colon so a token used only as another token's value (an alias like
-# `--mf-state-draft: var(--mf-color-neutral)`) is counted once, as declared.
-VARIABLE_USE = re.compile(r'var\(\s*(--mf-[a-z0-9-]+)')
-TOKEN_DECLARATION = re.compile(r'(--mf-[a-z0-9-]+)\s*:')
+# `--state-draft: var(--color-charcoal)`) is counted once, as declared.
+VARIABLE_USE = re.compile(r'var\(\s*(--[a-z0-9-]+)')
+TOKEN_DECLARATION = re.compile(r'(--[a-z0-9-]+)\s*:')
 
 
 def _icon(**context: str) -> str:
@@ -151,7 +151,7 @@ def test_styleguide_renders_the_component(component: str):
 
 
 def test_styleguide_binds_only_tokens_that_tokens_css_declares():
-    """Every ``--mf-`` variable the styleguide reads is a declared token.
+    """Every design token variable the styleguide reads is a declared token.
 
     The fixture reads the design system and nothing else, so a sample that
     referenced a token nobody declares would silently render unstyled. The bound

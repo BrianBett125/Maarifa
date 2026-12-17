@@ -28,96 +28,96 @@ about the components. The ``sg-`` rules arrange samples and give each theme a
 labelled panel.
 {% endcomment %}
 <style>
-  .sg-page { max-width: 72rem; margin: 0 auto; padding: var(--mf-space-6) var(--mf-space-4); }
-  .sg-intro p { max-width: 60ch; color: var(--mf-color-text-muted); }
+  .sg-page { max-width: 72rem; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+  .sg-intro p { max-width: 60ch; color: var(--color-charcoal); }
 
   .sg-theme {
-    margin-bottom: var(--mf-space-6);
-    padding: var(--mf-space-5);
-    border: 1px solid var(--mf-color-border);
-    border-radius: var(--mf-radius-lg);
-    background-color: var(--mf-color-bg);
-    color: var(--mf-color-text);
+    margin-bottom: var(--space-6);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-alt);
+    color: var(--color-ink);
   }
-  .sg-theme > h2 { margin-bottom: var(--mf-space-5); }
+  .sg-theme > h2 { margin-bottom: var(--space-5); }
 
-  .sg-group { margin-bottom: var(--mf-space-6); }
+  .sg-group { margin-bottom: var(--space-6); }
   .sg-group h3 {
-    padding-bottom: var(--mf-space-2);
-    border-bottom: 1px solid var(--mf-color-border);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
   }
-  .sg-group h4 { margin-top: var(--mf-space-4); }
+  .sg-group h4 { margin-top: var(--space-4); }
 
   .sg-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--mf-space-3);
-    margin: 0 0 var(--mf-space-4);
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
   }
   .sg-stack {
     display: flex;
     flex-direction: column;
-    gap: var(--mf-space-3);
-    margin-bottom: var(--mf-space-4);
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
   }
 
   .sg-swatches {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--mf-space-3);
-    margin: 0 0 var(--mf-space-4);
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
     padding: 0;
     list-style: none;
   }
-  .sg-swatches li { display: flex; align-items: center; gap: var(--mf-space-2); }
+  .sg-swatches li { display: flex; align-items: center; gap: var(--space-2); }
   .sg-swatch {
     flex: 0 0 auto;
     width: 1.75rem;
     height: 1.75rem;
-    border: 1px solid var(--mf-color-border);
-    border-radius: var(--mf-radius-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
   }
 
-  .sg-bars { margin: 0 0 var(--mf-space-4); padding: 0; list-style: none; }
-  .sg-bars li { display: flex; align-items: center; gap: var(--mf-space-2); margin-bottom: var(--mf-space-1); }
+  .sg-bars { margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+  .sg-bars li { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
   .sg-bar {
     flex: 0 0 auto;
     height: 0.75rem;
-    border-radius: var(--mf-radius-full);
-    background-color: var(--mf-color-accent);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-primary-dark);
   }
 
   .sg-tile {
     flex: 0 0 auto;
     width: 2.75rem;
     height: 2.75rem;
-    border: 1px solid var(--mf-color-border);
-    background-color: var(--mf-color-surface);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
   }
 
   .sg-icons {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-    gap: var(--mf-space-2);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .sg-icons li { display: flex; align-items: center; gap: var(--mf-space-2); }
+  .sg-icons li { display: flex; align-items: center; gap: var(--space-2); }
 
-  .sg-type { margin: 0 0 var(--mf-space-2); }
+  .sg-type { margin: 0 0 var(--space-2); }
 
   .sg-transition {
     display: inline-block;
-    padding: var(--mf-space-1) var(--mf-space-3);
-    border: 1px solid var(--mf-color-border-strong);
-    border-radius: var(--mf-radius-md);
-    background-color: var(--mf-color-surface);
-    color: var(--mf-color-text);
-    transition: background-color var(--mf-dur-base) var(--mf-ease);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-charcoal);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    transition: background-color var(--motion-base) var(--motion-ease);
   }
-  .sg-transition:hover { background-color: var(--mf-color-accent-soft); }
+  .sg-transition:hover { background-color: var(--color-primary-tint); }
 
   {% comment %}
   Token bindings. Each sample class sets exactly one property from one token, so
@@ -126,73 +126,73 @@ labelled panel.
   leading, and the space/radius/shadow classes size a bar, round a tile, and
   lift it. None of them is a component rule; they only demonstrate a value.
   {% endcomment %}
-  .sg-c-brand { background-color: var(--mf-color-brand); }
-  .sg-c-brand-hover { background-color: var(--mf-color-brand-hover); }
-  .sg-c-brand-ink { background-color: var(--mf-color-brand-ink); }
-  .sg-c-accent { background-color: var(--mf-color-accent); }
-  .sg-c-accent-hover { background-color: var(--mf-color-accent-hover); }
-  .sg-c-accent-ink { background-color: var(--mf-color-accent-ink); }
-  .sg-c-accent-soft { background-color: var(--mf-color-accent-soft); }
-  .sg-c-sage { background-color: var(--mf-color-sage); }
-  .sg-c-sage-muted { background-color: var(--mf-color-sage-muted); }
-  .sg-c-bg { background-color: var(--mf-color-bg); }
-  .sg-c-surface { background-color: var(--mf-color-surface); }
-  .sg-c-surface-sunken { background-color: var(--mf-color-surface-sunken); }
-  .sg-c-border { background-color: var(--mf-color-border); }
-  .sg-c-border-strong { background-color: var(--mf-color-border-strong); }
-  .sg-c-text { background-color: var(--mf-color-text); }
-  .sg-c-text-muted { background-color: var(--mf-color-text-muted); }
-  .sg-c-text-inverse { background-color: var(--mf-color-text-inverse); }
-  .sg-c-overlay { background-color: var(--mf-color-overlay); }
-  .sg-c-info { background-color: var(--mf-color-info); }
-  .sg-c-info-soft { background-color: var(--mf-color-info-soft); }
-  .sg-c-success { background-color: var(--mf-color-success); }
-  .sg-c-success-soft { background-color: var(--mf-color-success-soft); }
-  .sg-c-warning { background-color: var(--mf-color-warning); }
-  .sg-c-warning-soft { background-color: var(--mf-color-warning-soft); }
-  .sg-c-danger { background-color: var(--mf-color-danger); }
-  .sg-c-danger-hover { background-color: var(--mf-color-danger-hover); }
-  .sg-c-danger-ink { background-color: var(--mf-color-danger-ink); }
-  .sg-c-danger-soft { background-color: var(--mf-color-danger-soft); }
-  .sg-c-neutral { background-color: var(--mf-color-neutral); }
-  .sg-c-neutral-soft { background-color: var(--mf-color-neutral-soft); }
-  .sg-c-state-draft { background-color: var(--mf-state-draft); }
-  .sg-c-state-inprogress { background-color: var(--mf-state-inprogress); }
-  .sg-c-state-reviewing { background-color: var(--mf-state-reviewing); }
-  .sg-c-state-mastered { background-color: var(--mf-state-mastered); }
+  .sg-c-brand { background-color: var(--color-primary); }
+  .sg-c-brand-hover { background-color: var(--color-primary-dark); }
+  .sg-c-brand-ink { background-color: var(--color-primary-dark); }
+  .sg-c-accent { background-color: var(--color-primary-dark); }
+  .sg-c-accent-hover { background-color: var(--color-primary-dark); }
+  .sg-c-accent-ink { background-color: var(--color-surface-inverse); }
+  .sg-c-accent-soft { background-color: var(--color-primary-tint); }
+  .sg-c-surface-inverse { background-color: var(--color-surface-inverse); }
+  .sg-c-charcoal { background-color: var(--color-charcoal); }
+  .sg-c-bg { background-color: var(--color-surface-alt); }
+  .sg-c-surface { background-color: var(--color-surface); }
+  .sg-c-surface-sunken { background-color: var(--color-surface-alt); }
+  .sg-c-border { background-color: var(--color-border); }
+  .sg-c-border-strong { background-color: var(--color-charcoal); }
+  .sg-c-text { background-color: var(--color-ink); }
+  .sg-c-text-muted { background-color: var(--color-charcoal); }
+  .sg-c-text-inverse { background-color: var(--color-surface-inverse); }
+  .sg-c-overlay { background-color: var(--color-overlay); }
+  .sg-c-info { background-color: var(--color-info); }
+  .sg-c-info-soft { background-color: var(--color-info-surface); }
+  .sg-c-success { background-color: var(--color-success); }
+  .sg-c-success-soft { background-color: var(--color-success-surface); }
+  .sg-c-warning { background-color: var(--color-warning-ink); }
+  .sg-c-warning-soft { background-color: var(--color-warning-surface); }
+  .sg-c-danger { background-color: var(--color-danger); }
+  .sg-c-danger-hover { background-color: var(--color-primary-dark); }
+  .sg-c-danger-ink { background-color: var(--color-surface-inverse); }
+  .sg-c-danger-soft { background-color: var(--color-danger-surface); }
+  .sg-c-neutral { background-color: var(--color-charcoal); }
+  .sg-c-neutral-soft { background-color: var(--color-surface-alt); }
+  .sg-c-state-draft { background-color: var(--state-draft); }
+  .sg-c-state-inprogress { background-color: var(--state-inprogress); }
+  .sg-c-state-reviewing { background-color: var(--state-reviewing); }
+  .sg-c-state-mastered { background-color: var(--state-mastered); }
 
-  .sg-t-4xl { font-size: var(--mf-text-4xl); line-height: var(--mf-leading-4xl); }
-  .sg-t-3xl { font-size: var(--mf-text-3xl); line-height: var(--mf-leading-3xl); }
-  .sg-t-2xl { font-size: var(--mf-text-2xl); line-height: var(--mf-leading-2xl); }
-  .sg-t-xl { font-size: var(--mf-text-xl); line-height: var(--mf-leading-xl); }
-  .sg-t-lg { font-size: var(--mf-text-lg); line-height: var(--mf-leading-lg); }
-  .sg-t-base { font-size: var(--mf-text-base); line-height: var(--mf-leading-base); }
-  .sg-t-sm { font-size: var(--mf-text-sm); line-height: var(--mf-leading-sm); }
-  .sg-t-xs { font-size: var(--mf-text-xs); line-height: var(--mf-leading-xs); }
+  .sg-t-4xl { font-size: var(--font-size-4xl); line-height: var(--line-height-4xl); }
+  .sg-t-3xl { font-size: var(--font-size-3xl); line-height: var(--line-height-3xl); }
+  .sg-t-2xl { font-size: var(--font-size-2xl); line-height: var(--line-height-2xl); }
+  .sg-t-xl { font-size: var(--font-size-xl); line-height: var(--line-height-xl); }
+  .sg-t-lg { font-size: var(--font-size-lg); line-height: var(--line-height-lg); }
+  .sg-t-base { font-size: var(--font-size-base); line-height: var(--line-height-base); }
+  .sg-t-sm { font-size: var(--font-size-sm); line-height: var(--line-height-sm); }
+  .sg-t-xs { font-size: var(--font-size-xs); line-height: var(--line-height-xs); }
 
-  .sg-w-400 { font-weight: var(--mf-weight-regular); }
-  .sg-w-500 { font-weight: var(--mf-weight-medium); }
-  .sg-w-600 { font-weight: var(--mf-weight-semibold); }
-  .sg-w-700 { font-weight: var(--mf-weight-bold); }
+  .sg-w-400 { font-weight: var(--font-weight-regular); }
+  .sg-w-500 { font-weight: var(--font-weight-medium); }
+  .sg-w-600 { font-weight: var(--font-weight-semibold); }
+  .sg-w-700 { font-weight: var(--font-weight-bold); }
 
-  .sg-space-1 { width: var(--mf-space-1); }
-  .sg-space-2 { width: var(--mf-space-2); }
-  .sg-space-3 { width: var(--mf-space-3); }
-  .sg-space-4 { width: var(--mf-space-4); }
-  .sg-space-5 { width: var(--mf-space-5); }
-  .sg-space-6 { width: var(--mf-space-6); }
-  .sg-space-7 { width: var(--mf-space-7); }
-  .sg-space-8 { width: var(--mf-space-8); }
+  .sg-space-1 { width: var(--space-1); }
+  .sg-space-2 { width: var(--space-2); }
+  .sg-space-3 { width: var(--space-3); }
+  .sg-space-4 { width: var(--space-4); }
+  .sg-space-5 { width: var(--space-5); }
+  .sg-space-6 { width: var(--space-6); }
+  .sg-space-7 { width: var(--space-7); }
+  .sg-space-8 { width: var(--space-8); }
 
-  .sg-r-sm { border-radius: var(--mf-radius-sm); }
-  .sg-r-md { border-radius: var(--mf-radius-md); }
-  .sg-r-lg { border-radius: var(--mf-radius-lg); }
-  .sg-r-full { border-radius: var(--mf-radius-full); }
+  .sg-r-sm { border-radius: var(--radius-sm); }
+  .sg-r-md { border-radius: var(--radius-md); }
+  .sg-r-lg { border-radius: var(--radius-md); }
+  .sg-r-full { border-radius: var(--radius-pill); }
 
-  .sg-sh-xs { box-shadow: var(--mf-shadow-xs); }
-  .sg-sh-sm { box-shadow: var(--mf-shadow-sm); }
-  .sg-sh-md { box-shadow: var(--mf-shadow-md); }
-  .sg-sh-lg { box-shadow: var(--mf-shadow-lg); }
+  .sg-sh-xs { box-shadow: var(--shadow-card); }
+  .sg-sh-sm { box-shadow: var(--shadow-card); }
+  .sg-sh-md { box-shadow: var(--shadow-card); }
+  .sg-sh-lg { box-shadow: var(--shadow-raise); }
 
   .sg-skel-a { display: block; width: 16rem; height: 1rem; }
   .sg-skel-b { display: block; width: 10rem; height: 1rem; }

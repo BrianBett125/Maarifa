@@ -1,5 +1,5 @@
 /* Incremental F4 migration shim (frontend.md §5.14).
-   @layer base sets `button { color: inherit }` and `a { color: var(--mf-color-accent) }`,
+   @layer base sets `button { color: inherit }` and `a { color: var(--color-primary-dark) }`,
    which outrank @layer bootstrap on the screens still to be migrated (F7/F8: the
    topic and entry editors). Restore Bootstrap's own button text token until those
    screens move to `.mf-btn`, then delete this file and the `<link>` in base.html.

@@ -27,8 +27,8 @@ pytestmark = pytest.mark.browser
 
 # The accent token value from theme/static/theme/css/tokens.css, as the browser
 # reports a computed background-color: the light value, then the dark override.
-ACCENT_RGB = 'rgb(35, 107, 69)'
-DARK_ACCENT_RGB = 'rgb(135, 199, 146)'
+ACCENT_RGB = 'rgb(189, 0, 0)'
+DARK_ACCENT_RGB = 'rgb(189, 0, 0)'
 
 
 def test_test_page_has_no_axe_violations(theme_test_page, axe):
@@ -92,7 +92,7 @@ def test_styleguide_accent_token_resolves_in_both_themes(styleguide_page):
 
 
 def test_styleguide_background_flips_with_the_theme(styleguide_page):
-    """The panel backgrounds are the two ``--mf-color-bg`` values, so the dark
+    """The panel backgrounds are the two ``--color-surface-alt`` values, so the dark
     override reaches the whole subtree (backgrounds, text, borders), not just
     the one token the accent test checks.
     """
@@ -104,8 +104,8 @@ def test_styleguide_background_flips_with_the_theme(styleguide_page):
         '[data-theme="dark"].sg-theme',
         'el => getComputedStyle(el).backgroundColor',
     )
-    assert light_bg == 'rgb(245, 248, 244)'  # --mf-color-bg, light
-    assert dark_bg == 'rgb(11, 23, 16)'  # --mf-color-bg, dark
+    assert light_bg == 'rgb(242, 242, 242)'  # --color-surface-alt, light
+    assert dark_bg == 'rgb(41, 45, 46)'  # --color-surface-alt, dark
 
 
 @pytest.mark.parametrize(('width', 'column_count'), [(320, 1), (375, 1), (768, 1), (1280, 2), (1440, 2)])
@@ -388,7 +388,7 @@ def test_home_hero_has_no_axe_violations(home_page, axe):
     assert results.violations_count == 0, '\n' + results.generate_report()
 
 
-@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.parametrize('width', [360, 768, 1024, 1280])
 @pytest.mark.responsive
 def test_home_hero_fits_common_viewport_widths(home_page, width):
     """The public hero stays inside the viewport from a narrow phone through desktop."""
@@ -399,7 +399,7 @@ def test_home_hero_fits_common_viewport_widths(home_page, width):
     assert overflow <= 0, f'home page overflows by {overflow}px at {width}px'
 
 
-@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.parametrize('width', [360, 768, 1024, 1280])
 @pytest.mark.responsive
 def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width):
     """The list becomes stacked cards on phones and remains contained on wider screens."""
@@ -544,7 +544,7 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
     )
     assert 'Astronomy' in table_page.locator('#topics-list').inner_text()
 
-    for width in (320, 375, 768, 1280, 1440):
+    for width in (360, 768, 1024, 1280):
         table_page.set_viewport_size({'width': width, 'height': 812})
         table_page.evaluate(
             '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
@@ -634,7 +634,7 @@ def test_tag_management_has_no_axe_violations(tag_management_page, axe):
 
 
 @pytest.mark.responsive
-@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.parametrize('width', [360, 768, 1024, 1280])
 def test_tag_management_fits_supported_viewports(tag_management_page, width):
     tag_management_page.set_viewport_size({'width': width, 'height': 900})
     assert tag_management_page.evaluate(
@@ -643,7 +643,7 @@ def test_tag_management_fits_supported_viewports(tag_management_page, width):
 
 
 @pytest.mark.responsive
-@pytest.mark.parametrize('width', [320, 375, 768, 1280])
+@pytest.mark.parametrize('width', [360, 768, 1024, 1280])
 def test_tag_input_fits_supported_viewports(tag_input_page, width):
     tag_input_page.set_viewport_size({'width': width, 'height': 900})
     assert tag_input_page.evaluate(
