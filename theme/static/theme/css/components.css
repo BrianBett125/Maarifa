@@ -1869,3 +1869,51 @@
     .mf-public-cta { margin-inline: 0; }
   }
 }
+
+/* Red and charcoal component refinements. */
+@layer components {
+  .mf-btn { border-radius: var(--radius-pill); }
+  .mf-btn--primary { background: var(--color-primary); color: var(--color-surface); }
+  .mf-btn--primary:hover { background: var(--color-primary-dark); }
+  .mf-btn--accent { background: var(--color-primary); color: var(--color-surface); }
+  .mf-btn--accent:hover { background: var(--color-primary-dark); }
+  .mf-btn--secondary { border: 2px solid var(--color-primary); color: var(--color-primary); }
+  .mf-btn--secondary:hover { background: var(--color-primary-tint); }
+  .mf-btn--danger { background: var(--color-danger); color: var(--color-surface); }
+  .mf-btn--danger:hover { background: var(--color-primary-dark); }
+  .mf-btn--inverse { color: var(--color-primary-dark); }
+  .mf-btn--onbrand:hover { background: var(--color-primary-dark); }
+
+  .mf-card {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow var(--mf-dur-fast) var(--mf-ease), transform var(--mf-dur-fast) var(--mf-ease);
+  }
+  .mf-card:hover { box-shadow: var(--shadow-raise); transform: translateY(-2px); }
+
+  .mf-field input:focus, .mf-field select:focus, .mf-field textarea:focus,
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--color-primary);
+    outline-color: var(--color-primary);
+  }
+  .mf-table tbody tr:nth-child(even) { background: var(--color-surface-alt); }
+  .mf-table tbody tr:hover { background: var(--color-primary-tint); }
+
+  /* Status text stays high contrast; color remains a secondary cue. */
+  .mf-alert--info, .mf-alert--success, .mf-alert--warning, .mf-alert--danger {
+    color: var(--color-ink);
+  }
+  .mf-alert--info { border-left-color: var(--color-info); background: #E5F8FA; }
+  .mf-alert--success { border-left-color: var(--color-success); background: #EFF7E6; }
+  .mf-alert--warning { border-left-color: var(--color-warning); background: #FFF7D6; }
+  .mf-alert--danger { border-left-color: var(--color-danger); background: var(--color-primary-tint); }
+  .mf-badge--inprogress { color: var(--color-ink); }
+  .mf-badge--reviewing { color: var(--color-ink); }
+  .mf-badge--mastered { color: #315C00; }
+
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .mf-card { transition: none; }
+    .mf-card:hover { transform: none; }
+  }
+}

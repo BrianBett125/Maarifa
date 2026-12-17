@@ -24,3 +24,12 @@
     .mf-nav__link[aria-current="page"] { border-block-end: 0; border-inline-start: 3px solid var(--color-primary); }
   }
 }
+
+@layer components {
+  .mf-nav--public .container { min-height: 4.5rem; }
+  .mf-nav--public .navbar-collapse { padding-block: var(--space-3); }
+  .mf-nav--public .navbar-nav { gap: var(--space-2); }
+  .mf-sidebar__link[aria-current="page"] { border-radius: var(--radius-sm); background: var(--color-primary-tint); }
+  .mf-footer { padding-block: var(--space-5); }
+  .mf-public-footer__columns { gap: var(--space-5); }
+}
