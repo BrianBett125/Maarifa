@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_GET
 
 from analytics.events import configuration_for, record_event
+from assessment.models import Deck
 from core.config import (
     TransitionNotAllowed,
     WorkflowError,
@@ -413,6 +414,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     """
     attachments_enabled = _attachments_enabled(request)
     version_history_enabled = feature_enabled(VERSION_HISTORY_FLAG, user=request.user)
+    flashcards_enabled = feature_enabled('flashcards', user=request.user)
     media_types = sorted(allowed_media_types()) if attachments_enabled else ()
     upload_limit = max_upload_bytes() if attachments_enabled else None
     attachment_policy_hint = None
@@ -459,6 +461,10 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
             row.display_tags = tag_map.get(row.pk, [])
     context = {
         'topic': topic,
+        'flashcards_enabled': flashcards_enabled,
+        'flashcard_decks': (
+            Deck.objects.filter(owner=request.user) if flashcards_enabled else ()
+        ),
         # Attachments are hidden unless the feature flag is enabled. Avoid an
         # otherwise unused query on the default (dark) path; when enabled,
         # fetch them in one bounded query for only the current page.

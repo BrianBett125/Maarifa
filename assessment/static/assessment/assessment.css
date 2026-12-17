@@ -1,0 +1,79 @@
+@layer components {
+.mf-assessment {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-end: var(--space-7);
+}
+
+.mf-assessment__create,
+.mf-assessment__deck-settings,
+.mf-card-editor {
+  padding: var(--space-5);
+}
+
+.mf-assessment__section-heading,
+.mf-deck-card,
+.mf-card-editor__actions,
+.mf-assessment__row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mf-assessment__section-heading { justify-content: space-between; margin-block-end: var(--space-4); }
+.mf-assessment__section-heading h2 { margin: 0; }
+.mf-page-header__eyebrow { margin: 0 0 var(--space-1); color: var(--color-charcoal); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: .08em; }
+.mf-deck-card { min-width: 0; transition: box-shadow var(--motion-base) var(--motion-ease); }
+.mf-deck-card:hover { box-shadow: var(--shadow-raise); }
+.mf-deck-card__mark { display: grid; width: 3rem; height: 3rem; flex: 0 0 auto; place-items: center; border-radius: var(--radius-md); background: var(--color-accent-soft); color: var(--color-primary); }
+.mf-deck-card__mark svg { width: 1.5rem; height: 1.5rem; }
+.mf-deck-card__body { min-width: 0; flex: 1; }
+.mf-deck-card__body h3 { margin: 0; font-size: var(--font-size-lg); }
+.mf-deck-card__body h3 a { color: var(--color-ink); text-decoration: none; }
+.mf-deck-card__meta { margin: var(--space-1) 0 0; color: var(--color-charcoal); font-size: var(--font-size-sm); }
+.mf-assessment__deck-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
+.mf-assessment__deck-grid .mf-card { padding: var(--space-4); }
+.mf-assessment__back { display: inline-block; margin-block-end: var(--space-3); font-weight: var(--font-weight-semibold); }
+.mf-page-header--assessment { align-items: end; }
+.mf-page-header__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.mf-assessment__deck-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: end; gap: var(--space-3); margin-block-start: var(--space-4); }
+.mf-assessment__deck-edit .mf-field { margin: 0; }
+.mf-assessment__filters { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); }
+.mf-assessment__filters .mf-field { width: min(100%, 16rem); margin: 0; }
+.mf-assessment__table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.mf-assessment__table { min-width: 58rem; margin: 0; }
+.mf-assessment__side { max-width: 24rem; overflow-wrap: anywhere; }
+.mf-assessment__side > :first-child { margin-block-start: 0; }
+.mf-assessment__side > :last-child { margin-block-end: 0; }
+.mf-assessment__row-actions { flex-wrap: wrap; min-width: 16rem; }
+.mf-assessment__row-actions form { margin: 0; }
+.mf-card-editor__split { margin-block: var(--space-4); }
+.mf-card-editor__split .mf-field { margin: 0; }
+.mf-card-editor__split textarea { min-height: 14rem; }
+.mf-card-editor__actions { flex-wrap: wrap; margin-block-start: var(--space-4); }
+.mf-card-editor__kind { color: var(--color-charcoal); }
+.mf-card-maker { margin-block-start: var(--space-4); border-block: 1px solid var(--color-border); padding-block: var(--space-3); }
+.mf-card-maker summary { color: var(--color-primary); cursor: pointer; font-weight: var(--font-weight-semibold); }
+.mf-card-maker__form { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
+.mf-card-maker__form .mf-field { margin: 0; }
+.mf-card-maker__form .mf-field__control { display: block; width: 100%; }
+.mf-card-maker__form textarea { width: 100%; }
+.mf-card-maker [data-card-selection-status]:empty { display: none; }
+
+@media (max-width: 48rem) {
+  .mf-assessment__create,
+  .mf-assessment__deck-settings,
+  .mf-card-editor { padding: var(--space-4); }
+  .mf-deck-card { align-items: flex-start; flex-wrap: wrap; }
+  .mf-deck-card > .mf-btn { width: 100%; }
+  .mf-page-header--assessment { align-items: flex-start; }
+  .mf-page-header__actions { width: 100%; }
+  .mf-assessment__filters { align-items: stretch; flex-direction: column; }
+  .mf-assessment__filters .mf-field { width: 100%; }
+  .mf-assessment__row-actions { min-width: 12rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-deck-card { transition: none; }
+}
+}

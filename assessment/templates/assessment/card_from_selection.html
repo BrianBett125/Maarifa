@@ -1,0 +1,21 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% trans "Make a card from a note" %} · Maarifa{% endblock title %}
+{% block page_header %}
+  <header class="mf-page-header"><div><a class="mf-assessment__back" href="{% url 'learning_logs:topic' entry.topic_id %}#entry-{{ entry.pk }}">{% trans "Back to note" %}</a><p class="mf-page-header__eyebrow">{{ entry.topic.text }}</p><h1 class="mf-page-header__title">{% trans "Make a card from this note" %}</h1>
+    <p class="mf-page-header__subtitle">{% trans "The note text is prefilled. Select a passage on the previous page or edit the front below." %}</p></div></header>
+{% endblock page_header %}
+{% block content %}
+  <div class="mf-assessment">
+    <section class="mf-card mf-card-editor" aria-labelledby="selection-card-heading">
+      <h2 id="selection-card-heading">{% trans "Card details" %}</h2>
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert">{% trans "Check the card details and try again." %}{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      <form action="{% url 'assessment:card_from_selection' entry.pk %}" method="post">
+        {% csrf_token %}
+        {% for field in form %}<div class="mf-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field|field_control }}{% for error in field.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>{% endfor %}
+        <div class="mf-card-editor__actions"><button class="mf-btn mf-btn--primary" type="submit">{% trans "Create card" %}</button><a class="mf-btn mf-btn--ghost" href="{% url 'learning_logs:topic' entry.topic_id %}#entry-{{ entry.pk }}">{% trans "Cancel" %}</a></div>
+      </form>
+    </section>
+  </div>
+{% endblock content %}

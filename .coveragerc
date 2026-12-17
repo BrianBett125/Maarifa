@@ -12,6 +12,7 @@ source =
     theme
     notifications
     services.notifications
+    assessment
 omit =
     */tests/*
     */test_*.py

@@ -24,6 +24,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 THEME_STATIC = REPO_ROOT / 'theme' / 'static' / 'theme'
+ASSESSMENT_STATIC = REPO_ROOT / 'assessment' / 'static' / 'assessment'
 
 # Every stylesheet the §8.3 CSS budget counts, in load order: the Bootstrap
 # layer wrapper (which fixes the cascade order and imports the vendored file
@@ -50,17 +51,21 @@ def authored_css_bytes() -> int:
     A missing stylesheet is an error, not a zero: the load order is a contract,
     so silently dropping one to "pass" the budget would hide a real break.
     """
-    return sum(
+    theme_bytes = sum(
         (THEME_STATIC / 'css' / name).stat().st_size for name in AUTHORED_CSS
     )
+    app_bytes = sum(path.stat().st_size for path in sorted(ASSESSMENT_STATIC.rglob('*.css')))
+    return theme_bytes + app_bytes
 
 
 def authored_js_bytes() -> int:
     """Total bytes of the JavaScript islands (there are none until Phase F4)."""
-    js_dir = THEME_STATIC / 'js'
-    if not js_dir.is_dir():
-        return 0
-    return sum(path.stat().st_size for path in sorted(js_dir.rglob('*.js')))
+    js_dirs = (THEME_STATIC / 'js', ASSESSMENT_STATIC)
+    return sum(
+        path.stat().st_size
+        for js_dir in js_dirs if js_dir.is_dir()
+        for path in sorted(js_dir.rglob('*.js'))
+    )
 
 
 def measure() -> dict[str, int | bool]:

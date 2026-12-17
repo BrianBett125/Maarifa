@@ -67,6 +67,34 @@
                 </div>
             </header>
             <div class="mf-entry__body mf-markdown-content">{% if internal_links_enabled %}{% linked_markdown entry user %}{% else %}{{ entry.body_html|safe }}{% endif %}</div>
+            {% if flashcards_enabled and flashcard_decks %}
+                <details class="mf-card-maker" data-card-maker>
+                    <summary>{% trans "Make a card from this note" %}</summary>
+                    <form action="{% url 'assessment:card_from_selection' entry.id %}"
+                          method="post"
+                          class="mf-card-maker__form"
+                          data-card-selection-form>
+                        {% csrf_token %}
+                        <div class="mf-field">
+                            <label for="card-deck-{{ entry.id }}">{% trans "Deck" %}</label>
+                            <select class="mf-field__control" id="card-deck-{{ entry.id }}" name="deck" required>
+                                {% for card_deck in flashcard_decks %}<option value="{{ card_deck.pk }}">{{ card_deck.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="mf-field">
+                            <label for="card-front-{{ entry.id }}">{% trans "Card front" %}</label>
+                            <textarea class="mf-field__control" id="card-front-{{ entry.id }}" name="front_md" rows="4" required data-card-front>{{ entry.body_markdown|slice:":1000" }}</textarea>
+                            <p class="mf-field-hint">{% trans "The full note is prefilled. Select text in the note above to replace it, or edit it here." %}</p>
+                        </div>
+                        <div class="mf-field">
+                            <label for="card-back-{{ entry.id }}">{% trans "Card answer" %}</label>
+                            <textarea class="mf-field__control" id="card-back-{{ entry.id }}" name="back_md" rows="3" required></textarea>
+                        </div>
+                        <button class="mf-btn mf-btn--primary" type="submit">{% trans "Create card" %}</button>
+                        <p class="mf-field-hint" role="status" aria-live="polite" data-card-selection-status data-selection-confirmed="{% trans 'Selected text copied to the card front.' %}"></p>
+                    </form>
+                </details>
+            {% endif %}
             {% if internal_links_enabled %}
                 {% include "learning_logs/fragments/_backlinks.html" with sources=entry.linked_from only %}
             {% endif %}

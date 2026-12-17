@@ -24,6 +24,7 @@ urlpatterns = [
     path('search/', include('search.urls')),
     path('analytics/', include('analytics.urls')),
     path('roadmaps/', include('paths.urls')),
+    path('flashcards/', include('assessment.urls')),
     path('reports/', analytics_views.reports, name='reports'),
     path('reports/<int:report_id>/', analytics_views.report_detail, name='report'),
     path('health/ready/', analytics_views.health_ready, name='health_ready'),
