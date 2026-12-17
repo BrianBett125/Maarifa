@@ -299,7 +299,7 @@ def test_the_shipped_stylesheet_is_what_pygments_generates():
     css = STYLESHEET.read_text(encoding='utf-8')
     assert '.highlight {' in css
     assert '.highlight .k {' in css
-    assert 'var(--mf-color-' in css
+    assert 'var(--color-' in css
     assert not re.search(r'#[0-9a-fA-F]{3,8}\b|\brgb\(|\bhsl\(', css)
 
 

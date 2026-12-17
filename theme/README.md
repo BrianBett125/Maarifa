@@ -59,42 +59,30 @@ else.
 
 | Group | Prefix | Job |
 | --- | --- | --- |
-| Colour | `--mf-color-*` | forest and sage brand colors, green-tinted neutral ramps, and four status pairs (solid + soft tint) |
-| Lifecycle | `--mf-state-*` | maps the four workflow states (`draft`/`inprogress`/`reviewing`/`mastered`) onto status colours, so a badge reads state, not a raw colour |
-| Typography | `--mf-font-*`, `--mf-text-*`, `--mf-leading-*`, `--mf-weight-*` | two families; an eight-step size scale, each step with its leading; four weights |
-| Space | `--mf-space-1..8` | the one spacing ramp |
-| Radius | `--mf-radius-*` | four steps; `full` for pills |
-| Elevation | `--mf-shadow-*` | three shadows; "level 0" is a border, not a shadow |
-| Z-index | `--mf-z-*` | nav < dropdown < modal < toast |
-| Motion | `--mf-dur-*`, `--mf-ease` | two durations and one easing curve |
+| Colour | `--color-*` | red primary, charcoal and white surfaces, plus separate success, warning, info and danger roles |
+| Lifecycle | `--state-*` | maps workflow states to semantic status colors |
+| Typography | `--font-*`, `--font-size-*`, `--line-height-*`, `--font-weight-*` | font families, size scale, line heights and weights |
+| Space | `--space-1..8` | the shared spacing ramp |
+| Radius | `--radius-*` | small, medium and pill shapes |
+| Elevation | `--shadow-*` | card and raised surfaces |
+| Layout | `--layout-*` | shared shell dimensions |
+| Z-index | `--z-*` | nav < dropdown < modal < toast |
+| Motion | `--motion-*` | durations and easing curve |
 
 ### Light and dark
 
 Light is the `:root` block; dark is a single `[data-theme="dark"]` override, so
-the dark theme is not a second copy of the component rules. Both themes keep the
-forest-green identity. Dark mode uses pine backgrounds, green surfaces, moss
-borders and sage accents; it does not switch to a navy palette. `data-theme` can
-sit on any element, so a subtree (or one styleguide panel) re-themes on its own,
-because custom properties inherit.
+both themes share the same component rules. Dark mode uses charcoal surfaces and
+bright red accents while success remains green. `data-theme` can sit on any
+element, so a subtree (or one styleguide panel) re-themes on its own.
 
-### The `var()` alias rule
+### Contrast
 
-A `var()` inside a custom-property declaration is substituted **where it is
-declared, not where it is used**. So `--mf-state-draft: var(--mf-color-neutral)`
-declared only in `:root` bakes in the light neutral and does *not* re-resolve
-inside `[data-theme="dark"]`. Every alias must therefore be re-declared in the
-dark block, which is why `--mf-state-*` appears twice in `tokens.css`. This was
-found by axe in the browser lane (the dark badges showed light ink on dark
-tints), not by reading the CSS.
-
-### Why the values are what they are
-
-Brand and link colors are forest green in light mode and sage green in dark
-mode. Separate ink tokens keep text readable on filled accent and danger
-buttons. Dark surfaces and borders carry a green tint, and the theme tests pin
-that palette as well as the contrast floor. `--mf-color-border-strong` is
-darkened in light mode to clear the 3:1 UI boundary floor (§8.2). The gate is
+Brand fills use white text, while links and active navigation use darker red in
+light mode and lighter red in dark mode. Success, warning, information and error
+messages keep their own semantic colors. The contrast gate is
 `bin/check_theme_contrast.py`, run by `theme/tests/test_contrast.py`.
+
 
 ### The Bootstrap layer
 
@@ -122,20 +110,18 @@ fixture: the browser lane runs axe over the one page, and
 
 ### 1. Class prefix `mf-`
 
-Every Maarifa CSS class and every design-token custom property is prefixed
-`mf-`, so it can never collide with Bootstrap's class namespace. Maarifa owns
+Maarifa component classes use the `mf-` prefix so they cannot collide with Bootstrap.
+Design tokens use semantic names such as `--color-primary` and `--space-4`. Maarifa owns
 the look; Bootstrap keeps the grid (`container`, `row`, `col`) and utility
 spacing. A rule that styles a Maarifa thing is written as `.mf-card`,
 `.mf-btn--primary`, `.mf-badge`; a rule that styles a Bootstrap thing is written
 in a page's own stylesheet, not here.
 
-Custom properties follow the same prefix: `--mf-color-accent`, `--mf-space-4`,
-`--mf-radius-md` (the full set is `tokens.css`, F3, per frontend.md §5.2–§5.4).
+Custom properties live in `theme/static/theme/css/tokens.css`; component styles read them with `var()`.
 
 ```
-good:  .mf-card { padding: var(--mf-space-4); }
-bad:   .card   { padding: 16px; }        /* collides with Bootstrap .card */
-bad:   --color-accent: #236b45;          /* unprefixed token */
+good:  .mf-card { padding: var(--space-4); }
+bad:   .card   { padding: var(--space-4); } /* collides with Bootstrap .card */
 ```
 
 The `mf-` prefix is the single test for "is this the design system or is this

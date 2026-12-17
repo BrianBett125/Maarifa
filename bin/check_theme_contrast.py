@@ -5,7 +5,7 @@ Deterministic: the token values are literals in ``tokens.css`` and WCAG contrast
 is a fixed formula, so this belongs in a script, not in a model's judgement, and
 not in a browser. It reads the two token blocks (light ``:root`` and dark
 ``[data-theme="dark"]``), resolves the ``var()`` chains (the lifecycle
-``--mf-state-*`` names alias the semantic colours), and checks every text and
+``--state-*`` names alias the semantic colours), and checks every text and
 UI-boundary pair the components actually form against the WCAG 2.2 AA bar:
 
 * body text and links: 4.5:1
@@ -44,35 +44,28 @@ TOKENS_CSS = (
 # paints a token on another adds its pair here, so the gate stays the single
 # statement of what "passes" means.
 TEXT_PAIRS = (
-    ('--mf-color-text', '--mf-color-bg', 'body ink on the app background'),
-    ('--mf-color-text', '--mf-color-surface', 'body ink on a card/panel'),
-    ('--mf-color-text', '--mf-color-surface-sunken', 'body ink on a sunken block'),
-    ('--mf-color-text-muted', '--mf-color-bg', 'metadata on the app background'),
-    ('--mf-color-text-muted', '--mf-color-surface', 'metadata on a card/panel'),
-    ('--mf-color-accent', '--mf-color-bg', 'a link on the app background'),
-    ('--mf-color-accent', '--mf-color-surface', 'a link on a card/panel'),
-    ('--mf-color-accent-hover', '--mf-color-bg', 'a hovered link on the background'),
-    ('--mf-color-brand-ink', '--mf-color-bg', 'brand text on the app background'),
-    ('--mf-color-brand-ink', '--mf-color-surface', 'brand text on a card/panel'),
-    ('--mf-color-brand-ink', '--mf-color-surface-sunken', 'brand text on a sunken block'),
-    ('--mf-color-text-inverse', '--mf-color-brand', 'inverse text on a brand fill'),
-    ('--mf-color-brand', '--mf-color-text-inverse', 'brand text on an inverse fill'),
-    ('--mf-color-accent-ink', '--mf-color-accent', 'button text on an accent fill'),
-    ('--mf-color-danger-ink', '--mf-color-danger', 'button text on a danger fill'),
-    ('--mf-color-info', '--mf-color-info-soft', 'info alert / badge ink on its tint'),
-    ('--mf-color-success', '--mf-color-success-soft', 'success ink on its tint'),
-    ('--mf-color-warning', '--mf-color-warning-soft', 'warning ink on its tint'),
-    ('--mf-color-danger', '--mf-color-danger-soft', 'danger ink on its tint'),
-    ('--mf-state-draft', '--mf-color-neutral-soft', 'Draft badge ink on its tint'),
-    ('--mf-state-inprogress', '--mf-color-info-soft', 'In progress badge ink on its tint'),
-    ('--mf-state-reviewing', '--mf-color-warning-soft', 'Reviewing badge ink on its tint'),
-    ('--mf-state-mastered', '--mf-color-success-soft', 'Mastered badge ink on its tint'),
+    ('--color-ink', '--color-surface', 'body ink on a card/panel'),
+    ('--color-ink', '--color-surface-alt', 'body ink on the app background'),
+    ('--color-charcoal', '--color-surface', 'metadata on a card/panel'),
+    ('--color-charcoal', '--color-surface-alt', 'metadata on the app background'),
+    ('--color-primary-light', '--color-surface', 'wordmark and link text'),
+    ('--color-primary-light', '--color-surface-alt', 'active navigation text'),
+    ('--color-surface-inverse', '--color-primary', 'white text on the primary fill'),
+    ('--color-primary-dark', '--color-surface-inverse', 'red text on an inverse button'),
+    ('--color-surface-inverse', '--color-primary-dark', 'white text on a dark red button'),
+    ('--color-success-ink', '--color-success-surface', 'success text on its tint'),
+    ('--color-warning-ink', '--color-warning-surface', 'warning text on its tint'),
+    ('--color-danger', '--color-danger-surface', 'error text on its tint'),
+    ('--state-draft', '--color-surface-alt', 'Draft badge ink on its tint'),
+    ('--color-ink', '--color-info-surface', 'In progress status on its tint'),
+    ('--state-reviewing', '--color-warning-surface', 'Reviewing status on its tint'),
+    ('--state-mastered', '--color-success-surface', 'Mastered status on its tint'),
 )
 
 UI_PAIRS = (
-    ('--mf-color-border-strong', '--mf-color-bg', 'a control border on the background'),
-    ('--mf-color-border-strong', '--mf-color-surface', 'a control border on a card'),
-    ('--mf-color-accent', '--mf-color-surface', 'the focus ring on a card'),
+    ('--color-charcoal', '--color-surface-alt', 'a control border on the background'),
+    ('--color-charcoal', '--color-surface', 'a control border on a card'),
+    ('--color-primary-light', '--color-surface', 'the focus ring on a card'),
 )
 
 TEXT_MIN = 4.5
@@ -81,8 +74,8 @@ UI_MIN = 3.0
 _SELECTOR_LIGHT = ':root'
 _SELECTOR_DARK = '[data-theme="dark"]'
 
-_DECL = re.compile(r'(--mf-[a-z0-9-]+)\s*:\s*([^;]+);')
-_VAR = re.compile(r'var\((--mf-[a-z0-9-]+)\)')
+_DECL = re.compile(r'(--[a-z0-9-]+)\s*:\s*([^;]+);')
+_VAR = re.compile(r'var\((--[a-z0-9-]+)\)')
 _HEX = re.compile(r'#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b')
 
 
@@ -118,10 +111,8 @@ def _declarations(block: str) -> dict[str, str]:
 def _resolve(name: str, table: dict[str, str], fallback: dict[str, str]) -> str:
     """Follow ``var(--x)`` aliases to a literal, across themes.
 
-    The dark block re-declares only the colour tokens; the lifecycle
-    ``--mf-state-*`` names (and everything else theme-independent) live in the
-    light table only, so a miss falls back to it -- which is exactly how the
-    cascade resolves them in the browser.
+    The dark block re-declares every theme-specific color and state token. Values
+    shared by both themes fall back to the light table.
     """
     value = table.get(name)
     if value is None:

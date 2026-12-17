@@ -1,12 +1,12 @@
-/* Maarifa palette and scale. Raw colors, radii, shadows, and spacing live here. */
+/* Maarifa design system. Raw colors, radii, shadows, and spacing live here. */
 @layer tokens, base, components, utilities;
 
 @layer tokens {
   :root {
     color-scheme: light;
-
     --color-primary: #E60000;
     --color-primary-dark: #BD0000;
+    --color-primary-light: #BD0000;
     --color-primary-tint: #FDEBEB;
     --color-ink: #262626;
     --color-charcoal: #4A4D4E;
@@ -15,156 +15,79 @@
     --color-surface-alt: #F2F2F2;
     --color-border: #D9D9D9;
     --color-success: #4D8F00;
+    --color-success-ink: #315C00;
+    --color-success-on-dark: #315C00;
+    --color-success-surface: #EFF7E6;
     --color-warning: #FECB00;
     --color-warning-ink: #7A5B00;
-    --color-info-surface: #E5F8FA;
-    --color-success-surface: #EFF7E6;
     --color-warning-surface: #FFF7D6;
-    --color-success-ink: #315C00;
-    --color-success-on-dark: #A4DF62;
+    --color-info: #00B0CA;
+    --color-info-surface: #E5F8FA;
+    --color-danger: #BD0000;
+    --color-danger-surface: #FDEBEB;
     --color-overlay: rgba(0,0,0,.52);
     --color-footer-bg: #4A4D4E;
-    --color-info: #00B0CA;
-    --color-danger: #BD0000;
+    --color-on-primary-hover: rgba(255,255,255,.14);
 
     --radius-sm: 8px;
     --radius-md: 16px;
     --radius-pill: 999px;
-
     --shadow-card: 0 2px 8px rgba(0,0,0,.08);
     --shadow-raise: 0 8px 24px rgba(0,0,0,.12);
 
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 24px;
-    --space-6: 32px;
-    --space-7: 48px;
-    --space-8: 64px;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
 
     --font-sans: "Helvetica Neue", Arial, "Segoe UI", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-size-xs: .75rem; --font-size-sm: .875rem; --font-size-base: 1rem;
+    --font-size-lg: 1.125rem; --font-size-xl: 1.25rem; --font-size-2xl: 2rem;
+    --font-size-3xl: 2.5rem; --font-size-4xl: 2.75rem; --font-size-heading-3: 1.5rem;
+    --line-height-xs: 1rem; --line-height-sm: 1.25rem; --line-height-base: 1.5rem;
+    --line-height-lg: 1.75rem; --line-height-xl: 1.75rem; --line-height-2xl: 2.5rem;
+    --line-height-3xl: 3rem; --line-height-4xl: 3rem; --line-height-heading-3: 2rem; --line-height-relaxed: 1.65;
+    --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600;
+    --font-weight-bold: 700;
 
-    /* legacy-aliases: temporary bridge while component styles migrate. */
-    --mf-color-brand: var(--color-primary);
-    --mf-color-brand-hover: var(--color-primary-dark);
-    --mf-color-brand-ink: var(--color-primary-dark);
-    --mf-color-accent: var(--color-primary-dark);
-    --mf-color-accent-hover: var(--color-primary-dark);
-    --mf-color-accent-ink: var(--color-surface);
-    --mf-color-accent-soft: var(--color-primary-tint);
-    --mf-color-accent-ink: var(--color-surface-inverse);
-    --mf-color-sage: var(--color-surface);
-    --mf-color-sage-muted: var(--color-charcoal);
-    --mf-color-bg: var(--color-surface-alt);
-    --mf-color-surface: var(--color-surface);
-    --mf-color-surface-sunken: var(--color-surface-alt);
-    --mf-color-border: var(--color-border);
-    --mf-color-border-strong: var(--color-charcoal);
-    --mf-color-text: var(--color-ink);
-    --mf-color-text-muted: var(--color-charcoal);
-    --mf-color-text-inverse: var(--color-surface);
-    --mf-color-overlay: var(--color-overlay);
-    --mf-color-info: var(--color-info);
-    --mf-color-info-soft: var(--color-info-surface);
-    --mf-color-success: var(--color-success);
-    --mf-color-success-soft: var(--color-success-surface);
-    --mf-color-warning: var(--color-warning-ink);
-    --mf-color-warning-soft: var(--color-warning-surface);
-    --mf-color-danger: var(--color-danger);
-    --mf-color-danger-hover: var(--color-primary-dark);
-    --mf-color-danger-soft: var(--color-primary-tint);
-    --mf-color-danger-ink: var(--color-surface);
-    --mf-color-neutral: var(--color-charcoal);
-    --mf-color-neutral-soft: var(--color-surface-alt);
-
-    --mf-state-draft: var(--mf-color-neutral);
-    --mf-state-inprogress: var(--mf-color-info);
-    --mf-state-reviewing: var(--mf-color-warning);
-    --mf-state-mastered: var(--mf-color-success);
-
-    --mf-font-sans: var(--font-sans);
-    --mf-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    --mf-text-xs: 0.75rem; --mf-leading-xs: 1rem;
-    --mf-text-sm: 0.875rem; --mf-leading-sm: 1.25rem;
-    --mf-text-base: 1rem; --mf-leading-base: 1.5rem;
-    --mf-text-lg: 1.125rem; --mf-leading-lg: 1.75rem;
-    --mf-text-xl: 1.25rem; --mf-leading-xl: 1.75rem;
-    --mf-text-2xl: 2rem; --mf-leading-2xl: 2.5rem;
-    --mf-text-3xl: 2.5rem; --mf-leading-3xl: 3rem;
-    --mf-text-4xl: 2.75rem; --mf-leading-4xl: 3rem;
-    --mf-weight-regular: 400; --mf-weight-medium: 500;
-    --mf-weight-semibold: 600; --mf-weight-bold: 700;
-    --mf-space-1: var(--space-1); --mf-space-2: var(--space-2);
-    --mf-space-3: var(--space-3); --mf-space-4: var(--space-4);
-    --mf-space-5: var(--space-5); --mf-space-6: var(--space-6);
-    --mf-space-7: var(--space-7); --mf-space-8: var(--space-8);
-    --mf-sidebar-width: 16rem; --mf-topbar-height: 4.25rem; --mf-content-max: 88rem;
-    --mf-radius-sm: var(--radius-sm); --mf-radius-md: var(--radius-md);
-    --mf-radius-lg: var(--radius-md); --mf-radius-full: var(--radius-pill);
-    --mf-shadow-xs: var(--shadow-card); --mf-shadow-sm: var(--shadow-card);
-    --mf-shadow-md: var(--shadow-card); --mf-shadow-lg: var(--shadow-raise);
-    --mf-z-nav: 100; --mf-z-dropdown: 200; --mf-z-modal: 300; --mf-z-toast: 400;
-    --mf-dur-fast: 120ms; --mf-dur-base: 200ms;
-    --mf-ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+    --layout-sidebar-width: 16rem; --layout-topbar-height: 4.25rem;
+    --layout-content-max: 88rem;
+    --z-nav: 100; --z-dropdown: 200; --z-modal: 300; --z-toast: 400;
+    --motion-fast: 120ms; --motion-base: 200ms;
+    --motion-ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+    --state-draft: var(--color-charcoal);
+    --state-inprogress: var(--color-ink);
+    --state-reviewing: var(--color-warning-ink);
+    --state-mastered: var(--color-success-ink);
   }
-}
 
-@layer tokens {
   [data-theme="dark"] {
     color-scheme: dark;
     --color-primary: #BD0000;
     --color-primary-dark: #BD0000;
     --color-primary-light: #FF7777;
-    --color-surface-inverse: #FFFFFF;
     --color-primary-tint: #3B2222;
     --color-ink: #F2F2F2;
     --color-charcoal: #C3C7C8;
     --color-surface: #1F2223;
+    --color-surface-inverse: #FFFFFF;
     --color-surface-alt: #292D2E;
     --color-border: #575B5C;
     --color-success: #83C341;
-    --color-warning: #FFD84D;
-    --color-info: #4DD6E5;
-    --color-danger: #FF7777;
-    --mf-color-brand: var(--color-primary);
-    --mf-color-brand-hover: var(--color-primary-dark);
-    --mf-color-brand-ink: var(--color-primary-light);
-    --mf-color-accent: #FF7777;
-    --mf-color-info: var(--color-info);
-    --mf-color-success: var(--color-success);
-    --mf-color-danger: var(--color-danger);
-    --mf-color-danger-ink: var(--color-surface-inverse);
-    --mf-color-accent-hover: #FF9999;
-    --mf-color-accent-soft: var(--color-primary-tint);
-    --mf-color-accent-ink: var(--color-surface-inverse);
-    --mf-color-sage: #E8E8E8;
-    --mf-color-sage-muted: #C3C7C8;
-    --mf-color-bg: var(--color-surface);
-    --mf-color-surface: var(--color-surface);
-    --mf-color-border: var(--color-border);
-    --mf-color-surface-sunken: var(--color-surface-alt);
-    --mf-color-border-strong: #A0A4A5;
-    --mf-color-text: var(--color-ink);
-    --mf-color-text-muted: #C3C7C8;
-    --mf-color-text-inverse: #FFFFFF;
-    --mf-color-info-soft: #12363A;
-    --mf-color-success-soft: #263A18;
-    --mf-color-warning-soft: #3A3214;
-    --mf-color-danger-soft: #3B2222;
-    --mf-color-warning: #FFD84D;
-    --color-overlay: rgba(0,0,0,.65);
-    --color-footer-bg: #17191A;
-    --color-info-surface: #12363A;
-    --color-success-surface: #263A18;
-    --color-warning-surface: #3A3214;
     --color-success-ink: #A4DF62;
     --color-success-on-dark: #A4DF62;
-    --mf-color-neutral: #C3C7C8;
-    --mf-state-draft: var(--mf-color-neutral);
-    --mf-state-inprogress: var(--mf-color-info);
-    --mf-state-reviewing: var(--mf-color-warning);
-    --mf-state-mastered: var(--mf-color-success);
-    --mf-color-neutral-soft: #292D2E;
+    --color-success-surface: #263A18;
+    --color-warning: #FFD84D;
+    --color-warning-ink: #FFD84D;
+    --color-warning-surface: #3A3214;
+    --color-info: #4DD6E5;
+    --color-info-surface: #12363A;
+    --color-danger: #FF7777;
+    --color-danger-surface: #3B2222;
+    --color-overlay: rgba(0,0,0,.65);
+    --color-footer-bg: #17191A;
+    --state-draft: #C3C7C8;
+    --state-inprogress: #F2F2F2;
+    --state-reviewing: #FFD84D;
+    --state-mastered: #A4DF62;
   }
 }

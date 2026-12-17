@@ -8,7 +8,7 @@ coloured by a design token, with no request leaving the origin at first paint.
 
 The two style rules below stand in for the F3 base/components layers, which are
 deliberately empty in F2. They read only design-system values: the "Inter"
-family that fonts.css registers and the --mf-color-accent token that tokens.css
+family that fonts.css registers and the --color-primary-dark token that tokens.css
 defines. If either asset failed to load, theme/tests/test_browser.py goes red.
 
 The test-only template directory is added to the engine's DIRS by the
@@ -21,7 +21,7 @@ test_page_templates fixture in theme/tests/conftest.py.
 <style>
   .mf-test-page { padding: 2rem; font-family: "Inter", system-ui, -apple-system, sans-serif; }
   .mf-test-button {
-    background-color: var(--mf-color-accent);
+    background-color: var(--color-primary-dark);
     color: var(--color-surface-inverse);
     border: 0;
     border-radius: 6px;

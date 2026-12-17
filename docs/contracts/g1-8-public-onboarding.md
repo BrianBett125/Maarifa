@@ -10,7 +10,7 @@ The release passes when:
 
 - A first-time visitor can identify the product, its learning workflow, and the
   registration action from the home page without scrolling past the hero.
-- The public home contains the forest-green two-column hero, CSS-only product
+- The public home contains the red two-column hero, CSS-only product
   illustration, live feature tiles, three steps, real workflow deep-dives, CTA
   band, and a column footer. Every link resolves to a public route or a real
   section; legal links stay absent until approved text exists.
