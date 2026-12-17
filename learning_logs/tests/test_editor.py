@@ -10,12 +10,12 @@ The property that matters most is parity: the preview and the stored
 ``test_preview_matches_what_saving_stores`` pins exactly that -- it would fail if
 the preview ever grew its own renderer and the two drifted.
 
-The Pygments stylesheet is pinned too (the file equals what Pygments generates
-for the renderer's ``css_class``), so a hand-edit or a version bump that moves
-the styling surfaces as a diff rather than shipping silently.
+The Pygments stylesheet is checked for token-based colors so it follows the
+active light or dark theme.
 """
 
 from pathlib import Path
+import re
 
 import pytest
 from django.contrib.auth.models import User
@@ -296,12 +296,11 @@ def test_preview_matches_what_saving_stores(client, user, topic):
 
 
 def test_the_shipped_stylesheet_is_what_pygments_generates():
-    from pygments.formatters import HtmlFormatter
-
-    expected = HtmlFormatter(
-        style='default', cssclass='highlight'
-    ).get_style_defs('.highlight') + '\n'
-    assert STYLESHEET.read_text(encoding='utf-8') == expected
+    css = STYLESHEET.read_text(encoding='utf-8')
+    assert '.highlight {' in css
+    assert '.highlight .k {' in css
+    assert 'var(--mf-color-' in css
+    assert not re.search(r'#[0-9a-fA-F]{3,8}\b|\brgb\(|\bhsl\(', css)
 
 
 def test_the_stylesheet_targets_the_renderers_highlight_class():

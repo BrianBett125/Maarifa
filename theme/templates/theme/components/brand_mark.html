@@ -2,13 +2,11 @@
 The Maarifa brand mark, inlined so its stroke is `currentColor` (frontend.md
 §5.9 masthead, §6.1 hero).
 
-An `<img>` takes its colour from the file it points at, so the hard-coded sage
-stroke in `learning_logs/maarifa-mark.svg` could not follow the theme: the hero
-panel is brand-filled (dark ink in the light theme, light ink in the dark one)
-and sage is the dark theme's own brand fill, which made the mark vanish there.
-Inlining with `currentColor` lets each context set one colour and the mark
-follows. The standalone `.svg` stays for the favicon, which the browser chrome
-paints outside the document and so has no `currentColor` to inherit.
+An `<img>` takes its colour from the file it points at and cannot follow the
+current theme. Inlining with `currentColor` lets each context set a readable
+forest or sage stroke. The standalone `.svg` stays for the favicon, which the
+browser chrome paints outside the document and so has no `currentColor` to
+inherit.
 
 Parameters (pass with `only`):
   extra_class optional. Extra classes appended to the base `mf-mark`.

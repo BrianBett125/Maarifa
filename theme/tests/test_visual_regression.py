@@ -25,13 +25,20 @@ BASELINE_DIR = Path(__file__).resolve().parents[2] / 'reference' / 'screenshots'
 MAX_CHANGED_PIXEL_RATIO = 0.005
 MAX_MEAN_CHANNEL_DELTA = 1.0
 
-_SURFACES = (
+_LIGHT_SURFACES = (
     ('home_page', 'home-desktop.png', 1440, 1000),
     ('home_page', 'home-mobile.png', 390, 844),
     ('table_page', 'topics-desktop.png', 1440, 1000),
     ('table_page', 'topics-mobile.png', 390, 844),
     ('topic_lifecycle_page', 'topic-detail-mobile.png', 390, 844),
     ('entry_editor_visual_page', 'entry-editor-desktop.png', 1440, 1000),
+)
+_DARK_SURFACES = tuple(
+    (fixture_name, filename.removesuffix('.png') + '-dark.png', width, height)
+    for fixture_name, filename, width, height in _LIGHT_SURFACES
+)
+_SURFACES = tuple((*surface, 'light') for surface in _LIGHT_SURFACES) + tuple(
+    (*surface, 'dark') for surface in _DARK_SURFACES
 )
 
 
@@ -91,13 +98,18 @@ def _compare_in_browser(page, actual_png: bytes, expected_png: bytes) -> dict:
 
 
 @pytest.mark.visual
-@pytest.mark.parametrize(('fixture_name', 'filename', 'width', 'height'), _SURFACES)
+@pytest.mark.parametrize(('fixture_name', 'filename', 'width', 'height', 'theme'), _SURFACES)
 def test_primary_surfaces_match_the_visual_baseline(
-    request, fixture_name, filename, width, height
+    request, fixture_name, filename, width, height, theme
 ):
     page = request.getfixturevalue(fixture_name)
     page.set_viewport_size({'width': width, 'height': height})
     page.emulate_media(reduced_motion='reduce')
+    page.locator('html').evaluate('(element, value) => { element.dataset.theme = value; }', theme)
+    page.evaluate(
+        '() => Promise.all(document.getAnimations().map(animation => '
+        'animation.finished.catch(() => {})))'
+    )
     page.evaluate('() => document.fonts.ready.then(() => true)')
     screenshot = page.screenshot(full_page=True, animations='disabled')
 
