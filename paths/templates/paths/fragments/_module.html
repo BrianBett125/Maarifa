@@ -1,0 +1,18 @@
+{% load django_bootstrap5 %}
+<details class="mf-accordion border rounded p-3 mb-3" open>
+    <summary id="module-{{ row.module.pk }}"><span class="h3">{{ row.module.title }}</span></summary>
+    <div class="d-flex gap-1 mt-2">
+        {% if row.can_move_up %}<form method="post" action="{% url 'paths:module_shift' row.module.pk %}">{% csrf_token %}<input type="hidden" name="direction" value="up"><button class="btn btn-sm btn-outline-secondary"
+                                                                                                                                                                                   type="submit"
+                                                                                                                                                                                   aria-label="Move {{ row.module.title }} up">↑</button></form>{% endif %}
+        {% if row.can_move_down %}<form method="post" action="{% url 'paths:module_shift' row.module.pk %}">{% csrf_token %}<input type="hidden" name="direction" value="down"><button class="btn btn-sm btn-outline-secondary"
+                                                                                                                                                                                       type="submit"
+                                                                                                                                                                                       aria-label="Move {{ row.module.title }} down">↓</button></form>{% endif %}
+    </div>
+    <form method="post"
+          action="{% url 'paths:module_delete' row.module.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete module</button></form>
+    <details><summary>Edit module</summary><form method="post" action="{% url 'paths:module_edit' row.module.pk %}">{% csrf_token %}{% bootstrap_form row.module_form %}<button class="btn btn-sm btn-secondary" type="submit">Save module</button></form></details>
+    {% if row.lessons %}<ol>{% for item in row.lessons %}<li>{% include "paths/fragments/_lesson_row.html" with lesson=item.lesson state=item.state complete=item.complete blocked=item.blocked overdue=item.overdue transitions=item.transitions prerequisites=item.prerequisites form=item.form prerequisite_form=item.prerequisite_form can_move_up=item.can_move_up can_move_down=item.can_move_down %}</li>{% endfor %}</ol>{% else %}<p>No lessons in this module.</p>{% endif %}
+    <details><summary>Add a lesson</summary><form method="post" action="{% url 'paths:lesson_create' row.module.pk %}">{% csrf_token %}{% bootstrap_form row.lesson_form %}<button class="btn btn-primary" type="submit">Add lesson</button></form></details>
+</details>
+{% load django_bootstrap5 %}

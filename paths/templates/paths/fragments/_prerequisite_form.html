@@ -1,0 +1,4 @@
+{% load django_bootstrap5 %}
+<form id="prerequisite-form-{{ lesson.pk }}"
+      method="post"
+      action="{% url 'paths:prerequisite_set' lesson.pk %}">{% csrf_token %}{% bootstrap_form form %}<button class="btn btn-sm btn-primary" type="submit">Add prerequisite</button></form>

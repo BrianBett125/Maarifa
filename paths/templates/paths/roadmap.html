@@ -1,0 +1,38 @@
+{% extends "theme/base.html" %}
+{% load django_bootstrap5 static %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'paths/paths.css' %}">
+{% endblock head %}
+{% block title %}{{ roadmap.title }} · Roadmaps{% endblock %}
+{% block content %}
+    <div class="container py-4 mf-paths">
+        <nav aria-label="Breadcrumb"><a href="{% url 'paths:roadmaps' %}">Roadmaps</a> / {{ roadmap.title }}</nav>
+        <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 my-4">
+            <div><h1>{{ roadmap.title }}</h1>{% if roadmap.description %}<p>{{ roadmap.description }}</p>{% endif %}{% if roadmap.deadline %}<p>Deadline {{ roadmap.deadline }}</p>{% endif %}</div>
+            <div>
+                <svg class="mf-ring"
+                     viewBox="0 0 100 100"
+                     role="img"
+                     aria-label="{{ progress.percent }} percent complete">
+                    <circle class="mf-ring__track" cx="50" cy="50" r="42" /><circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ progress.dasharray }} 264" /><text x="50" y="54" text-anchor="middle">{{ progress.percent }}%</text>
+                </svg><span>{{ progress.complete }} / {{ progress.total }} lessons</span>
+            </div>
+        </header>
+        {% if roadmap.deadline and roadmap.deadline < today %}<p class="alert alert-warning">This roadmap deadline has passed.</p>{% endif %}
+        <section aria-labelledby="modules-heading">
+            <h2 id="modules-heading">Modules</h2>
+            {% if modules %}
+                {% for row in modules %}
+                    {% include "paths/fragments/_module.html" %}
+                {% endfor %}
+{% else %}<p>No modules yet. Add the first module below.</p>{% endif %}
+<form method="post"
+      action="{% url 'paths:module_create' roadmap.pk %}"
+      class="mt-4">{% csrf_token %}{% bootstrap_form module_form %}<button class="btn btn-outline-primary" type="submit">Add module</button></form>
+    </section>
+    <details class="mt-4"><summary>Edit roadmap</summary><form method="post" action="{% url 'paths:roadmap_edit' roadmap.pk %}">{% csrf_token %}{% bootstrap_form roadmap_form %}<button class="btn btn-secondary" type="submit">Save changes</button></form></details>
+    <form method="post"
+          action="{% url 'paths:roadmap_delete' roadmap.pk %}"
+          class="mt-4">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Delete roadmap and its lessons</button></form>
+    </div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "theme/base.html" %}
+{% load django_bootstrap5 static %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'paths/paths.css' %}">
+{% endblock head %}
+{% block title %}Roadmaps · Maarifa{% endblock %}
+{% block content %}
+    <div class="container py-4 mf-paths">
+        <header class="mb-4">
+            <h1>Roadmaps</h1>
+            <p>Turn a learning goal into lessons you can work through.</p>
+        </header>
+        <section aria-labelledby="roadmap-create-heading" class="mb-5">
+            <h2 id="roadmap-create-heading">Create a roadmap</h2>
+            <form method="post" action="{% url 'paths:roadmaps' %}" class="row g-3">{% csrf_token %}{% bootstrap_form form %}<div><button class="btn btn-primary" type="submit">Create roadmap</button></div></form>
+        </section>
+        <section aria-labelledby="roadmap-list-heading">
+            <h2 id="roadmap-list-heading">Your roadmaps</h2>
+            {% if roadmaps %}
+                <div class="row g-3">
+                    {% for roadmap, progress in roadmaps %}
+                        <div class="col-12 col-md-6 col-xl-4">
+                            {% include "paths/fragments/_roadmap_card.html" with roadmap=roadmap progress=progress %}
+                        </div>
+                    {% endfor %}
+                </div>
+{% else %}<p>No roadmaps yet. Create one above to plan what you want to learn.</p>{% endif %}
+{% if page_obj.has_other_pages %}<nav aria-label="Roadmap pages" class="mt-3">{% if page_obj.has_previous %}<a class="btn btn-outline-secondary"
+                                                                                                               href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn btn-outline-secondary"
+                                                                                                                                                                                                                                                                                                 href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+    </section>
+    </div>
+{% endblock %}
