@@ -1,9 +1,11 @@
 """Authenticated, owner-scoped analytics endpoints."""
 
+import json
 import time
 from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
+from django import forms
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
@@ -11,16 +13,18 @@ from django.shortcuts import get_object_or_404, redirect
 from django.shortcuts import render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
+from django.utils.translation import gettext as _
 
-from core.config import feature_enabled, has
+from core.config import feature_enabled, has, settings
 from core.models import Setting
 from core.values import ScopeType, ValueType
 from learning_logs.models import Entry
 
 from .aggregation import aggregate_current_day
 from .events import record_event
-from .models import LearningEvent
+from .models import Goal, LearningEvent, Milestone
 from .dashboard import dashboard_data
+from .goals import configured_milestones, goal_progress, streak_snapshot
 
 BEACON_LIMIT_PER_MINUTE = 60
 
@@ -38,8 +42,87 @@ def dashboard(request):
     aggregate_current_day(request.user)
     context = dashboard_data(request.user, period)
     context['progress_charts'] = feature_enabled('progress_charts', user=request.user)
+    if feature_enabled('streaks', user=request.user):
+        context['streak'] = streak_snapshot(request.user)
+        context['milestones'] = configured_milestones(request.user)
+    if feature_enabled('goals', user=request.user):
+        context['goal_progress'] = goal_progress(request.user)
     template = 'analytics/fragments/_dashboard_stats.html' if request.headers.get('HX-Request') == 'true' else 'analytics/dashboard.html'
     response = render(request, template, context)
+    patch_vary_headers(response, ('HX-Request',))
+    return response
+
+
+class GoalForm(forms.ModelForm):
+    class Meta:
+        model = Goal
+        fields = ('metric', 'target', 'period')
+        labels = {'metric': _('Measure'), 'target': _('Target'), 'period': _('Period')}
+        widgets = {'target': forms.NumberInput(attrs={'min': 1, 'max': 100000})}
+
+    def clean_target(self):
+        target = self.cleaned_data['target']
+        if not 1 <= target <= 100000:
+            raise forms.ValidationError(_('Choose a target between 1 and 100000.'))
+        return target
+
+
+@login_required
+def goals(request):
+    if not feature_enabled('goals', user=request.user):
+        return HttpResponse(status=404)
+    maximum = max(1, min(100, int(settings.get('goals.max_per_user', default=5))))
+    form = GoalForm(request.POST or None)
+    if request.method == 'POST':
+        if Goal.objects.filter(user=request.user).count() >= maximum:
+            form.add_error(None, _('You have reached the maximum number of goals.'))
+        elif form.is_valid():
+            goal = form.save(commit=False)
+            goal.user = request.user
+            goal.save()
+            return redirect('analytics:goals')
+    response = render(request, 'analytics/goals.html', {
+        'form': form, 'goals': goal_progress(request.user),
+        'paused_goals': Goal.objects.filter(user=request.user, active=False),
+        'max_goals': maximum,
+    })
+    patch_vary_headers(response, ('HX-Request',))
+    return response
+
+
+@login_required
+@require_POST
+def goal_toggle(request, goal_id):
+    if not feature_enabled('goals', user=request.user):
+        return HttpResponse(status=404)
+    goal = get_object_or_404(Goal, pk=goal_id, user=request.user)
+    goal.active = not goal.active
+    goal.save(update_fields=['active'])
+    return redirect('analytics:goals')
+
+
+@login_required
+@require_POST
+def goal_delete(request, goal_id):
+    if not feature_enabled('goals', user=request.user):
+        return HttpResponse(status=404)
+    get_object_or_404(Goal, pk=goal_id, user=request.user).delete()
+    return redirect('analytics:goals')
+
+
+@login_required
+@require_POST
+def milestone_seen(request, milestone_id):
+    if not feature_enabled('streaks', user=request.user):
+        return HttpResponse(status=404)
+    milestone = get_object_or_404(Milestone, pk=milestone_id, user=request.user)
+    if not milestone.seen:
+        Milestone.objects.filter(pk=milestone.pk, seen=False).update(seen=True)
+    if request.headers.get('HX-Request') == 'true':
+        response = HttpResponse(status=204)
+        response['HX-Trigger'] = json.dumps({'milestone-seen': {'id': milestone.pk}})
+    else:
+        response = redirect('dashboard:dashboard')
     patch_vary_headers(response, ('HX-Request',))
     return response
 

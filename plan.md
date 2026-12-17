@@ -860,13 +860,14 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
   - `Milestone(user, kind, value, achieved_at, seen)` fires once per threshold from the `analytics.milestones` JSON setting (for example `{"streak_days":[7,30,100],"total_minutes":[600,3000]}`), so new milestones need no deploy.
   - `Goal(user, metric: minutes|entries|reviews, target, period: daily|weekly, active)`; `goals.default_daily_minutes` seeds new users; progress computed from aggregates; cap `goals.max_per_user`.
 - **Contract (key entries):** `goals` GET/POST; `goal_toggle` POST; `milestone_seen` POST (204).
+- **Contract:** [`docs/contracts/g2-3-streaks-goals.md`](docs/contracts/g2-3-streaks-goals.md).
 - **F:** streak tile with Lucide icon and text ("5-day streak"); milestone toast shown once; `.mf-timeline` of milestones; goals page (create, pause, delete) and a goal ring on the dashboard.
 - **Config:** `analytics.streak_grace_hours`, `analytics.streak_rest_days_per_week`, `analytics.milestones`, `goals.default_daily_minutes`, `goals.max_per_user`; flags `streaks`, `goals`.
 - **Edge cases:** EC-12, EC-30.
 - **Acceptance:**
-  - [ ] Streaks survive a DST change and a rest day; a broken streak resets correctly.
-  - [ ] Each milestone fires exactly once; adding a milestone to the setting fires it for users who already qualify, once.
-  - [ ] Changing `goals.default_daily_minutes` changes new users' default with no deploy.
+  - [x] Streaks survive a DST change and a rest day; a broken streak resets correctly.
+  - [x] Each milestone fires exactly once; adding a milestone to the setting fires it for users who already qualify, once.
+  - [x] Changing `goals.default_daily_minutes` changes new users' default with no deploy.
 - **Tests / evals:** gate (grace window, rest days, DST, idempotent milestones). **Corpus eval: streak reference table.**
 - **Old ref:** 28, 31.
 
@@ -1647,7 +1648,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Search palette latency follow-up completed in G2.1; the 10k-entry eval now passes its 150 ms p95 budget with GiST word-similarity indexes. |
 | G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone daily rollups, rebuild command and corpus eval. Added GiST trigram indexes and index-oriented word similarity for the 10k-entry palette budget. Full suite: 1,433 passed, 1 skipped, 95.63% coverage; search eval, browser, responsive, visual, lint, migration, contrast and asset-budget checks pass. |
 | G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard; workflow progress; 53-week SVG heatmap and data table; period switching; accessibility, responsive and reviewed visual baselines. Full suite 1,447 passed, 1 skipped. |
-| G2.3 | Streaks, milestones and goals | Todo | | |
+| G2.3 | Streaks, milestones and goals | Done | 2026-12-17 | Aggregate-backed streaks, idempotent configurable milestones, owner-scoped daily/weekly goals, timezone rebuilds and responsive dashboard integration; targeted browser/eval and visual checks pass. |
 | G2.4 | Notifications service and study reminders | Todo | | |
 | G2.5 | Weekly reports and observability | Todo | | |
 | G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |

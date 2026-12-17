@@ -19,6 +19,11 @@ function bootstrap() {
   document.body.addEventListener('htmx:configRequest', (event) => {
     if (csrfToken) event.detail.headers['X-CSRFToken'] = csrfToken;
   });
+
+  document.body.addEventListener('milestone-seen', (event) => {
+    const id = event.detail?.id;
+    if (id) document.querySelector(`[data-milestone-toast="${id}"]`)?.remove();
+  });
   document.body.addEventListener('htmx:afterSwap', (event) => {
     const target = event.detail?.target || event.target;
     if (!(target instanceof Element)) return;

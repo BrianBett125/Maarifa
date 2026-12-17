@@ -62,6 +62,11 @@
   .mf-dashboard__progress p { margin: var(--space-1) 0 0; }
   .mf-dashboard__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
   .mf-dashboard__recent li { display: grid; gap: var(--space-1); }
+  .mf-timeline { display: grid; gap: var(--space-3); padding-inline-start: var(--space-5); }
+  .mf-timeline li::marker { color: var(--color-primary); }
+  .mf-dashboard__goal { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); }
+  .mf-dashboard__goal form { display: inline-block; }
+  .mf-dashboard__goal progress, .mf-dashboard__panel[aria-labelledby="goals-dashboard-heading"] progress { width: min(100%, 20rem); accent-color: var(--color-primary); }
   @media (max-width: 767.98px) {
     .mf-dashboard__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .mf-dashboard__columns { grid-template-columns: 1fr; }

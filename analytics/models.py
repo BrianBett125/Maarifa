@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from ._privacy_guard import privacy_mutation_allowed
 
@@ -143,6 +144,40 @@ class DailyAggregate(models.Model):
             models.UniqueConstraint(fields=['user', 'date'], name='analytics_daily_user_date_unique'),
         ]
         indexes = [models.Index(fields=['user', '-date'], name='ana_daily_user_date_idx')]
+
+
+class Milestone(models.Model):
+    """A user-specific achievement, unique for each configured threshold."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_milestones')
+    kind = models.CharField(max_length=32)
+    value = models.PositiveIntegerField()
+    achieved_at = models.DateTimeField(default=timezone.now)
+    seen = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-achieved_at', '-pk']
+        constraints = [models.UniqueConstraint(fields=['user', 'kind', 'value'], name='analytics_milestone_threshold_unique')]
+
+    def get_kind_display(self):
+        return {'streak_days': _('Streak days'), 'total_minutes': _('Study minutes')}.get(self.kind, self.kind)
+
+
+class Goal(models.Model):
+    """A learner's measurable daily or weekly target."""
+
+    METRICS = [('minutes', _('Minutes')), ('entries', _('Entries')), ('reviews', _('Reviews'))]
+    PERIODS = [('daily', _('Daily')), ('weekly', _('Weekly'))]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_goals')
+    metric = models.CharField(max_length=16, choices=METRICS)
+    target = models.PositiveIntegerField()
+    period = models.CharField(max_length=8, choices=PERIODS)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+        constraints = [models.CheckConstraint(condition=Q(target__gt=0), name='analytics_goal_positive_target')]
 
 
 class StudySession(models.Model):

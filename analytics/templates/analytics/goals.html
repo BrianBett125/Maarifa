@@ -1,0 +1,55 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Learning goals" %} | Maarifa{% endblock %}
+{% block page_header %}
+    {% trans "Learning goals" as goals_title %}
+    {% trans "Choose a kind target that fits your learning rhythm." as goals_subtitle %}
+    {% include "theme/components/page_header.html" with title=goals_title subtitle=goals_subtitle only %}
+{% endblock %}
+{% block content %}
+    <div class="mf-dashboard__columns">
+        <section class="mf-card mf-dashboard__panel"
+                 aria-labelledby="create-goal-heading">
+            <h2 id="create-goal-heading">{% trans "Create a goal" %}</h2>
+            <form method="post" action="{% url 'analytics:goals' %}">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}<div class="mb-3"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+                <button class="mf-btn mf-btn--primary" type="submit">{% trans "Add goal" %}</button>
+            </form>
+            <p>{% blocktrans with maximum=max_goals %}You can keep up to {{ maximum }} goals.{% endblocktrans %}</p>
+        </section>
+        <section class="mf-card mf-dashboard__panel"
+                 aria-labelledby="active-goals-heading">
+            <h2 id="active-goals-heading">{% trans "Active goals" %}</h2>
+            {% for item in goals %}
+                <article class="mf-dashboard__goal">
+                    <h3>{{ item.goal.get_metric_display }} · {{ item.goal.get_period_display }}</h3>
+                    <p>{{ item.current }} / {{ item.goal.target }}</p>
+                    <progress max="100"
+                              value="{{ item.percent }}"
+                              aria-label="{{ item.goal.get_metric_display }}: {{ item.percent }}%"></progress>
+                    <form method="post" action="{% url 'analytics:goal_toggle' item.goal.pk %}">
+                        {% csrf_token %}
+                        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Pause" %}</button>
+                    </form>
+                    <form method="post" action="{% url 'analytics:goal_delete' item.goal.pk %}">
+                        {% csrf_token %}
+                        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Delete" %}</button>
+                    </form>
+                </article>
+            {% empty %}
+                <p>{% trans "No active goals yet." %}</p>
+            {% endfor %}
+        </section>
+    </div>
+    {% if paused_goals %}<section class="mf-card mf-dashboard__panel"><h2>{% trans "Paused goals" %}</h2>{% for goal in paused_goals %}<article class="mf-dashboard__goal"><p>{{ goal.get_metric_display }} · {{ goal.get_period_display }} · {{ goal.target }}</p>
+        <form method="post" action="{% url 'analytics:goal_toggle' goal.pk %}">
+            {% csrf_token %}
+            <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Resume" %}</button>
+        </form>
+        </article>
+    {% endfor %}
+    </section>
+{% endif %}
+{% endblock %}

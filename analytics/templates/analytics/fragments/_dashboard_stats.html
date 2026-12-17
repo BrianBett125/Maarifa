@@ -1,165 +1,228 @@
 {% load i18n %}
 {% trans "Untitled entry" as untitled_entry %}
 <div id="dashboard-stats" class="mf-dashboard" aria-live="polite">
-  <form class="mf-dashboard__period" method="get"
-        action="{% url 'dashboard:dashboard' %}"
-        hx-get="{% url 'dashboard:dashboard' %}"
-        hx-target="#dashboard-stats" hx-swap="outerHTML" hx-push-url="true">
-    <label for="dashboard-period">{% trans "Activity period" %}</label>
-    <select id="dashboard-period" name="period">
-      <option value="7"{% if period == '7' %} selected{% endif %}>{% trans "7 days" %}</option>
-      <option value="30"{% if period == '30' %} selected{% endif %}>{% trans "30 days" %}</option>
-      <option value="90"{% if period == '90' %} selected{% endif %}>{% trans "90 days" %}</option>
-    </select>
-    <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Update" %}</button>
-  </form>
-
-  <section class="mf-dashboard__stats" aria-label="{% trans 'Study totals' %}">
-    <article class="mf-stat">
-      <p class="mf-stat__value">{{ minutes_today }}</p>
-      <p class="mf-stat__label">{% trans "Minutes today" %}</p>
-      <p class="mf-stat__note">{{ minutes_week }} {% trans "this week" %}</p>
-    </article>
-    <article class="mf-stat">
-      <p class="mf-stat__value">{{ minutes_month }}</p>
-      <p class="mf-stat__label">{% trans "Minutes this month" %}</p>
-      <p class="mf-stat__note">{% trans "Across your local calendar month" %}</p>
-    </article>
-    <article class="mf-stat">
-      <p class="mf-stat__value">{{ entries_written }}</p>
-      <p class="mf-stat__label">{% trans "Entries written" %}</p>
-      <p class="mf-stat__note">{% blocktrans with days=period_days %}In the last {{ days }} days{% endblocktrans %}</p>
-    </article>
-    <article class="mf-stat">
-      <p class="mf-stat__value">{{ activity_days }}</p>
-      <p class="mf-stat__label">{% trans "Active days" %}</p>
-      <p class="mf-stat__note">{% blocktrans with days=period_days %}In the last {{ days }} days{% endblocktrans %}</p>
-    </article>
-  </section>
-
-  {% if has_activity %}
-    {% if progress_charts %}
-      <section class="mf-card mf-dashboard__panel" aria-labelledby="activity-heading">
-        <h2 id="activity-heading">{% trans "Your activity" %}</h2>
-        <figure class="mf-heatmap-figure">
-          <svg class="mf-heatmap" viewBox="0 0 742 98" role="img"
-               aria-labelledby="heatmap-title heatmap-desc">
-            <title id="heatmap-title">{% trans "Learning activity over the past 53 weeks" %}</title>
-            <desc id="heatmap-desc">{% trans "Each square represents one day. Darker squares mean more study time." %}</desc>
-            {% for week in weeks %}
-              {% for day in week %}
-                <rect x="{{ day.x }}" y="{{ day.y }}" width="11" height="11" rx="2" data-level="{{ day.level }}">
-                  <title>{{ day.date|date:"M j, Y" }}: {{ day.minutes }} {% trans "minutes" %}</title>
-                </rect>
-              {% endfor %}
-            {% endfor %}
-          </svg>
-          <figcaption>{% trans "Daily study minutes over the past 53 weeks." %}</figcaption>
-        </figure>
-        <details class="mf-dashboard__table-details">
-          <summary>{% trans "View activity data as a table" %}</summary>
-          <div class="table-responsive">
-            <table class="mf-dashboard__table">
-              <caption>{% blocktrans with days=period_days %}Daily activity for the selected {{ days }}-day period{% endblocktrans %}</caption>
-              <thead><tr><th scope="col">{% trans "Date" %}</th><th scope="col">{% trans "Minutes" %}</th><th scope="col">{% trans "Learning actions" %}</th></tr></thead>
-              <tbody>
-                {% for day in daily_rows %}
-                  <tr><th scope="row">{{ day.date|date:"M j, Y" }}</th><td>{{ day.minutes }}</td><td>{{ day.events }}</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </details>
-        <section class="mf-dashboard__weekly" aria-label="{% trans 'Weekly study minutes' %}">
-          {% for week in weekly_bars %}
-            <div class="mf-dashboard__bar">
-              <span>{{ week.date|date:"M j" }}</span>
-              <progress max="100" value="{{ week.height }}" aria-label="{{ week.date|date:'M j' }}: {{ week.minutes }} {% trans 'minutes' %}"></progress>
-              <strong>{{ week.minutes }} {% trans "min" %}</strong>
-            </div>
-          {% endfor %}
+    <form class="mf-dashboard__period"
+          method="get"
+          action="{% url 'dashboard:dashboard' %}"
+          hx-get="{% url 'dashboard:dashboard' %}"
+          hx-target="#dashboard-stats"
+          hx-swap="outerHTML"
+          hx-push-url="true">
+        <label for="dashboard-period">{% trans "Activity period" %}</label>
+        <select id="dashboard-period" name="period">
+            <option value="7"{% if period == '7' %} selected{% endif %}>{% trans "7 days" %}</option>
+            <option value="30"{% if period == '30' %} selected{% endif %}>{% trans "30 days" %}</option>
+            <option value="90"{% if period == '90' %} selected{% endif %}>{% trans "90 days" %}</option>
+        </select>
+        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Update" %}</button>
+    </form>
+    {% if streak %}
+        <section class="mf-stat" aria-label="{% trans 'Learning streak' %}">
+            <p class="mf-stat__value">{% include "theme/components/icon.html" with name="clock" only %} {% blocktrans count days=streak.current %}{{ days }}-day streak{% plural %}{{ days }}-day streak{% endblocktrans %}</p>
+            <p class="mf-stat__label">{% trans "Your current streak" %}</p>
         </section>
-      </section>
-    {% else %}
-      <section class="mf-card mf-dashboard__panel" aria-labelledby="activity-heading">
-        <h2 id="activity-heading">{% trans "Activity" %}</h2>
-        <p>{% trans "Chart views are currently unavailable. Your daily activity table remains available." %}</p>
-        <details open>
-          <summary>{% trans "Daily activity data" %}</summary>
-          <div class="table-responsive">
-            <table class="mf-dashboard__table">
-              <caption>{% blocktrans with days=period_days %}Daily activity for the selected {{ days }}-day period{% endblocktrans %}</caption>
-              <thead><tr><th scope="col">{% trans "Date" %}</th><th scope="col">{% trans "Minutes" %}</th><th scope="col">{% trans "Learning actions" %}</th></tr></thead>
-              <tbody>
-                {% for day in daily_rows %}
-                  <tr><th scope="row">{{ day.date|date:"M j, Y" }}</th><td>{{ day.minutes }}</td><td>{{ day.events }}</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </section>
+        {% for milestone in milestones %}
+            {% if not milestone.seen %}
+                <div class="mf-toast"
+                     role="status"
+                     data-milestone-toast="{{ milestone.pk }}">
+                    <span>{% blocktrans with value=milestone.value kind=milestone.get_kind_display %}Milestone reached: {{ value }} {{ kind }}{% endblocktrans %}</span>
+                    <form method="post"
+                          action="{% url 'analytics:milestone_seen' milestone.pk %}"
+                          hx-post="{% url 'analytics:milestone_seen' milestone.pk %}"
+                          hx-target="closest .mf-toast"
+                          hx-swap="outerHTML"
+                          hx-disabled-elt="this">
+                        {% csrf_token %}
+                        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Dismiss" %}</button>
+                    </form>
+                </div>
+            {% endif %}
+        {% endfor %}
+        {% if milestones %}<section class="mf-card mf-dashboard__panel"
+                                    aria-labelledby="milestone-heading"><h2 id="milestone-heading">{% trans "Milestones" %}</h2><ol class="mf-timeline">{% for milestone in milestones %}<li><time datetime="{{ milestone.achieved_at|date:'c' }}">{{ milestone.achieved_at|date:"M j, Y" }}</time> · {{ milestone.value }} {{ milestone.get_kind_display }}</li>{% endfor %}</ol></section>{% endif %}
     {% endif %}
-
-    <section class="mf-card mf-dashboard__panel" aria-labelledby="progress-heading">
-      <h2 id="progress-heading">{% trans "Topic progress" %}</h2>
-      {% if progress %}
-        <ul class="mf-dashboard__progress">
-          {% for item in progress %}
-            <li>
-              <svg class="mf-ring" viewBox="0 0 100 100" role="img"
-                   aria-labelledby="ring-{{ item.topic.pk }}-title ring-{{ item.topic.pk }}-desc">
-                <title id="ring-{{ item.topic.pk }}-title">{{ item.topic.text }} {% trans "progress" %}</title>
-                <desc id="ring-{{ item.topic.pk }}-desc">{% blocktrans with percentage=item.percent %}{{ percentage }} percent complete{% endblocktrans %}</desc>
-                <circle class="mf-ring__track" cx="50" cy="50" r="42" />
-                <circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ item.dasharray }} 264" />
-                <text x="50" y="54" text-anchor="middle">{{ item.percent }}%</text>
-              </svg>
-              <div>
-                <a href="{% url 'learning_logs:topic' item.topic.pk %}">{{ item.topic.text }}</a>
-                <p>{% blocktrans count counter=item.entry_count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %}</p>
-              </div>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p>{% trans "Create a topic and write an entry to see progress here." %}</p>
-      {% endif %}
+    {% if goal_progress %}<section class="mf-card mf-dashboard__panel"
+                                   aria-labelledby="goals-dashboard-heading"><h2 id="goals-dashboard-heading">{% trans "Your goals" %}</h2><ul class="mf-dashboard__progress">{% for item in goal_progress %}<li><svg class="mf-ring"
+                                                                                                                                                                                                                      viewBox="0 0 100 100"
+                                                                                                                                                                                                                      role="img"
+                                                                                                                                                                                                                      aria-labelledby="goal-{{ item.goal.pk }}-title goal-{{ item.goal.pk }}-desc"><title id="goal-{{ item.goal.pk }}-title">{{ item.goal.get_metric_display }} · {{ item.goal.get_period_display }}</title><desc id="goal-{{ item.goal.pk }}-desc">{% blocktrans with current=item.current target=item.goal.target %}{{ current }} of {{ target }} completed{% endblocktrans %}</desc><circle class="mf-ring__track" cx="50" cy="50" r="42" /><circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ item.dasharray }} 264" /><text x="50" y="54" text-anchor="middle">{{ item.percent }}%</text></svg><span>{{ item.goal.get_metric_display }} · {{ item.current }} / {{ item.goal.target }}</span></li>{% endfor %}</ul><a href="{% url 'analytics:goals' %}">{% trans "Manage goals" %}</a></section>{% endif %}
+    <section class="mf-dashboard__stats" aria-label="{% trans 'Study totals' %}">
+        <article class="mf-stat">
+            <p class="mf-stat__value">{{ minutes_today }}</p>
+            <p class="mf-stat__label">{% trans "Minutes today" %}</p>
+            <p class="mf-stat__note">{{ minutes_week }} {% trans "this week" %}</p>
+        </article>
+        <article class="mf-stat">
+            <p class="mf-stat__value">{{ minutes_month }}</p>
+            <p class="mf-stat__label">{% trans "Minutes this month" %}</p>
+            <p class="mf-stat__note">{% trans "Across your local calendar month" %}</p>
+        </article>
+        <article class="mf-stat">
+            <p class="mf-stat__value">{{ entries_written }}</p>
+            <p class="mf-stat__label">{% trans "Entries written" %}</p>
+            <p class="mf-stat__note">{% blocktrans with days=period_days %}In the last {{ days }} days{% endblocktrans %}</p>
+        </article>
+        <article class="mf-stat">
+            <p class="mf-stat__value">{{ activity_days }}</p>
+            <p class="mf-stat__label">{% trans "Active days" %}</p>
+            <p class="mf-stat__note">{% blocktrans with days=period_days %}In the last {{ days }} days{% endblocktrans %}</p>
+        </article>
     </section>
-  {% else %}
-    <section class="mf-card mf-dashboard__empty">
-      <h2>{% trans "Start your learning activity" %}</h2>
-      <p>{% trans "Your dashboard will fill in as you study, write entries, and explore your topics." %}</p>
-      <a class="mf-btn mf-btn--primary" href="{% url 'learning_logs:topics' %}">{% trans "See your getting-started steps" %}</a>
-    </section>
-  {% endif %}
-
-  <div class="mf-dashboard__columns">
-    <section class="mf-card mf-dashboard__panel">
-      <h2>{% trans "Continue studying" %}</h2>
-      {% if continue_entry %}
-        <p><a href="{% url 'learning_logs:topic' continue_entry.topic_id %}">{{ continue_entry.topic.text }}</a></p>
-        <p>{{ continue_entry.title|default:untitled_entry }}</p>
-        <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:topic' continue_entry.topic_id %}">{% trans "Open topic" %}</a>
-      {% else %}
-        <p>{% trans "There’s nothing to continue yet. Create a topic to begin." %}</p>
-        <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:new_topic' %}">{% trans "Create a topic" %}</a>
-      {% endif %}
-    </section>
-    <section class="mf-card mf-dashboard__panel">
-      <h2>{% trans "Recent activity" %}</h2>
-      {% if recent_entries %}
-        <ul class="mf-dashboard__recent">
-          {% for entry in recent_entries %}
-            <li>
-              <a href="{% url 'learning_logs:topic' entry.topic_id %}">{{ entry.title|default:untitled_entry }}</a>
-              <span>{{ entry.topic.text }} · {{ entry.updated_at|date:"M j" }}</span>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p>{% trans "Your recent entries will appear here." %}</p>
-      {% endif %}
-    </section>
-  </div>
+    {% if has_activity %}
+        {% if progress_charts %}
+            <section class="mf-card mf-dashboard__panel"
+                     aria-labelledby="activity-heading">
+                <h2 id="activity-heading">{% trans "Your activity" %}</h2>
+                <figure class="mf-heatmap-figure">
+                    <svg class="mf-heatmap"
+                         viewBox="0 0 742 98"
+                         role="img"
+                         aria-labelledby="heatmap-title heatmap-desc">
+                        <title id="heatmap-title">{% trans "Learning activity over the past 53 weeks" %}</title>
+                        <desc id="heatmap-desc">{% trans "Each square represents one day. Darker squares mean more study time." %}</desc>
+                        {% for week in weeks %}
+                            {% for day in week %}
+                                <rect x="{{ day.x }}" y="{{ day.y }}" width="11" height="11" rx="2" data-level="{{ day.level }}">
+                                <title>{{ day.date|date:"M j, Y" }}: {{ day.minutes }} {% trans "minutes" %}</title>
+                                </rect>
+                            {% endfor %}
+                        {% endfor %}
+                    </svg>
+                    <figcaption>{% trans "Daily study minutes over the past 53 weeks." %}</figcaption>
+                </figure>
+                <details class="mf-dashboard__table-details">
+                    <summary>{% trans "View activity data as a table" %}</summary>
+                    <div class="table-responsive">
+                        <table class="mf-dashboard__table">
+                            <caption>{% blocktrans with days=period_days %}Daily activity for the selected {{ days }}-day period{% endblocktrans %}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{% trans "Date" %}</th>
+                                    <th scope="col">{% trans "Minutes" %}</th>
+                                    <th scope="col">{% trans "Learning actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for day in daily_rows %}
+                                    <tr>
+                                        <th scope="row">{{ day.date|date:"M j, Y" }}</th>
+                                        <td>{{ day.minutes }}</td>
+                                        <td>{{ day.events }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+                <section class="mf-dashboard__weekly"
+                         aria-label="{% trans 'Weekly study minutes' %}">
+                    {% for week in weekly_bars %}
+                        <div class="mf-dashboard__bar">
+                            <span>{{ week.date|date:"M j" }}</span>
+                            <progress max="100"
+                                      value="{{ week.height }}"
+                                      aria-label="{{ week.date|date:'M j' }}: {{ week.minutes }} {% trans 'minutes' %}"></progress>
+                            <strong>{{ week.minutes }} {% trans "min" %}</strong>
+                        </div>
+                    {% endfor %}
+                </section>
+            </section>
+        {% else %}
+            <section class="mf-card mf-dashboard__panel"
+                     aria-labelledby="activity-heading">
+                <h2 id="activity-heading">{% trans "Activity" %}</h2>
+                <p>{% trans "Chart views are currently unavailable. Your daily activity table remains available." %}</p>
+                <details open>
+                    <summary>{% trans "Daily activity data" %}</summary>
+                    <div class="table-responsive">
+                        <table class="mf-dashboard__table">
+                            <caption>{% blocktrans with days=period_days %}Daily activity for the selected {{ days }}-day period{% endblocktrans %}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{% trans "Date" %}</th>
+                                    <th scope="col">{% trans "Minutes" %}</th>
+                                    <th scope="col">{% trans "Learning actions" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for day in daily_rows %}
+                                    <tr>
+                                        <th scope="row">{{ day.date|date:"M j, Y" }}</th>
+                                        <td>{{ day.minutes }}</td>
+                                        <td>{{ day.events }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+        {% endif %}
+        <section class="mf-card mf-dashboard__panel"
+                 aria-labelledby="progress-heading">
+            <h2 id="progress-heading">{% trans "Topic progress" %}</h2>
+            {% if progress %}
+                <ul class="mf-dashboard__progress">
+                    {% for item in progress %}
+                        <li>
+                            <svg class="mf-ring"
+                                 viewBox="0 0 100 100"
+                                 role="img"
+                                 aria-labelledby="ring-{{ item.topic.pk }}-title ring-{{ item.topic.pk }}-desc">
+                                <title id="ring-{{ item.topic.pk }}-title">{{ item.topic.text }} {% trans "progress" %}</title>
+                                <desc id="ring-{{ item.topic.pk }}-desc">{% blocktrans with percentage=item.percent %}{{ percentage }} percent complete{% endblocktrans %}</desc>
+                                <circle class="mf-ring__track" cx="50" cy="50" r="42" />
+                                <circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ item.dasharray }} 264" />
+                                <text x="50" y="54" text-anchor="middle">{{ item.percent }}%</text>
+                            </svg>
+                            <div>
+                                <a href="{% url 'learning_logs:topic' item.topic.pk %}">{{ item.topic.text }}</a>
+                                <p>{% blocktrans count counter=item.entry_count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktrans %}</p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>{% trans "Create a topic and write an entry to see progress here." %}</p>
+            {% endif %}
+        </section>
+    {% else %}
+        <section class="mf-card mf-dashboard__empty">
+            <h2>{% trans "Start your learning activity" %}</h2>
+            <p>{% trans "Your dashboard will fill in as you study, write entries, and explore your topics." %}</p>
+            <a class="mf-btn mf-btn--primary"
+               href="{% url 'learning_logs:topics' %}">{% trans "See your getting-started steps" %}</a>
+        </section>
+    {% endif %}
+    <div class="mf-dashboard__columns">
+        <section class="mf-card mf-dashboard__panel">
+            <h2>{% trans "Continue studying" %}</h2>
+            {% if continue_entry %}
+                <p><a href="{% url 'learning_logs:topic' continue_entry.topic_id %}">{{ continue_entry.topic.text }}</a></p>
+                <p>{{ continue_entry.title|default:untitled_entry }}</p>
+                <a class="mf-btn mf-btn--secondary"
+                   href="{% url 'learning_logs:topic' continue_entry.topic_id %}">{% trans "Open topic" %}</a>
+            {% else %}
+                <p>{% trans "There’s nothing to continue yet. Create a topic to begin." %}</p>
+                <a class="mf-btn mf-btn--secondary"
+                   href="{% url 'learning_logs:new_topic' %}">{% trans "Create a topic" %}</a>
+            {% endif %}
+        </section>
+        <section class="mf-card mf-dashboard__panel">
+            <h2>{% trans "Recent activity" %}</h2>
+            {% if recent_entries %}
+                <ul class="mf-dashboard__recent">
+                    {% for entry in recent_entries %}
+                        <li>
+                            <a href="{% url 'learning_logs:topic' entry.topic_id %}">{{ entry.title|default:untitled_entry }}</a>
+                            <span>{{ entry.topic.text }} · {{ entry.updated_at|date:"M j" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>{% trans "Your recent entries will appear here." %}</p>
+            {% endif %}
+        </section>
+    </div>
 </div>
