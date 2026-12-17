@@ -21,8 +21,8 @@ def test_ci_workflow_runs_for_pushes_and_pull_requests():
 
     assert '  push:' in workflow
     assert '  pull_request:' in workflow
-    assert 'actions/checkout@v4' in workflow
-    assert 'actions/setup-python@v5' in workflow
+    assert 'actions/checkout@v7' in workflow
+    assert 'actions/setup-python@v7' in workflow
 
 
 def test_ci_workflow_provisions_postgres_and_redis():
