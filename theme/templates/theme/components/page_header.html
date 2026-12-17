@@ -11,7 +11,7 @@ Parameters (pass with `only`):
   heading_tabindex   optional H1 tabindex
   heading_autofocus  optional boolean to focus the H1 on arrival
 {% endcomment %}
-<div class="mf-page-header">
+<div class="mf-page-header{% if hero %} mf-page-header--hero{% endif %}">
   <div>
     <h1 class="mf-page-header__title"{% if heading_id %} id="{{ heading_id }}"{% endif %}{% if heading_tabindex %} tabindex="{{ heading_tabindex }}"{% endif %}{% if heading_autofocus %} autofocus{% endif %}>{{ title }}</h1>
     {% if subtitle %}

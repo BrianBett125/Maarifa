@@ -28,7 +28,7 @@ shows exactly the fields its form declares and nothing hand-written.
   {% endif %}
   {% if field.errors %}
     <div class="mf-field-error" id="{{ field.auto_id }}-error">
-      {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+      {% for error in field.errors %}<p><strong>Error:</strong> {{ error }}</p>{% endfor %}
     </div>
   {% endif %}
 </div>

@@ -27,8 +27,8 @@ pytestmark = pytest.mark.browser
 
 # The accent token value from theme/static/theme/css/tokens.css, as the browser
 # reports a computed background-color: the light value, then the dark override.
-ACCENT_RGB = 'rgb(35, 107, 69)'
-DARK_ACCENT_RGB = 'rgb(135, 199, 146)'
+ACCENT_RGB = 'rgb(189, 0, 0)'
+DARK_ACCENT_RGB = 'rgb(255, 119, 119)'
 
 
 def test_test_page_has_no_axe_violations(theme_test_page, axe):
@@ -104,8 +104,8 @@ def test_styleguide_background_flips_with_the_theme(styleguide_page):
         '[data-theme="dark"].sg-theme',
         'el => getComputedStyle(el).backgroundColor',
     )
-    assert light_bg == 'rgb(245, 248, 244)'  # --mf-color-bg, light
-    assert dark_bg == 'rgb(11, 23, 16)'  # --mf-color-bg, dark
+    assert light_bg == 'rgb(242, 242, 242)'  # --color-surface-alt, light
+    assert dark_bg == 'rgb(31, 34, 35)'  # --color-surface, dark
 
 
 @pytest.mark.parametrize(('width', 'column_count'), [(320, 1), (375, 1), (768, 1), (1280, 2), (1440, 2)])
