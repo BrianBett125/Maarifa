@@ -341,11 +341,14 @@ def test_deleting_a_template_audits_it(events):
     )
 
 
-def test_the_initial_templates_are_seeded_inactive_and_coherent():
+def test_initial_notification_templates_have_expected_activation_state():
     seeded = {row.key: row for row in NotificationTemplate.objects.all()}
     assert set(seeded) >= {'reminder.due', 'reminder.revision', 'report.weekly'}
-    for row in seeded.values():
-        assert row.is_active is False
+    assert seeded['email.verify'].is_active is True
+    assert seeded['reminder.due'].is_active is True
+    for key, row in seeded.items():
+        if key not in {'email.verify', 'reminder.due'}:
+            assert row.is_active is False
         # The seeded body and its declared variables agree, so the row the admin
         # will activate is already past the write gate.
         validate_template(row.subject, row.body, row.variables)

@@ -54,5 +54,19 @@
         <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Save tracking preference" %}</button>
       </section>
     </form>
+
+    <form class="mf-card mf-form-card mf-settings-form" action="{% url 'notifications:notification_prefs' %}" method="post">
+      {% csrf_token %}
+      <section aria-labelledby="settings-notifications-heading">
+        <h2 id="settings-notifications-heading">{% trans "Study reminders" %}</h2>
+        {% if notification_address and not notification_address.verified_at %}<p class="mf-alert mf-alert--info" role="status">{% trans "Verify your email before reminders can be delivered." %}</p>{% endif %}
+        {% if notification_address and notification_address.bounced_at %}<p class="mf-alert mf-alert--danger" role="alert">{% trans "Email delivery is paused because this address bounced. Update your address to verify again." %}</p>{% endif %}
+        <div class="mf-field"><label for="{{ notification_form.email.id_for_label }}">{{ notification_form.email.label }}</label>{{ notification_form.email }}{% for error in notification_form.email.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <label class="mf-settings-tracking-toggle" for="reminders-enabled"><input id="reminders-enabled" type="checkbox" name="reminders_enabled" value="true"{% if notification_form.reminders_enabled.value %} checked{% endif %}>{{ notification_form.reminders_enabled.label }}</label>
+        <div class="mf-field"><label for="{{ notification_form.reminder_time.id_for_label }}">{{ notification_form.reminder_time.label }}</label>{{ notification_form.reminder_time }}{% for error in notification_form.reminder_time.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <fieldset><legend>{% trans "Quiet hours" %}</legend><div class="mf-field"><label for="{{ notification_form.quiet_start.id_for_label }}">{{ notification_form.quiet_start.label }}</label>{{ notification_form.quiet_start }}{% for error in notification_form.quiet_start.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div><div class="mf-field"><label for="{{ notification_form.quiet_end.id_for_label }}">{{ notification_form.quiet_end.label }}</label>{{ notification_form.quiet_end }}{% for error in notification_form.quiet_end.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div></fieldset>
+        <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Save reminder preferences" %}</button>
+      </section>
+    </form>
   </div>
 {% endblock content %}

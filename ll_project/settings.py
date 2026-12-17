@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     # my apps.
     'core',
     'analytics',
+    'notifications.apps.NotificationsConfig',
     'learning_logs',
     'search',
     'accounts',

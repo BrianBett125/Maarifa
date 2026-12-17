@@ -1,0 +1,9 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Unsubscribed" %} | Maarifa{% endblock %}
+{% block page_header %}
+  {% trans "Reminders turned off" as title %}
+  {% trans "Your email preference has been updated." as subtitle %}
+  {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock %}
+{% block content %}<section class="mf-card mf-dashboard__panel"><p role="status">{% trans "You will no longer receive study reminder emails." %}</p></section>{% endblock %}

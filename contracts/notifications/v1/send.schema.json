@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maarifa.example/contracts/notifications/v1/send.schema.json",
+  "title": "Notification send request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["idempotency_key", "recipient", "subject", "text", "html"],
+  "properties": {
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 200},
+    "recipient": {"type": "string", "format": "email", "maxLength": 254},
+    "subject": {"type": "string", "minLength": 1, "maxLength": 255},
+    "text": {"type": "string", "minLength": 1, "maxLength": 20000},
+    "html": {"type": "string", "minLength": 1, "maxLength": 50000}
+  }
+}

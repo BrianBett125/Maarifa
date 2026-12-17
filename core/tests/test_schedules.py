@@ -251,7 +251,7 @@ def test_deleting_a_schedule_audits_it(events):
     )
 
 
-def test_the_initial_schedules_are_seeded_disabled():
+def test_initial_schedules_have_expected_activation_state():
     seeded = {row.name: row for row in ScheduleConfig.objects.all()}
     assert set(seeded) >= {
         'analytics.rollup',
@@ -262,7 +262,10 @@ def test_the_initial_schedules_are_seeded_disabled():
         'attachments.sweep',
     }
     for row in seeded.values():
-        if row.name in {'trash.purge', 'attachments.sweep', 'analytics.rollup'}:
+        if row.name in {
+            'trash.purge', 'attachments.sweep', 'analytics.rollup',
+            'notifications.reminder_sweep',
+        }:
             assert row.enabled is True
             continue
         assert row.enabled is False
@@ -270,7 +273,8 @@ def test_the_initial_schedules_are_seeded_disabled():
         # enables the row does not first have to fix it.
         validate_crontab(row.crontab_fields())
     assert set(load_beat_schedule()) == {
-        'trash.purge', 'attachments.sweep', 'analytics.rollup'
+        'trash.purge', 'attachments.sweep', 'analytics.rollup',
+        'notifications.reminder_sweep',
     }
 
 

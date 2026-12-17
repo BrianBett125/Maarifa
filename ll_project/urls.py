@@ -22,6 +22,7 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     path('search/', include('search.urls')),
     path('analytics/', include('analytics.urls')),
+    path('notifications/', include('notifications.urls')),
     path('dashboard/', include('analytics.dashboard_urls')),
     path('', include('core.urls')),
     path('', include('learning_logs.urls')),

@@ -106,6 +106,10 @@ another user's data.
   on aggregate minutes, entries, or reviews. Time-zone changes rebuild local
   aggregate dates from UTC events. The `streaks` and `goals` flags are seeded
   off; new accounts receive the configured daily minutes goal.
+- **Study reminders.** G2.4 adds verified-email-only goal reminders, reminder
+  time and quiet-hours preferences, signed unsubscribe without login, and a
+  standalone contracted email sender. Delivery requires the separately
+  deployed notification process and configured Postmark credentials.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -362,6 +366,13 @@ deployment. See [.env.example](.env.example) for the template.
 | `DATABASE_URL` | No | the Docker service (`postgres://maarifa:maarifa@127.0.0.1:5433/maarifa`) | PostgreSQL connection string, read in every environment. Neon on Vercel and the Scalingo addon inject it automatically. |
 | `REDIS_URL` | No | the Docker service (`redis://127.0.0.1:6379/0`) | Redis connection string for the cache, read in every environment. Upstash on Vercel and the Scalingo addon inject it automatically. |
 | `CELERY_BROKER_URL` | No | `REDIS_URL` | Optional dedicated Redis URL for Celery workers and beat. |
+| `PUBLIC_BASE_URL` | When sending mail | none | Public HTTPS origin used to build email verification and unsubscribe links. |
+| `NOTIFICATIONS_SERVICE_URL` | When sending mail | none | Base URL for the standalone notification sender. |
+| `NOTIFICATIONS_SERVICE_TOKEN` | When sending mail | none | Shared bearer token between the web app and notification sender. |
+| `POSTMARK_SERVER_TOKEN` | Notification sender | none | Postmark server API token. |
+| `NOTIFICATIONS_FROM_EMAIL` | Notification sender | none | Verified sender address configured in Postmark. |
+| `POSTMARK_MESSAGE_STREAM` | No | `outbound` | Postmark message stream used for transactional mail. |
+| `POSTMARK_WEBHOOK_USERNAME` / `POSTMARK_WEBHOOK_PASSWORD` | Bounce webhook | none | Basic authentication credentials for Postmark bounce callbacks. |
 | `S3_BUCKET_NAME` | No | none | Enables S3-compatible upload storage; requires the access key and secret below. |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | none | Credentials for the media bucket. |
 | `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
@@ -392,6 +403,16 @@ rules, and its cache keys are documented in [core/README.md](core/README.md).
 ---
 
 ## Architecture
+
+G2.4 email delivery is a separate process (`Procfile.notifications`). The web
+app renders database-backed notification templates and sends a fully rendered
+payload over the versioned contract in `contracts/notifications/v1/`; the
+sender has no ORM or database access. See
+[`docs/contracts/g2-4-notifications.md`](docs/contracts/g2-4-notifications.md)
+and [ADR 17](docs/adr/adr-17-transactional-email-provider.md). Configure the
+sender URL/token, Postmark server token, verified sender address, public base
+URL, and webhook credentials using the commented G2.4 entries in `.env.example`.
+The sender can be deployed with `Procfile.notifications: web:` entry point.
 
 Maarifa follows a **services-first** layout: one concern per directory, typed
 contracts at the boundaries, and an independent test suite per unit.
@@ -500,7 +521,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone rollups, rebuild command and corpus eval. GiST trigram indexes bring the 10k-entry palette eval under 150 ms p95. Full suite: 1,433 passed, 1 skipped, 95.63% coverage. |
 | G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard, workflow completion, 53-week heatmap, period bars and continue card; full suite 1,447 passed, 1 skipped; focused dashboard/browser and visual baseline checks pass. |
 | G2.3 | Streaks, milestones and goals | Done | 2026-12-17 | Local-calendar streaks with DST/time-zone rebuild, one-time milestones, aggregate-backed daily/weekly goals, owner-scoped management and dashboard rings. Targeted analytics/browser/eval: 11 passed; dashboard visuals: 4 passed. Full run: 1,459 passed, 1 skipped; fixed one browser fixture setup issue and verified it in the targeted run. |
-| G2.4 | Notifications service and study reminders | Todo | | |
+| G2.4 | Notifications service and study reminders | Done | 2026-12-17 | Contracted Postmark sender, verified email preferences, opt-out-safe reminder claims, quiet hours and bounce suppression. Full suite before final form-error test: 1,498 passed, 1 skipped, 95.46% coverage; final focused gates: 137 passed. Live provider activation remains an operator setup step. |
 | G2.5 | Weekly reports and observability | Todo | | |
 | G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |
 | G3.2 | Study schedules | Todo | | |

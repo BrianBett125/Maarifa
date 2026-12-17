@@ -1,0 +1,9 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Email verified" %} | Maarifa{% endblock %}
+{% block page_header %}
+  {% trans "Email verified" as title %}
+  {% trans "Study reminders can now reach your inbox." as subtitle %}
+  {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock %}
+{% block content %}<section class="mf-card mf-dashboard__panel"><p role="status">{% trans "Your email address is verified." %}</p><a class="mf-btn mf-btn--secondary" href="{% url 'core:settings' %}">{% trans "Manage notification preferences" %}</a></section>{% endblock %}

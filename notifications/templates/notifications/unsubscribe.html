@@ -1,0 +1,16 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Unsubscribe" %} | Maarifa{% endblock %}
+{% block page_header %}
+  {% trans "Study reminder preferences" as title %}
+  {% trans "Manage email reminders for this address." as subtitle %}
+  {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock %}
+{% block content %}
+  <section class="mf-card mf-dashboard__panel">
+    {% if valid %}
+      <p>{% trans "Stop study reminder emails for this address? This does not delete your account." %}</p>
+      <form method="post" action="{% url 'notifications:unsubscribe' token=token %}">{% csrf_token %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Unsubscribe from reminders" %}</button></form>
+    {% else %}<p role="alert">{% trans "This unsubscribe link is invalid." %}</p>{% endif %}
+  </section>
+{% endblock %}

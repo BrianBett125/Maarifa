@@ -1,0 +1,19 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Verify email" %} | Maarifa{% endblock %}
+{% block page_header %}
+  {% trans "Verify your email address" as title %}
+  {% trans "Confirm this address to receive study reminders." as subtitle %}
+  {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock %}
+{% block content %}
+  <section class="mf-card mf-dashboard__panel">
+    {% if valid %}
+      <p>{% trans "Use the button below to confirm this email address." %}</p>
+      <form method="post" action="{% url 'notifications:verify_email' token=token %}">{% csrf_token %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Verify email" %}</button></form>
+    {% else %}
+      <p role="alert">{% trans "This verification link is invalid or expired. Update your email in Settings to request another link." %}</p>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'core:settings' %}">{% trans "Open settings" %}</a>
+    {% endif %}
+  </section>
+{% endblock %}

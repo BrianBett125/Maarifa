@@ -883,10 +883,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `notifications.quiet_hours` (user), `notifications.reminder_time` (user, 19:00), `NotificationTemplate` rows activated; reminder `ScheduleConfig` row.
 - **Edge cases:** EC-31, EC-32.
 - **Acceptance:**
-  - [ ] A due reminder fires once per local day; quiet hours suppress it; cadence changes apply with no deploy.
-  - [ ] An unverified address never receives mail.
-  - [ ] Unsubscribe works without login and is honored immediately.
-  - [ ] An unknown template key fails softly and is audited.
+  - [x] A due reminder fires once per local day; quiet hours suppress it; cadence changes apply with no deploy.
+  - [x] An unverified address never receives mail.
+  - [x] Unsubscribe works without login and is honored immediately.
+  - [x] An unknown template key fails softly and is audited.
 - **Tests / evals:** gate (contract round trip, template rendering, due/quiet/idempotency, mocked transport).
 - **Old ref:** 32, 33.
 
@@ -1649,7 +1649,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone daily rollups, rebuild command and corpus eval. Added GiST trigram indexes and index-oriented word similarity for the 10k-entry palette budget. Full suite: 1,433 passed, 1 skipped, 95.63% coverage; search eval, browser, responsive, visual, lint, migration, contrast and asset-budget checks pass. |
 | G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard; workflow progress; 53-week SVG heatmap and data table; period switching; accessibility, responsive and reviewed visual baselines. Full suite 1,447 passed, 1 skipped. |
 | G2.3 | Streaks, milestones and goals | Done | 2026-12-17 | Aggregate-backed streaks, idempotent configurable milestones, owner-scoped daily/weekly goals, timezone rebuilds and responsive dashboard integration; targeted browser/eval and visual checks pass. |
-| G2.4 | Notifications service and study reminders | Todo | | |
+| G2.4 | Notifications service and study reminders | Done | 2026-12-17 | Contracted Postmark sender, verified email preferences, opt-out-safe reminder claims, quiet hours and bounce suppression. Full suite before final form-error test: 1,498 passed, 1 skipped, 95.46% coverage; final focused gates: 137 passed. Live provider activation remains an operator setup step. |
 | G2.5 | Weekly reports and observability | Todo | | |
 | G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |
 | G3.2 | Study schedules | Todo | | |

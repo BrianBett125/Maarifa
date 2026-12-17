@@ -17,17 +17,57 @@ from .values import ScopeType, ValueType
 
 
 def _save_preference(user, short_name, value):
-    key = f'ui.{short_name}'
+    key = f"ui.{short_name}"
     Setting.objects.update_or_create(
         key=key,
         scope_type=ScopeType.USER,
         scope_id=user.pk,
         defaults={
-            'value': value,
-            'value_type': ValueType.STR,
-            'updated_by': user,
+            "value": value,
+            "value_type": ValueType.STR,
+            "updated_by": user,
         },
     )
+
+
+def settings_context(user, *, preferences_form=None, notification_form=None):
+    """Build the single Settings-page context for either preferences form."""
+    from notifications.forms import NotificationPreferencesForm
+    from notifications.models import NotificationAddress
+
+    preferences = preferences_for(user)
+    quiet_hours = config_settings.get(
+        "notifications.quiet_hours",
+        scope=user,
+        default={"start": "21:00", "end": "07:00"},
+    )
+    if not isinstance(quiet_hours, dict):
+        quiet_hours = {"start": "21:00", "end": "07:00"}
+    notification_form = notification_form or NotificationPreferencesForm(
+        initial={
+            "email": user.email,
+            "reminders_enabled": config_settings.get(
+                "notifications.email_enabled", scope=user, default=False
+            ),
+            "reminder_time": config_settings.get(
+                "notifications.reminder_time", scope=user, default="19:00"
+            ),
+            "quiet_start": quiet_hours.get("start", "21:00"),
+            "quiet_end": quiet_hours.get("end", "07:00"),
+        }
+    )
+    return {
+        "form": preferences_form or PreferencesForm(initial=preferences),
+        "preferences": preferences,
+        "timezone_offer": preferences["timezone"] == PREFERENCE_DEFAULTS["ui.timezone"],
+        "analytics_enabled": config_settings.get(
+            "analytics.enabled", scope=user, default=True
+        ),
+        "notification_form": notification_form,
+        "notification_address": NotificationAddress.objects.filter(
+            user=user, email__iexact=user.email
+        ).first(),
+    }
 
 
 @login_required
@@ -35,35 +75,32 @@ def settings_page(request):
     """Show and save the authenticated learner's preferences."""
     preferences = preferences_for(request.user)
     form = PreferencesForm(initial=preferences)
-    if request.method == 'POST':
+    if request.method == "POST":
         form = PreferencesForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
                 for name, value in form.cleaned_data.items():
                     _save_preference(request.user, name, value)
-            messages.success(request, 'Your preferences were saved.')
-            return redirect('core:settings')
-    return render(request, 'core/settings.html', {
-        'form': form,
-        'preferences': preferences,
-        'timezone_offer': preferences['timezone'] == PREFERENCE_DEFAULTS['ui.timezone'],
-        'analytics_enabled': config_settings.get(
-            'analytics.enabled', scope=request.user, default=True
-        ),
-    })
+            messages.success(request, "Your preferences were saved.")
+            return redirect("core:settings")
+    return render(
+        request,
+        "core/settings.html",
+        settings_context(request.user, preferences_form=form),
+    )
 
 
 @login_required
 @require_POST
 def set_theme(request):
     """Persist an allowed theme and notify HTMX listeners without navigation."""
-    theme = request.POST.get('theme', '')
+    theme = request.POST.get("theme", "")
     if theme not in {value for value, _ in THEME_CHOICES}:
-        return HttpResponse('Invalid theme.', status=422)
-    _save_preference(request.user, 'theme', theme)
-    if not getattr(request, 'htmx', False):
-        return redirect('core:settings')
+        return HttpResponse("Invalid theme.", status=422)
+    _save_preference(request.user, "theme", theme)
+    if not getattr(request, "htmx", False):
+        return redirect("core:settings")
     return HttpResponse(
         status=204,
-        headers={'HX-Trigger': json.dumps({'theme-changed': {'theme': theme}})},
+        headers={"HX-Trigger": json.dumps({"theme-changed": {"theme": theme}})},
     )

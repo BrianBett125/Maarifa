@@ -10,8 +10,11 @@ source =
     accounts
     ll_project
     theme
+    notifications
+    services.notifications
 omit =
     */tests/*
+    */test_*.py
     */migrations/*
     */__init__.py
 
