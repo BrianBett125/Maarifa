@@ -204,7 +204,7 @@ There is **no REST API, no JSON API beyond the preview, and no WebSocket layer**
 | Border / strong | `#E2E6E5` / `#7F8986` | `#27324A` / `#64748B` |
 | Sage (brand mark fill) | `#C5D7AD` | n/a |
 
-- Lifecycle colors: Draft = neutral, In progress = info (teal), Reviewing = warning, Mastered = success. Always shown with the state name as text.
+- Lifecycle colors: Draft = neutral, In progress = info (forest green), Reviewing = warning, Mastered = success. Always shown with the state name as text.
 - Authenticated shell: fixed desktop navigation rail with only real destinations, compact context header, responsive drawer (backdrop, Escape, focus return, no-JS fallback). Public/auth pages use a slim top nav.
 - JS islands (vanilla ES modules): `nav.js`, `toast.js`, `confirm.js`, `editor.js` (live Markdown preview: debounce, `AbortController`, scope-safe CSRF lookup, ARIA live region).
 - Existing quality gates: contrast gate (22 foreground/background pairs evaluated in each theme, 44 evaluations total), asset budgets (authored CSS ≤ 61,440 bytes; authored JS ≤ 20,480 bytes), template lint, axe, responsive checks (320/375/768/1280 for the home and topics surfaces; other flows use their own viewport sets), and six F10 visual snapshots under `reference/screenshots/f10/`. Fresh measurements on 2026-12-15: 55,300 CSS bytes and 10,014 JS bytes.
@@ -249,7 +249,7 @@ Each ADR is final unless Brian overrides it in section 17. The agent records any
 
 ## 4. Frontend design system v2
 
-The visual direction is **a calm, high-trust learning workspace in forest green, with Vodafone-style structure**. The colors stay Maarifa's (forest, sage, teal accent). What we borrow from Vodafone, Stripe, Linear, Vercel and Ramp is *structure and discipline*, not logos, brand assets or the red palette.
+The visual direction is **a calm, high-trust learning workspace in forest green, with Vodafone-style structure**. The colors stay Maarifa's: forest green and sage across both themes, with a green accent and green-tinted neutral surfaces. Dark mode uses deep pine backgrounds and moss-green surfaces instead of navy. What we borrow from Vodafone, Stripe, Linear, Vercel and Ramp is *structure and discipline*, not logos, brand assets or the red palette.
 
 ### 4.1 Design laws
 

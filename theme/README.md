@@ -59,7 +59,7 @@ else.
 
 | Group | Prefix | Job |
 | --- | --- | --- |
-| Colour | `--mf-color-*` | brand, the slate neutral ramp, the four status pairs (solid + soft tint) |
+| Colour | `--mf-color-*` | forest and sage brand colors, green-tinted neutral ramps, and four status pairs (solid + soft tint) |
 | Lifecycle | `--mf-state-*` | maps the four workflow states (`draft`/`inprogress`/`reviewing`/`mastered`) onto status colours, so a badge reads state, not a raw colour |
 | Typography | `--mf-font-*`, `--mf-text-*`, `--mf-leading-*`, `--mf-weight-*` | two families; an eight-step size scale, each step with its leading; four weights |
 | Space | `--mf-space-1..8` | the one spacing ramp |
@@ -71,8 +71,10 @@ else.
 ### Light and dark
 
 Light is the `:root` block; dark is a single `[data-theme="dark"]` override, so
-the dark theme is not a second copy of the component rules. `data-theme` can sit
-on any element, so a subtree (or one styleguide panel) re-themes on its own,
+the dark theme is not a second copy of the component rules. Both themes keep the
+forest-green identity. Dark mode uses pine backgrounds, green surfaces, moss
+borders and sage accents; it does not switch to a navy palette. `data-theme` can
+sit on any element, so a subtree (or one styleguide panel) re-themes on its own,
 because custom properties inherit.
 
 ### The `var()` alias rule
@@ -87,11 +89,12 @@ tints), not by reading the CSS.
 
 ### Why the values are what they are
 
-Two seed values from frontend.md §5.2 were darkened to clear 4.5:1 against their
-own tint: `--mf-color-success` and `--mf-color-warning`. `--mf-color-border-strong`
-is darker than the spec seed because the 3:1 UI floor (§8.2) needs it. The gate
-is `bin/check_theme_contrast.py`, run by `theme/tests/test_contrast.py`; the spec
-seed failed it, so the token value wins.
+Brand and link colors are forest green in light mode and sage green in dark
+mode. Separate ink tokens keep text readable on filled accent and danger
+buttons. Dark surfaces and borders carry a green tint, and the theme tests pin
+that palette as well as the contrast floor. `--mf-color-border-strong` is
+darkened in light mode to clear the 3:1 UI boundary floor (§8.2). The gate is
+`bin/check_theme_contrast.py`, run by `theme/tests/test_contrast.py`.
 
 ### The Bootstrap layer
 
@@ -132,7 +135,7 @@ Custom properties follow the same prefix: `--mf-color-accent`, `--mf-space-4`,
 ```
 good:  .mf-card { padding: var(--mf-space-4); }
 bad:   .card   { padding: 16px; }        /* collides with Bootstrap .card */
-bad:   --color-accent: #0e7490;          /* unprefixed token */
+bad:   --color-accent: #236b45;          /* unprefixed token */
 ```
 
 The `mf-` prefix is the single test for "is this the design system or is this

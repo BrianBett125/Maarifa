@@ -8,30 +8,32 @@
     color-scheme: light;
 
     /* Brand (§5.2) */
-    --mf-color-brand:            #1b2e27;
-    --mf-color-brand-hover:      #16261f;
-    --mf-color-accent:           #0e7490;
-    --mf-color-accent-hover:     #0c617a;
-    --mf-color-accent-soft:      #e6f2f4;
+    --mf-color-brand:            #1b4332;
+    --mf-color-brand-hover:      #163b2c;
+    --mf-color-brand-ink:        #1b4332;
+    --mf-color-accent:           #236b45;
+    --mf-color-accent-hover:     #1c5738;
+    --mf-color-accent-ink:       #f6faf6;
+    --mf-color-accent-soft:      #e8f2ea;
     --mf-color-sage:             #c5d7ad;
-    --mf-color-sage-muted:       #9cab8e;
+    --mf-color-sage-muted:       #83977a;
 
-    /* Neutrals (slate ramp, §5.2). `border-strong` is the darker 3:1 UI
+    /* Neutrals (green-tinted ramp, §5.2). `border-strong` is the darker 3:1 UI
        boundary; it is darker than the spec seed, which missed the bar. */
-    --mf-color-bg:               #f7f8f7;
+    --mf-color-bg:               #f5f8f4;
     --mf-color-surface:          #ffffff;
-    --mf-color-surface-sunken:   #f1f3f2;
-    --mf-color-border:           #e2e6e5;
-    --mf-color-border-strong:    #7f8986;
-    --mf-color-text:             #0f172a;
-    --mf-color-text-muted:       #5b6664;
-    --mf-color-text-inverse:     #f8fafc;
-    --mf-color-overlay:          rgba(15, 23, 42, 0.5);
+    --mf-color-surface-sunken:   #edf3ed;
+    --mf-color-border:           #dce6dc;
+    --mf-color-border-strong:    #687c6c;
+    --mf-color-text:             #17221a;
+    --mf-color-text-muted:       #526358;
+    --mf-color-text-inverse:     #f6faf6;
+    --mf-color-overlay:          rgba(14, 27, 17, 0.52);
 
     /* Semantic status, each with a soft tint (§5.2). `success`/`warning` are
        darkened from the spec seeds to clear 4.5:1 on their own tint. */
-    --mf-color-info:             #0e7490;
-    --mf-color-info-soft:        #e6f2f4;
+    --mf-color-info:             #236b45;
+    --mf-color-info-soft:        #e8f2ea;
     --mf-color-success:          #166534;
     --mf-color-success-soft:     #e8f4ec;
     --mf-color-warning:          #92400e;
@@ -39,8 +41,9 @@
     --mf-color-danger:           #b91c1c;
     --mf-color-danger-hover:     #991b1b;
     --mf-color-danger-soft:      #fbeaea;
-    --mf-color-neutral:          #5b6664;
-    --mf-color-neutral-soft:     #eef0ef;
+    --mf-color-neutral:          #526358;
+    --mf-color-neutral-soft:     #e9efea;
+    --mf-color-danger-ink:       #f6faf6;
 
     /* Lifecycle state mapping (§5.10) */
     --mf-state-draft:            var(--mf-color-neutral);
@@ -83,10 +86,10 @@
     --mf-radius-full: 9999px;
 
     /* Elevation (§5.4, §5.5): three levels only, 0 is a border. */
-    --mf-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --mf-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.06);
-    --mf-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.10);
-    --mf-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+    --mf-shadow-xs: 0 1px 2px rgba(14, 27, 17, 0.06);
+    --mf-shadow-sm: 0 1px 3px rgba(14, 27, 17, 0.10), 0 1px 2px rgba(14, 27, 17, 0.06);
+    --mf-shadow-md: 0 4px 12px rgba(14, 27, 17, 0.10);
+    --mf-shadow-lg: 0 12px 32px rgba(14, 27, 17, 0.14);
 
     /* Z-index scale (§5.4) */
     --mf-z-nav:      100;
@@ -114,26 +117,28 @@
   [data-theme="dark"] {
     color-scheme: dark;
 
-    --mf-color-brand:            #c5d7ad;
-    --mf-color-brand-hover:      #d6e2c6;
-    --mf-color-accent:           #5eead4;
-    --mf-color-accent-hover:     #99f6e4;
-    --mf-color-accent-soft:      #12283a;
-    --mf-color-sage:             #c5d7ad;
-    --mf-color-sage-muted:       #9cab8e;
+    --mf-color-brand:            #245236;
+    --mf-color-brand-hover:      #2e6643;
+    --mf-color-brand-ink:        #9cd1a4;
+    --mf-color-accent:           #87c792;
+    --mf-color-accent-hover:     #a6d9ad;
+    --mf-color-accent-ink:       #14251a;
+    --mf-color-accent-soft:      #1b3523;
+    --mf-color-sage:             #bad5ae;
+    --mf-color-sage-muted:       #90aa8e;
 
-    --mf-color-bg:               #0b1220;
-    --mf-color-surface:          #121a2b;
-    --mf-color-surface-sunken:   #0e1526;
-    --mf-color-border:           #27324a;
-    --mf-color-border-strong:    #64748b;
-    --mf-color-text:             #e6ebf3;
-    --mf-color-text-muted:       #9aa7bd;
-    --mf-color-text-inverse:     #0b1220;
+    --mf-color-bg:               #0b1710;
+    --mf-color-surface:          #122219;
+    --mf-color-surface-sunken:   #0e1b13;
+    --mf-color-border:           #263b2e;
+    --mf-color-border-strong:    #6e8b74;
+    --mf-color-text:             #e4efe5;
+    --mf-color-text-muted:       #a1b4a4;
+    --mf-color-text-inverse:     #f3f7f3;
     --mf-color-overlay:          rgba(0, 0, 0, 0.65);
 
-    --mf-color-info:             #7dd3fc;
-    --mf-color-info-soft:        #12283a;
+    --mf-color-info:             #9cd1a4;
+    --mf-color-info-soft:        #1b3523;
     --mf-color-success:          #86efac;
     --mf-color-success-soft:     #0f2a1a;
     --mf-color-warning:          #fde047;
@@ -141,8 +146,9 @@
     --mf-color-danger:           #fca5a5;
     --mf-color-danger-hover:     #fecaca;
     --mf-color-danger-soft:      #2b1517;
-    --mf-color-neutral:          #cbd5e1;
-    --mf-color-neutral-soft:     #1a2333;
+    --mf-color-danger-ink:       #17221a;
+    --mf-color-neutral:          #c3d0c5;
+    --mf-color-neutral-soft:     #1a2a20;
 
     /* Re-declared: a `var()` alias resolves where it is declared, not where it
        is used, so a `:root`-only alias would keep the light ink (see README). */
