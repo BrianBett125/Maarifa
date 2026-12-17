@@ -1,0 +1,15 @@
+{% extends "theme/base.html" %}
+{% load static %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'paths/paths.css' %}">
+{% endblock %}
+{% block title %}Study schedule · {{ roadmap.title }}{% endblock %}
+{% block content %}
+    <div class="container py-4 mf-paths mf-schedule">
+        <nav aria-label="Breadcrumb"><a href="{% url 'paths:roadmap' roadmap.pk %}">{{ roadmap.title }}</a> / Study schedule</nav>
+        <h1 class="my-4">Study schedule</h1>
+        <p>Plan unfinished lessons across your available days through {{ deadline }}.</p>
+        {% include "paths/fragments/_schedule.html" %}
+    </div>
+    <script src="{% static 'paths/schedule.js' %}" defer></script>
+{% endblock %}

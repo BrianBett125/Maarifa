@@ -1,0 +1,75 @@
+{% load django_bootstrap5 %}
+<section id="schedule-board" aria-label="Roadmap study schedule">
+    <details class="mb-4" open>
+        <summary>Generate or regenerate schedule</summary>
+        <form method="post"
+              action="{% url 'paths:schedule_generate' roadmap.pk %}"
+              class="schedule-generate-form mt-3"
+              hx-post="{% url 'paths:schedule_generate' roadmap.pk %}"
+              hx-target="#schedule-board"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            {% bootstrap_form form %}
+            <p id="schedule-capacity-hint"
+               class="form-text"
+               aria-live="polite">Choose days and a deadline to see your available study capacity.</p>
+            <button class="btn btn-primary" type="submit">Generate schedule</button>
+        </form>
+    </details>
+    {% if generation and generation.overloaded %}
+        <div class="alert alert-warning" role="status">
+            <strong>This deadline is too tight.</strong>
+            {{ generation.unscheduled_count }} lesson{{ generation.unscheduled_count|pluralize }} could not be scheduled.
+            You need {{ generation.shortfall_minutes }} more minutes of capacity ({{ generation.required_minutes }} required, {{ generation.capacity_minutes }} available).
+            Adjust your deadline or study time and generate again.
+        </div>
+    {% elif generation %}
+        <p class="alert alert-success"
+           role="status">All {{ generation.required_minutes }} minutes of unfinished lessons fit before the deadline.</p>
+    {% endif %}
+    {% if schedule %}
+        <div class="schedule-week-grid"
+             role="table"
+             aria-label="Weekly study schedule">
+            <div class="schedule-week-head"
+                 role="row">{% for label in weekday_labels %}<span role="columnheader">{{ label }}</span>{% endfor %}</div>
+            {% for week in weeks %}
+                <div class="schedule-week-row" role="row">
+                    {% for day in week %}
+                        <div class="schedule-day{% if not day.in_range %} schedule-day--outside{% endif %}"
+                             role="cell"
+                             aria-label="{{ day.date }}">
+                            <h2>{{ day.date|date:"D j M" }}</h2>
+                            {% for item in day.items %}
+                                <article class="schedule-item{% if item.status == 'done' %} schedule-item--done{% endif %}">
+                                    <strong>{{ item.lesson.title }}</strong><small>{{ item.lesson.estimate_minutes }} min · {{ item.lesson.module.title }}</small>
+                                    {% if item.status == "done" %}<span class="badge text-bg-success">Done</span>{% else %}
+                                        <form method="post"
+                                              action="{% url 'paths:schedule_item_status' item.pk %}"
+                                              hx-post="{% url 'paths:schedule_item_status' item.pk %}"
+                                              hx-target="#schedule-board"
+                                              hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="status" value="done"><button type="submit"
+                                                                                                                                          class="btn btn-sm btn-outline-primary mf-schedule-action">Mark done</button></form>
+                                    {% endif %}
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <ol class="schedule-agenda" aria-label="Study agenda">
+            {% for item in agenda_items %}
+                <li class="schedule-agenda__item{% if item.status == 'done' %} schedule-item--done{% endif %}">
+                    <div><time datetime="{{ item.planned_date|date:'Y-m-d' }}">{{ item.planned_date|date:"l, j F" }}</time><strong>{{ item.lesson.title }}</strong><small>{{ item.lesson.estimate_minutes }} min · {{ item.lesson.module.title }}</small></div>
+                    {% if item.status == "done" %}<span class="badge text-bg-success">Done</span>{% else %}<form method="post"
+                                                                                                                 action="{% url 'paths:schedule_item_status' item.pk %}"
+                                                                                                                 hx-post="{% url 'paths:schedule_item_status' item.pk %}"
+                                                                                                                 hx-target="#schedule-board"
+                                                                                                                 hx-swap="outerHTML">{% csrf_token %}<input type="hidden" name="status" value="done"><button type="submit"
+                                                                                                                                                                                                             class="btn btn-sm btn-outline-primary mf-schedule-action">Mark done</button></form>{% endif %}
+                </li>
+    {% empty %}<li>No lessons are scheduled in this window.</li>{% endfor %}
+        </ol>
+    {% else %}<p>No schedule yet. Choose your study days and deadline to generate one.</p>{% endif %}
+</section>

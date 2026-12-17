@@ -435,6 +435,7 @@ def test_the_six_v1_flags_are_seeded_and_off():
     })
     assert seeded['weekly_reports'].enabled is True
     assert seeded['roadmaps'].enabled is True
+    assert seeded['study_schedules'].enabled is True
     assert all(flag.rollout == {} for flag in seeded.values())
 
 

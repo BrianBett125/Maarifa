@@ -2,6 +2,7 @@
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from datetime import date, timedelta
 from django.db import transaction
 from django.http import HttpResponse
 from django.core.paginator import Paginator
@@ -14,8 +15,9 @@ from core.config import (
     workflow_for,
 )
 
-from .forms import LessonForm, ModuleForm, PrerequisiteForm, RoadmapForm
-from .models import Lesson, Module, Prerequisite, Roadmap
+from .forms import LessonForm, ModuleForm, PrerequisiteForm, RoadmapForm, ScheduleGenerateForm
+from .models import Lesson, Module, Prerequisite, Roadmap, ScheduleItem, StudySchedule
+from .schedules import default_cadence, generate_schedule, set_schedule_item_status
 from .services import (
     PrerequisiteCycle, blocked_by, lesson_is_complete, lesson_state_name,
     move_lesson, reorder_lessons, reorder_modules, roadmap_progress,
@@ -69,9 +71,104 @@ def _detail_context(roadmap, *, forms=None, errors=None):
                      'module_form': ModuleForm(instance=module),
                      'lesson_form': LessonForm(owner=roadmap.owner)})
     return {'roadmap': roadmap, 'modules': rows, 'progress': roadmap_progress(roadmap),
+            'study_schedules_enabled': feature_enabled('study_schedules', user=roadmap.owner),
             'module_form': ModuleForm(), 'roadmap_form': RoadmapForm(instance=roadmap),
             'today': timezone.localdate(),
             'errors': errors or {}, **(forms or {})}
+
+
+def _schedule_context(roadmap, *, schedule=None, result=None, form=None):
+    today = timezone.localdate()
+    cadence = schedule.cadence if schedule else default_cadence(roadmap.owner)
+    deadline_value = (cadence.get('deadline') if schedule else None) or roadmap.deadline
+    if result:
+        deadline_value = result['deadline']
+    if not deadline_value:
+        deadline_value = today + timedelta(days=30)
+    if isinstance(deadline_value, str):
+        deadline_value = date.fromisoformat(deadline_value)
+    item_map = {}
+    if schedule:
+        for item in schedule.items.select_related('lesson__module').all():
+            item_map.setdefault(item.planned_date, []).append(item)
+    monday = today - timedelta(days=today.weekday())
+    weeks = []
+    while monday <= deadline_value:
+        days = []
+        for offset in range(7):
+            day = monday + timedelta(days=offset)
+            days.append({
+                'date': day,
+                'in_range': today <= day <= deadline_value,
+                'items': item_map.get(day, []),
+            })
+        weeks.append(days)
+        monday += timedelta(days=7)
+    cadence_for_form = schedule.cadence if schedule else default_cadence(roadmap.owner)
+    return {
+        'roadmap': roadmap, 'schedule': schedule, 'weeks': weeks,
+        'weekday_labels': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        'agenda_items': list(schedule.items.select_related('lesson__module').all()) if schedule else [],
+        'today': today, 'deadline': deadline_value, 'cadence': cadence,
+        'form': form or ScheduleGenerateForm(roadmap=roadmap, initial_cadence=cadence_for_form),
+        'generation': result,
+    }
+
+
+@login_required
+def schedule(request, roadmap_id):
+    if not feature_enabled('study_schedules', user=request.user):
+        return HttpResponse(status=404)
+    item = _owner_roadmap(request, roadmap_id)
+    current = StudySchedule.objects.filter(user=request.user, roadmap=item, active=True).first()
+    return render(request, 'paths/schedule.html', _schedule_context(item, schedule=current))
+
+
+@login_required
+@require_POST
+def schedule_generate(request, roadmap_id):
+    if not feature_enabled('study_schedules', user=request.user):
+        return HttpResponse(status=404)
+    item = _owner_roadmap(request, roadmap_id)
+    current = StudySchedule.objects.filter(user=request.user, roadmap=item, active=True).first()
+    form = ScheduleGenerateForm(
+        request.POST, roadmap=item,
+        initial_cadence=current.cadence if current else default_cadence(request.user),
+    )
+    result = None
+    if form.is_valid():
+        try:
+            result = generate_schedule(user=request.user, roadmap=item, **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc.messages[0] if hasattr(exc, 'messages') else str(exc))
+    if result:
+        current = result['schedule']
+    context = _schedule_context(item, schedule=current, result=result, form=form)
+    if request.headers.get('HX-Request') == 'true':
+        return render(request, 'paths/fragments/_schedule.html', context, status=200 if result else 422)
+    if result:
+        return render(request, 'paths/schedule.html', context)
+    return render(request, 'paths/schedule.html', context, status=422)
+
+
+@login_required
+@require_POST
+def schedule_item_status(request, item_id):
+    if not feature_enabled('study_schedules', user=request.user):
+        return HttpResponse(status=404)
+    try:
+        item = set_schedule_item_status(
+            user=request.user, item_id=item_id,
+            status=request.POST.get('status', ScheduleItem.DONE),
+        )
+    except ScheduleItem.DoesNotExist:
+        return HttpResponse(status=404)
+    except ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=422)
+    context = _schedule_context(item.schedule.roadmap, schedule=item.schedule)
+    if request.headers.get('HX-Request') == 'true':
+        return render(request, 'paths/fragments/_schedule.html', context)
+    return redirect('paths:schedule', roadmap_id=item.schedule.roadmap_id)
 
 
 @login_required

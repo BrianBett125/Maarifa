@@ -18,6 +18,8 @@
                 </svg><span>{{ progress.complete }} / {{ progress.total }} lessons</span>
             </div>
         </header>
+        {% if study_schedules_enabled %}<p><a class="btn btn-outline-primary"
+                                              href="{% url 'paths:schedule' roadmap.pk %}">Study schedule</a></p>{% endif %}
         {% if roadmap.deadline and roadmap.deadline < today %}<p class="alert alert-warning">This roadmap deadline has passed.</p>{% endif %}
         <section aria-labelledby="modules-heading">
             <h2 id="modules-heading">Modules</h2>
