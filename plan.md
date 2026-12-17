@@ -1650,7 +1650,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard; workflow progress; 53-week SVG heatmap and data table; period switching; accessibility, responsive and reviewed visual baselines. Full suite 1,447 passed, 1 skipped. |
 | G2.3 | Streaks, milestones and goals | Done | 2026-12-17 | Aggregate-backed streaks, idempotent configurable milestones, owner-scoped daily/weekly goals, timezone rebuilds and responsive dashboard integration; targeted browser/eval and visual checks pass. |
 | G2.4 | Notifications service and study reminders | Done | 2026-12-17 | Contracted Postmark sender, verified email preferences, opt-out-safe reminder claims, quiet hours and bounce suppression. Full suite before final form-error test: 1,498 passed, 1 skipped, 95.46% coverage; final focused gates: 137 passed. Live provider activation remains an operator setup step. |
-| G2.5 | Weekly reports and observability | Todo | | |
+| G2.5 | Weekly reports and observability | Done | 2026-12-17 | Local-week snapshots with active-day consistency, top tags and streak; verified opt-in email through G2.4 with durable retry-safe claims; owner-scoped report pages; dependency readiness, token-protected Prometheus metrics, structured JSON request/task logs, and staff status with latest task outcomes. Full suite: 1,502 passed, 1 skipped; the two stale seed-state assertions were updated and focused rerun passed (8 tests).
 | G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |
 | G3.2 | Study schedules | Todo | | |
 | G3.3 | Decks and cards | Todo | | |

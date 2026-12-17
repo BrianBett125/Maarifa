@@ -201,3 +201,36 @@ class StudySession(models.Model):
         super().clean()
         if self.ended_at is not None and self.ended_at < self.started_at:
             raise ValidationError({'ended_at': 'A study session cannot end before it starts.'})
+
+
+class Report(models.Model):
+    """Immutable weekly summary snapshot, unique for a user and week."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='learning_reports')
+    kind = models.CharField(max_length=24)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    payload = models.JSONField(default=dict)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-period_start', '-pk']
+        constraints = [models.UniqueConstraint(fields=['user', 'kind', 'period_start'], name='analytics_report_user_kind_start_unique')]
+
+    def clean(self):
+        super().clean()
+        if self.period_end < self.period_start:
+            raise ValidationError({'period_end': 'Report end must not precede its start.'})
+
+
+class TaskExecution(models.Model):
+    """Latest real Celery outcome per task name for staff diagnostics."""
+    task_name = models.CharField(max_length=255, unique=True)
+    task_id = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=16)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    error_type = models.CharField(max_length=120, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['task_name']

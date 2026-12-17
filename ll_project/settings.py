@@ -103,6 +103,7 @@ MIDDLEWARE = [
     # while handling a request records who did it and under which request id
     # (Phase 12). After AuthenticationMiddleware so request.user is resolved.
     'core.middleware.RequestIDMiddleware',
+    'core.observability_middleware.RequestMetricsMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -404,3 +405,12 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000  # 1 year
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'json': {'()': 'core.json_logging.JSONFormatter'}},
+    'handlers': {'console_json': {'class': 'logging.StreamHandler', 'formatter': 'json'}},
+    'root': {'handlers': ['console_json'], 'level': 'INFO'},
+}

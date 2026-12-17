@@ -1,0 +1,12 @@
+{% extends "theme/base.html" %}
+{% block content %}
+<main class="container py-4">
+  <h1>System status</h1>
+  <h2>Dependencies</h2>
+  <ul>{% for name, ok in checks.items %}<li>{{ name }}: {% if ok %}healthy{% else %}unavailable{% endif %}</li>{% endfor %}</ul>
+  <h2>Scheduled jobs</h2>
+  <ul>{% for schedule in schedules %}<li>{{ schedule.name }} — {% if schedule.enabled %}enabled{% else %}disabled{% endif %}</li>{% empty %}<li>No schedules configured.</li>{% endfor %}</ul>
+  <h2>Last task outcomes</h2>
+  <ul>{% for task in tasks %}<li>{{ task.task_name }} — {{ task.status }}{% if task.finished_at %}, {{ task.finished_at }}{% endif %}{% if task.error_type %} ({{ task.error_type }}){% endif %}</li>{% empty %}<li>No task outcomes recorded.</li>{% endfor %}</ul>
+</main>
+{% endblock %}
