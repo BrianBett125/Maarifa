@@ -46,13 +46,17 @@ TOKENS_CSS = (
 TEXT_PAIRS = (
     ('--color-ink', '--color-surface', 'body ink on a card/panel'),
     ('--color-ink', '--color-surface-alt', 'body ink on the app background'),
+    ('--color-ink', '--color-canvas', 'body ink on the page canvas'),
     ('--color-charcoal', '--color-surface', 'metadata on a card/panel'),
     ('--color-charcoal', '--color-surface-alt', 'metadata on the app background'),
+    ('--color-charcoal', '--color-canvas', 'metadata on the page canvas'),
     ('--color-primary-light', '--color-surface', 'wordmark and link text'),
     ('--color-primary-light', '--color-surface-alt', 'active navigation text'),
     ('--color-surface-inverse', '--color-primary', 'white text on the primary fill'),
-    ('--color-primary-dark', '--color-surface-inverse', 'red text on an inverse button'),
-    ('--color-surface-inverse', '--color-primary-dark', 'white text on a dark red button'),
+    ('--color-primary-dark', '--color-surface-inverse', 'green text on an inverse button'),
+    ('--color-surface-inverse', '--color-primary-dark', 'white text on a dark green button'),
+    ('--color-accent-ink', '--color-accent', 'accent button text'),
+    ('--color-accent-ink', '--color-accent-hover', 'accent button text on hover'),
     ('--color-success-ink', '--color-success-surface', 'success text on its tint'),
     ('--color-warning-ink', '--color-warning-surface', 'warning text on its tint'),
     ('--color-danger', '--color-danger-surface', 'error text on its tint'),
@@ -64,6 +68,7 @@ TEXT_PAIRS = (
 
 UI_PAIRS = (
     ('--color-charcoal', '--color-surface-alt', 'a control border on the background'),
+    ('--color-charcoal', '--color-canvas', 'a control border on the page canvas'),
     ('--color-charcoal', '--color-surface', 'a control border on a card'),
     ('--color-primary-light', '--color-surface', 'the focus ring on a card'),
 )

@@ -29,7 +29,7 @@
     flex-direction: column;
     min-height: 100vh;
     margin: 0;
-    background-color: var(--color-surface-alt);
+    background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--font-size-base);

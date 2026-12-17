@@ -194,4 +194,4 @@ def test_test_page_renders_the_three_acceptance_elements(test_page_templates):
 
     assert 'font-family: "Inter"' in html
     assert 'mf-icon-check' in html
-    assert 'var(--color-primary-dark)' in html
+    assert 'var(--color-accent)' in html

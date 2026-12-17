@@ -1,4 +1,4 @@
-"""Shared token contrast and palette gates for the red and charcoal theme."""
+"""Shared token contrast and palette gates for Maarifa's forest-green theme."""
 from __future__ import annotations
 
 import re
@@ -30,13 +30,15 @@ def test_contrast_gate_passes_and_covers_both_themes():
     assert 'pass in both themes' in result.stdout
 
 
-def test_primary_and_neutral_tokens_match_the_red_charcoal_palette():
+def test_primary_and_neutral_tokens_match_the_forest_green_palette():
     light = _theme_tokens(':root')
     dark = _theme_tokens('[data-theme="dark"]')
-    assert light['--color-primary'] == '#E60000'
-    assert light['--color-primary-dark'] == '#BD0000'
+    assert light['--color-primary'] == '#1B4332'
+    assert light['--color-primary-dark'] == '#163B2C'
     assert light['--color-surface'] == '#FFFFFF'
-    assert dark['--color-surface'] == '#1F2223'
+    assert light['--color-canvas'] == '#F5F8F4'
+    assert dark['--color-primary'] == '#245236'
+    assert dark['--color-surface'] == '#122219'
     for token in ('--color-ink', '--color-charcoal', '--color-surface', '--color-surface-alt', '--color-border'):
         red, green, blue = (int(dark[token][index:index + 2], 16) for index in (1, 3, 5))
         assert max(red, green, blue) - min(red, green, blue) < 25, f'{token} is not neutral: {dark[token]}'

@@ -59,7 +59,7 @@ else.
 
 | Group | Prefix | Job |
 | --- | --- | --- |
-| Colour | `--color-*` | red primary, charcoal and white surfaces, plus separate success, warning, info and danger roles |
+| Colour | `--color-*` | forest-green brand and sage accents, green-tinted neutral surfaces, plus separate success, warning, info and danger roles |
 | Lifecycle | `--state-*` | maps workflow states to semantic status colors |
 | Typography | `--font-*`, `--font-size-*`, `--line-height-*`, `--font-weight-*` | font families, size scale, line heights and weights |
 | Space | `--space-1..8` | the shared spacing ramp |
@@ -72,14 +72,14 @@ else.
 ### Light and dark
 
 Light is the `:root` block; dark is a single `[data-theme="dark"]` override, so
-both themes share the same component rules. Dark mode uses charcoal surfaces and
-bright red accents while success remains green. `data-theme` can sit on any
+both themes share the same component rules. Dark mode uses pine surfaces and
+readable moss-green accents while success keeps its separate semantic green role. `data-theme` can sit on any
 element, so a subtree (or one styleguide panel) re-themes on its own.
 
 ### Contrast
 
-Brand fills use white text, while links and active navigation use darker red in
-light mode and lighter red in dark mode. Success, warning, information and error
+Brand fills use white text, while links and active navigation use forest green in
+light mode and sage green in dark mode. Success, warning, information and error
 messages keep their own semantic colors. The contrast gate is
 `bin/check_theme_contrast.py`, run by `theme/tests/test_contrast.py`.
 

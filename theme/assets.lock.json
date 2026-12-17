@@ -13,8 +13,8 @@
     {
       "path": "vendor/bootstrap/bootstrap.min.css",
       "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css",
-      "bytes": 233378,
-      "sha256": "75de83a468b3af71fd974dd94bb62295cdf8292b54f37c33d95e1f616335edc4"
+      "bytes": 232111,
+      "sha256": "d85327d99c7a3ee1f9b5d0500d1370acea3ad2db39c163c2f51f232baedbdede"
     },
     {
       "path": "vendor/bootstrap/bootstrap.bundle.min.js",
