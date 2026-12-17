@@ -947,9 +947,9 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `paths.default_schedule` (JSON), flag `study_schedules`.
 - **Edge cases:** EC-35.
 - **Acceptance:**
-  - [ ] Same inputs always produce the same schedule; prerequisites never land after their dependents.
-  - [ ] An impossible deadline shows the shortfall instead of failing.
-  - [ ] Changing `paths.default_schedule` changes new schedules with no deploy.
+  - [x] Same inputs always produce the same schedule; prerequisites never land after their dependents.
+  - [x] An impossible deadline shows the shortfall instead of failing.
+  - [x] Changing `paths.default_schedule` changes new schedules with no deploy.
 - **Tests / evals:** gate (determinism, topological order, overload, regeneration preserves done).
 - **Old ref:** 53.
 
@@ -1652,7 +1652,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G2.4 | Notifications service and study reminders | Done | 2026-12-17 | Contracted Postmark sender, verified email preferences, opt-out-safe reminder claims, quiet hours and bounce suppression. Full suite before final form-error test: 1,498 passed, 1 skipped, 95.46% coverage; final focused gates: 137 passed. Live provider activation remains an operator setup step. |
 | G2.5 | Weekly reports and observability | Done | 2026-12-17 | Local-week snapshots with active-day consistency, top tags and streak; verified opt-in email through G2.4 with durable retry-safe claims; owner-scoped report pages; dependency readiness, token-protected Prometheus metrics, structured JSON request/task logs, and staff status with latest task outcomes. Full suite: 1,502 passed, 1 skipped; the two stale seed-state assertions were updated and focused rerun passed (8 tests).
 | G3.1 | Roadmaps, modules, lessons, prerequisites | Done | 2026-12-18 | Owner-scoped roadmap CRUD, ordered modules and lessons, workflow-driven progress, hard/soft prerequisites with full cycle rejection, entry-unavailable handling, atomic moves/reordering, responsive accessible UI. Full suite: 1,522 passed, 1 skipped. |
-| G3.2 | Study schedules | Todo | | |
+| G3.2 | Study schedules | Done | 2026-12-18 | Deterministic prerequisite-first scheduling within selected weekdays and daily minutes; overload warnings report unscheduled lessons and the capacity shortfall; regeneration preserves done items; configurable defaults, owner-scoped schedule/status routes, responsive week/agenda views, and live capacity hint. Full suite: 1,532 passed, 1 skipped. |
 | G3.3 | Decks and cards | Todo | | |
 | G3.4 | Spaced-repetition scheduler and review session | Todo | | |
 | G3.5 | Retention tracking and revision reminders | Todo | | |

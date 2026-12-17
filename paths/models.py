@@ -91,3 +91,45 @@ class Prerequisite(models.Model):
         if self.from_lesson_id and self.to_lesson_id:
             if self.from_lesson.module.roadmap_id != self.to_lesson.module.roadmap_id:
                 raise ValidationError('Prerequisites must belong to the same roadmap.')
+
+
+class StudySchedule(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='study_schedules')
+    roadmap = models.ForeignKey(Roadmap, on_delete=models.CASCADE, related_name='study_schedules')
+    cadence = models.JSONField(default=dict)
+    generated_at = models.DateTimeField(default=timezone.now)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-generated_at', 'pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'roadmap'], condition=Q(active=True),
+                name='paths_one_active_schedule_per_user_roadmap',
+            ),
+        ]
+
+
+class ScheduleItem(models.Model):
+    PLANNED = 'planned'
+    DONE = 'done'
+    STATUS_CHOICES = [(PLANNED, 'Planned'), (DONE, 'Done')]
+
+    schedule = models.ForeignKey(StudySchedule, on_delete=models.CASCADE, related_name='items')
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='schedule_items')
+    planned_date = models.DateField()
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=PLANNED)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['planned_date', 'position', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=['schedule', 'lesson'], name='paths_schedule_lesson_unique'),
+        ]
+        indexes = [models.Index(fields=['schedule', 'planned_date'], name='paths_schedule_date_idx')]
+
+    def clean(self):
+        super().clean()
+        if self.schedule_id and self.lesson_id:
+            if self.schedule.roadmap_id != self.lesson.module.roadmap_id:
+                raise ValidationError('Schedule items must belong to the schedule roadmap.')
