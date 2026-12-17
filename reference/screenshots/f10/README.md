@@ -17,6 +17,8 @@ stubbed with the same sanitized text used by its fixture.
 | `topics-mobile.png`, `topics-mobile-dark.png` | Topics cards, light and dark | 390 × 844 |
 | `topic-detail-mobile.png`, `topic-detail-mobile-dark.png` | Topic and entry controls, light and dark | 390 × 844 |
 | `entry-editor-desktop.png`, `entry-editor-desktop-dark.png` | New entry editor, light and dark | 1440 × 1000 |
+| `dashboard-mobile.png`, `dashboard-mobile-dark.png` | Learner dashboard, light and dark | 320 × 1000 |
+| `dashboard-desktop.png`, `dashboard-desktop-dark.png` | Learner dashboard, light and dark | 1440 × 1000 |
 
 The pixel comparison allows at most 0.5% changed pixels (a pixel counts when
 its combined RGB delta is at least 24) and a mean RGB channel delta of 1.0.

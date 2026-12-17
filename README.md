@@ -95,6 +95,11 @@ another user's data.
 - **Account preferences.** G0.6 adds user-scoped theme, language,
   time-zone, and density settings, with request-time locale and time-zone
   activation.
+- **Learning dashboard.** G2.2 adds private, owner-scoped study totals from
+  daily aggregates, a 53-week activity heatmap with table access, workflow-based
+  topic progress, weekly bars, recent entries, and a continue-studying card.
+  Enable the `dashboard` flag to show the page and `progress_charts` to show
+  charts; both flags are seeded off.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -464,11 +469,11 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates; G2.2, Dashboard, heatmap and progress.
 
 G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nightly rebuild, and an opt-out tracking control in Settings. Entry text and search terms are not included in event data. Its search follow-up also brings the 10k-entry palette eval under the 150 ms p95 budget.
 
-**Next:** G2.2, Dashboard, heatmap and progress.
+**Next:** G2.3, Streaks, milestones and goals.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -487,7 +492,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G1.7 | RBAC sweep and database optimization | Done | 2026-12-16 | Explicit grants and two-user route coverage, workflow deletion guards, DEBUG-only demo seeding, and EXPLAIN-backed trash index shipped. On 10k entries, measured p95: topics 57.2 ms, topic detail 52.1 ms, search 136.0 ms; all G1.7 targets pass. Focused G1.7 suite: 331 passed; final CI also passes the full suite and browser, responsive, and visual lanes. |
 | G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Search palette latency follow-up completed in G2.1; the 10k-entry eval now passes its 150 ms p95 budget. |
 | G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone rollups, rebuild command and corpus eval. GiST trigram indexes bring the 10k-entry palette eval under 150 ms p95. Full suite: 1,433 passed, 1 skipped, 95.63% coverage. |
-| G2.2 | Dashboard, heatmap and progress | Todo | | |
+| G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard, workflow completion, 53-week heatmap, period bars and continue card; full suite 1,447 passed, 1 skipped; focused dashboard/browser and visual baseline checks pass. |
 | G2.3 | Streaks, milestones and goals | Todo | | |
 | G2.4 | Notifications service and study reminders | Todo | | |
 | G2.5 | Weekly reports and observability | Todo | | |

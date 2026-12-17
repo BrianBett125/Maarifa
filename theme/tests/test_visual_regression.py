@@ -32,6 +32,8 @@ _LIGHT_SURFACES = (
     ('table_page', 'topics-mobile.png', 390, 844),
     ('topic_lifecycle_page', 'topic-detail-mobile.png', 390, 844),
     ('entry_editor_visual_page', 'entry-editor-desktop.png', 1440, 1000),
+    ('dashboard_page', 'dashboard-mobile.png', 320, 1000),
+    ('dashboard_page', 'dashboard-desktop.png', 1440, 1000),
 )
 _DARK_SURFACES = tuple(
     (fixture_name, filename.removesuffix('.png') + '-dark.png', width, height)

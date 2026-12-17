@@ -214,6 +214,73 @@ def home_page(page):
 
 
 @pytest.fixture
+def dashboard_page(page):
+    """The G2.2 dashboard template with deterministic aggregate-backed data."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from django.test import RequestFactory
+    from django.utils import timezone
+    from django.urls import resolve, reverse
+
+    user = SimpleNamespace(is_authenticated=True, pk=1, id=1, username='learner')
+    request = RequestFactory().get('/dashboard/')
+    request.resolver_match = resolve(request.path_info)
+    request.user = user
+    request.ui_preferences = SimpleNamespace(theme='system')
+
+    today = timezone.datetime(2026, 12, 17).date()
+    topic = SimpleNamespace(pk=37, id=37, text='Browser topic')
+    entry = SimpleNamespace(
+        pk=81, id=81, topic_id=topic.pk, topic=topic, title='Browser note',
+        updated_at=timezone.datetime(2026, 12, 17, 12, tzinfo=dt_timezone.utc),
+    )
+    heatmap_start = today - timezone.timedelta(days=52 * 7 + today.weekday())
+    activity_dates = {
+        today - timezone.timedelta(days=1): 35,
+        today - timezone.timedelta(days=3): 20,
+        today - timezone.timedelta(days=9): 60,
+    }
+    weeks = []
+    for week_index in range(53):
+        week = []
+        for weekday in range(7):
+            day = heatmap_start + timezone.timedelta(days=week_index * 7 + weekday)
+            minutes = activity_dates.get(day, 0)
+            week.append({
+                'date': day, 'minutes': minutes, 'level': min(4, minutes // 15),
+                'x': week_index * 14, 'y': weekday * 14,
+            })
+        weeks.append(week)
+
+    weekly_bars = [
+        {'date': today - timezone.timedelta(days=7 * offset), 'minutes': minutes,
+         'height': height}
+        for offset, minutes, height in ((3, 20, 35), (2, 60, 100), (1, 35, 58), (0, 0, 0))
+    ]
+    daily_rows = [
+        {'date': today - timezone.timedelta(days=offset),
+         'minutes': activity_dates.get(today - timezone.timedelta(days=offset), 0),
+         'events': int(offset in {1, 3, 9})}
+        for offset in reversed(range(30))
+    ]
+    context = {
+        'user': user, 'request': request, 'messages': [], 'csrf_token': '',
+        'canonical_url': request.build_absolute_uri(reverse('dashboard:dashboard')),
+        'period': '30', 'period_days': 30,
+        'minutes_today': 0, 'minutes_week': 55, 'minutes_month': 115,
+        'entries_written': 3, 'activity_days': 3, 'daily_rows': daily_rows,
+        'weeks': weeks, 'weekly_bars': weekly_bars,
+        'progress': [{'topic': topic, 'percent': 50, 'dasharray': 132, 'entry_count': 2}],
+        'recent_entries': [entry], 'continue_entry': entry,
+        'has_activity': True, 'progress_charts': True,
+    }
+    with patch('core.config.feature_enabled', side_effect=lambda key, **_kwargs: key == 'dashboard'):
+        html = render_to_string('analytics/dashboard.html', context, request=request)
+    return _serve_theme_page(page, html)
+
+
+@pytest.fixture
 def app_shell_page(page):
     """The F4 app shell (``theme/base.html``) in the browser with no DB."""
     from types import SimpleNamespace

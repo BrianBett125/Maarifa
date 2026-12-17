@@ -17,6 +17,8 @@ application has no such routes or data sources.
 
       <p class="mf-sidebar__section">Learning space</p>
       <ul class="mf-sidebar__links">
+        {% feature_enabled "dashboard" as show_dashboard %}
+        {% if show_dashboard %}<li><a class="mf-sidebar__link" href="{% url 'dashboard:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><span aria-hidden="true">◷</span><span>{% trans "Dashboard" %}</span></a></li>{% endif %}
         {% feature_enabled "search" as show_search %}{% feature_enabled "command_palette" as show_command_palette %}
         {% if show_search and show_command_palette %}<li><a class="mf-sidebar__link" href="{% url 'search:results' %}" data-palette-open><span aria-hidden="true">⌕</span><span>Search <kbd>Ctrl K</kbd></span></a></li>{% endif %}
         <li>

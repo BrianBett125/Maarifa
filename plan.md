@@ -837,7 +837,7 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 
 - **Objective:** a learner sees their hours, activity and progress at a glance.
 - **B:**
-  - Dashboard service reads **aggregates only**, never live event scans (budget: at most 8 queries): minutes today/week/month, entries written, recent activity, "continue studying" (last opened entry/topic).
+  - Dashboard analytics totals read **aggregates only**; today's local aggregate is refreshed on demand. No event-log scan is used. The continue card uses a single indexed latest-open lookup plus an owner-scoped entry fetch (dashboard data-service budget: at most 8 queries): minutes today/week/month, entries written, recent activity, "continue studying" (last opened entry/topic).
   - Topic completion percentage derived from the topic's workflow: average of each entry's state position over the workflow's ordered states (so redefining the workflow changes the number with no code change). Owner-scoped.
   - Heatmap data for the last 53 weeks; weekly bars; period switch (7/30/90 days) as query parameter.
 - **Contract (key entries):** `dashboard` GET `/dashboard/?period=` -> full page or `_dashboard_stats.html` into `#dashboard-stats`.
@@ -845,10 +845,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** flags `dashboard`, `progress_charts`.
 - **Edge cases:** EC-12, EC-15.
 - **Acceptance:**
-  - [ ] A second user sees only their own numbers.
-  - [ ] Page renders from aggregates (query-budget test).
-  - [ ] Moving an entry through its workflow changes the topic percentage.
-  - [ ] Charts have text alternatives; axe is clean in both themes.
+  - [x] A second user sees only their own numbers.
+  - [x] Page renders from aggregates (query-budget test).
+  - [x] Moving an entry through its workflow changes the topic percentage.
+  - [x] Charts have text alternatives; axe is clean in both themes.
 - **Tests / evals:** gate (service math, ownership, query budget), browser (period switch), axe, reviewed visual baseline.
 - **Old ref:** 27, 29, 30.
 
@@ -1646,7 +1646,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G1.7 | RBAC sweep and database optimization | Done | 2026-12-16 | Explicit grants and two-user route coverage, workflow deletion guards, DEBUG-only demo seeding, and EXPLAIN-backed trash index shipped. On 10k entries, measured p95: topics 57.2 ms, topic detail 52.1 ms, search 136.0 ms; all G1.7 targets pass. Focused G1.7 suite: 331 passed; final CI passes the full suite and browser, responsive, and visual lanes. |
 | G1.8 | Public site v2 and onboarding | Done | 2026-12-17 | Public marketing and metadata refresh, privacy-minimized onboarding search event, real-data checklist, idempotent sample topic and notes, responsive/axe first-note eval under 120 seconds. CI regressions fixed: database access markers, RBAC guards, template lint, and theme-transition timing. Search palette latency follow-up completed in G2.1; the 10k-entry eval now passes its 150 ms p95 budget with GiST word-similarity indexes. |
 | G2.1 | Learning events and daily aggregates | Done | 2026-12-17 | Append-only owner-scoped events, retry-safe beacon, tracking opt-out, active-time and idle safeguards, privacy detachment, local-timezone daily rollups, rebuild command and corpus eval. Added GiST trigram indexes and index-oriented word similarity for the 10k-entry palette budget. Full suite: 1,433 passed, 1 skipped, 95.63% coverage; search eval, browser, responsive, visual, lint, migration, contrast and asset-budget checks pass. |
-| G2.2 | Dashboard, heatmap and progress | Todo | | |
+| G2.2 | Dashboard, heatmap and progress | Done | 2026-12-17 | Aggregate-backed owner-scoped dashboard; workflow progress; 53-week SVG heatmap and data table; period switching; accessibility, responsive and reviewed visual baselines. Full suite 1,447 passed, 1 skipped. |
 | G2.3 | Streaks, milestones and goals | Todo | | |
 | G2.4 | Notifications service and study reminders | Todo | | |
 | G2.5 | Weekly reports and observability | Todo | | |

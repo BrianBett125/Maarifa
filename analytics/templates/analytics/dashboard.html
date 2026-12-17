@@ -1,0 +1,11 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Learning dashboard" %} | Maarifa{% endblock %}
+{% block page_header %}
+  {% trans "Your learning dashboard" as dashboard_title %}
+  {% trans "A steady view of your learning time and progress." as dashboard_subtitle %}
+  {% include "theme/components/page_header.html" with title=dashboard_title subtitle=dashboard_subtitle only %}
+{% endblock %}
+{% block content %}
+  {% include "analytics/fragments/_dashboard_stats.html" %}
+{% endblock %}
