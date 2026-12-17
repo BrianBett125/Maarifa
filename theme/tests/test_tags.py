@@ -352,6 +352,7 @@ def test_workflow_state_is_none_for_an_object_with_no_workflow(user):
 
 
 def test_workflow_state_is_none_when_no_definition_governs_the_entity():
+    WorkflowDefinition.objects.filter(key='lesson').delete()
     # ``lesson`` is a declared entity with no seeded lifecycle, so the read path
     # raises ``WorkflowNotConfigured``; a status badge must degrade to nothing
     # rather than 500 the page.
@@ -363,6 +364,7 @@ def test_workflow_state_is_none_when_no_definition_governs_the_entity():
 
 
 def test_workflow_state_is_none_when_the_definition_has_no_initial_state():
+    WorkflowDefinition.objects.filter(key='lesson').delete()
     # A definition that exists but names no initial state is the other
     # ``WorkflowNotConfigured`` branch (``_require_workflow``), and it too must
     # read as no state rather than raise.

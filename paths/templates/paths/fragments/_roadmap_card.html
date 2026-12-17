@@ -1,0 +1,4 @@
+<article class="card h-100"><div class="card-body d-flex gap-3 align-items-center"><svg class="mf-ring"
+                                                                                        viewBox="0 0 100 100"
+                                                                                        role="img"
+                                                                                        aria-label="{{ progress.percent }} percent complete"><circle class="mf-ring__track" cx="50" cy="50" r="42" /><circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ progress.dasharray }} 264" /><text x="50" y="54" text-anchor="middle">{{ progress.percent }}%</text></svg><div><h3 class="h5"><a href="{% url 'paths:roadmap' roadmap.pk %}">{{ roadmap.title }}</a></h3><p>{{ progress.complete }} of {{ progress.total }} lessons complete</p>{% if roadmap.deadline %}<p>Deadline {{ roadmap.deadline }}</p>{% endif %}</div></div></article>

@@ -429,8 +429,12 @@ def test_the_six_v1_flags_are_seeded_and_off():
         'collections',
         'version_history',
     }
-    assert all(not flag.enabled for key, flag in seeded.items() if key != 'weekly_reports')
+    assert all(not seeded[key].enabled for key in {
+        'rich_editor', 'attachments', 'bookmarks', 'internal_links',
+        'collections', 'version_history',
+    })
     assert seeded['weekly_reports'].enabled is True
+    assert seeded['roadmaps'].enabled is True
     assert all(flag.rollout == {} for flag in seeded.values())
 
 

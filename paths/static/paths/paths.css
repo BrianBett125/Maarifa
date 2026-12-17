@@ -1,0 +1,13 @@
+/* Ensure outlined actions stay legible over the deep dark-theme surfaces. */
+[data-theme="dark"] .mf-paths .btn-outline-primary {
+  color: #a6c8ff !important;
+  border-color: #a6c8ff !important;
+}
+[data-theme="dark"] .mf-paths .btn-outline-secondary {
+  color: #d1d8d0 !important;
+  border-color: #d1d8d0 !important;
+}
+[data-theme="dark"] .mf-paths .btn-outline-danger {
+  color: #ffb4ab !important;
+  border-color: #ffb4ab !important;
+}

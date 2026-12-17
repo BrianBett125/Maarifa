@@ -929,10 +929,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `roadmap` and `lesson` workflows; flag `roadmaps`; `paths.max_lessons_per_module` (100), `paths.default_lesson_minutes` (30).
 - **Edge cases:** EC-03, EC-33, EC-34.
 - **Acceptance:**
-  - [ ] A cyclic prerequisite set is rejected with a clear message; blocked lessons are clearly marked.
-  - [ ] Lesson completion follows the workflow; redefining the workflow row changes behavior with no deploy.
-  - [ ] Reordering is safe under concurrent requests.
-  - [ ] Everything is owner-scoped.
+  - [x] A cyclic prerequisite set is rejected with a clear message; blocked lessons are clearly marked.
+  - [x] Lesson completion follows the workflow; redefining the workflow row changes behavior with no deploy.
+  - [x] Reordering is safe under concurrent requests.
+  - [x] Everything is owner-scoped.
 - **Tests / evals:** gate (cycle detection including long cycles, blocking, ordering, workflow-driven completion, isolation), browser (accordion, transition).
 - **Old ref:** 49, 50, 51, 52.
 
@@ -1651,7 +1651,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G2.3 | Streaks, milestones and goals | Done | 2026-12-17 | Aggregate-backed streaks, idempotent configurable milestones, owner-scoped daily/weekly goals, timezone rebuilds and responsive dashboard integration; targeted browser/eval and visual checks pass. |
 | G2.4 | Notifications service and study reminders | Done | 2026-12-17 | Contracted Postmark sender, verified email preferences, opt-out-safe reminder claims, quiet hours and bounce suppression. Full suite before final form-error test: 1,498 passed, 1 skipped, 95.46% coverage; final focused gates: 137 passed. Live provider activation remains an operator setup step. |
 | G2.5 | Weekly reports and observability | Done | 2026-12-17 | Local-week snapshots with active-day consistency, top tags and streak; verified opt-in email through G2.4 with durable retry-safe claims; owner-scoped report pages; dependency readiness, token-protected Prometheus metrics, structured JSON request/task logs, and staff status with latest task outcomes. Full suite: 1,502 passed, 1 skipped; the two stale seed-state assertions were updated and focused rerun passed (8 tests).
-| G3.1 | Roadmaps, modules, lessons, prerequisites | Todo | | |
+| G3.1 | Roadmaps, modules, lessons, prerequisites | Done | 2026-12-18 | Owner-scoped roadmap CRUD, ordered modules and lessons, workflow-driven progress, hard/soft prerequisites with full cycle rejection, entry-unavailable handling, atomic moves/reordering, responsive accessible UI. Full suite: 1,522 passed, 1 skipped. |
 | G3.2 | Study schedules | Todo | | |
 | G3.3 | Decks and cards | Todo | | |
 | G3.4 | Spaced-repetition scheduler and review session | Todo | | |

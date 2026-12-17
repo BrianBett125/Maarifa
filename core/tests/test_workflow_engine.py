@@ -121,6 +121,10 @@ def make_transition(workflow, from_state, to_state, label='Go', **overrides):
     return edge
 
 
+def remove_seeded_workflows(*entities):
+    WorkflowDefinition.objects.filter(key__in=entities).delete()
+
+
 # --- workflow_for: resolution ----------------------------------------------
 
 
@@ -149,11 +153,13 @@ def test_workflow_for_rejects_an_unknown_entity():
 
 
 def test_workflow_for_raises_when_no_definition_exists():
+    remove_seeded_workflows('lesson')
     with pytest.raises(WorkflowNotConfigured):
         workflow_for('lesson')
 
 
 def test_workflow_for_raises_when_the_definition_has_no_initial_state():
+    remove_seeded_workflows('lesson')
     definition = make_definition('test.noinitial', entity='lesson')
     make_state(definition, 'Only')  # present, but not initial
     with pytest.raises(WorkflowNotConfigured):
@@ -438,6 +444,7 @@ def test_the_machine_is_served_from_the_cache():
 
 
 def test_a_new_definition_clears_a_cached_miss():
+    remove_seeded_workflows('lesson')
     with pytest.raises(WorkflowNotConfigured):
         workflow_for('lesson')
     definition = make_definition('lesson', entity='lesson')
@@ -495,6 +502,7 @@ def test_repointing_a_definition_clears_the_old_entity_cache():
     # A save that moves a definition from one entity to another must drop the
     # OLD entity's cached assembly, or the entity that no longer has a workflow
     # keeps answering from it for the whole TTL.
+    remove_seeded_workflows('lesson', 'roadmap')
     definition = make_definition('lesson.v1', entity='lesson')
     make_state(definition, 'Draft', is_initial=True)
     assert workflow_for('lesson').key == 'lesson.v1'  # caches under 'lesson'
@@ -510,6 +518,7 @@ def test_repointing_a_definition_clears_the_old_entity_cache():
 
 
 def test_repointing_a_state_clears_the_old_entity_cache():
+    remove_seeded_workflows('lesson', 'roadmap')
     lesson = make_definition('lesson', entity='lesson')
     state = make_state(lesson, 'Draft', is_initial=True)
     assert workflow_for('lesson').initial.name == 'Draft'  # caches under 'lesson'
@@ -527,6 +536,7 @@ def test_repointing_a_state_clears_the_old_entity_cache():
 
 
 def test_repointing_a_transition_clears_the_old_entity_cache():
+    remove_seeded_workflows('lesson', 'roadmap')
     lesson = make_definition('lesson', entity='lesson')
     draft = make_state(lesson, 'Draft', is_initial=True)
     done = make_state(lesson, 'Done')
