@@ -1019,8 +1019,8 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** flags `quizzes`, `self_assessment`; `quizzes.max_questions` (100).
 - **Edge cases:** EC-10.
 - **Acceptance:**
-  - [ ] A quiz without a correct answer cannot be saved; scoring is deterministic and stored; resubmitting does not rescore.
-  - [ ] Confidence ratings persist, are owner-scoped, and feed the needs-review list.
+  - [x] A quiz without a correct answer cannot be saved; scoring is deterministic and stored; resubmitting does not rescore.
+  - [x] Confidence history persists, is owner-scoped, and the latest rating feeds the needs-review list.
 - **Tests / evals:** gate (validation, scoring, immutability, ownership, needs-review ranking), browser (taking flow).
 - **Old ref:** 43 (manual part), 44.
 
@@ -1487,7 +1487,7 @@ Existing: `topic`, `entry` (Draft, In progress, Reviewing, Mastered). New: `road
 
 ### 14.4 Roles and permissions
 
-Existing roles `owner, editor, viewer, moderator`; existing permissions `topic.publish, topic.edit, topic.delete, entry.create, entry.edit, entry.delete, space.moderate`. G1.7 adds `topic.view`, `entry.view`, `collection.view`, `bookmark.manage`, and `tag.manage` as seeded data rows; the default viewer can read owned content and manage personal bookmarks but cannot edit content. Other planned permissions (added as rows by the slice that needs them): `collection.manage`, `deck.manage`, `roadmap.manage`, `share.create`, `comment.create`, `comment.moderate`, `export.create`, `import.create`, `api.token.create`.
+Existing roles `owner, editor, viewer, moderator`; existing permissions `topic.publish, topic.edit, topic.delete, entry.create, entry.edit, entry.delete, space.moderate`. G1.7 adds `topic.view`, `entry.view`, `collection.view`, `bookmark.manage`, and `tag.manage` as seeded data rows; the default viewer can read owned content and manage personal bookmarks but cannot edit content. Other planned permissions (added as rows by the slice that needs them): `collection.manage`, `deck.manage`, `roadmap.manage`, `quiz.view`, `quiz.manage`, `self_assessment.manage`, `share.create`, `comment.create`, `comment.moderate`, `export.create`, `import.create`, `api.token.create`.
 
 ### 14.5 Schedules (`ScheduleConfig` rows)
 
@@ -1656,7 +1656,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G3.3 | Decks and cards | Done | 2026-12-18 | Owner-scoped decks and basic/cloze cards, sanitized content, source-note links, suspend/bury controls, accessible responsive card selection, cloze eval corpus, and feature/config seeds. Full suite: 1,580 passed, 1 skipped, 95.51% coverage; browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
-| G3.6 | Manual quizzes and self-assessment | Todo | | |
+| G3.6 | Manual quizzes and self-assessment | Done | 2026-12-18 | Owner-scoped manual quiz authoring and immutable seeded attempts; deterministic MC scoring and open-answer self-grades; full confidence-rating history with latest-rating needs-review ranking alongside quiz misses and retention; responsive quiz, result and topic controls; role/flag defaults. Ranking comparison artifacts: `/tmp/g3-6/critique/` (third-round mean-aggregation verdict). Full suite: 1,688 passed, 1 skipped; browser, responsive, axe, lint, migrations, contrast and asset-budget checks pass. |
 | G4.1 | Gateway, contract, embeddings, isolation guard | Blocked (OD-1) | | |
 | G4.2 | Summaries and explanations | Todo | | |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |

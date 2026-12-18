@@ -1,0 +1,24 @@
+{% load i18n %}
+<section class="mf-card mf-card-editor"
+         id="quiz-step"
+         aria-labelledby="quiz-review-heading">
+    <h2 id="quiz-review-heading">{% trans "Review your answers" %}</h2>
+    {% if errors %}<div class="mf-alert mf-alert--danger"
+                        role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    <form method="post"
+          action="{% url 'assessment:quiz_submit' quiz.pk attempt.pk %}"
+          hx-post="{% url 'assessment:quiz_submit' quiz.pk attempt.pk %}"
+          hx-target="#quiz-step"
+          hx-swap="outerHTML"
+          hx-disabled-elt="this">
+        {% csrf_token %}
+    {% for question in questions %}<article class="mf-quiz-review-item"><h3>{% trans "Question" %} {{ forloop.counter }}</h3><div class="mf-markdown-content">{{ question.prompt_html }}</div>
+        {% if question.kind == "mc" %}<ul>{% for choice in question.choices %}<li>{% if choice.selected %}<strong>{% trans "Your answer:" %}</strong> {% endif %}{{ choice.text }}{% if choice.selected %} <span class="mf-badge">{% trans "Selected" %}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p><strong>{% trans "Your answer:" %}</strong> {{ question.response_text }}</p><details><summary>{% trans "View model answer" %}</summary><div class="mf-markdown-content">{{ question.explanation_html }}</div></details><fieldset><legend>{% trans "How well did your answer match?" %}</legend>{% for value,label in grade_options %}<label class="mf-quiz-option"><input type="radio"
+                                                                                                                                                                                                                                                                                                                                                                                           name="grade_{{ question.id }}"
+                                                                                                                                                                                                                                                                                                                                                                                           value="{{ value }}"
+                                                                                                                                                                                                                                                                                                                                                                                           required{% if question.self_grade == value %}
+                                                                                                                                                                                                                                                                                                                                                                                           checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>{% endif %}</article>{% endfor %}
+<button class="mf-btn mf-btn--primary" type="submit">{% trans "Finish and see results" %}</button>
+</form>
+</section>

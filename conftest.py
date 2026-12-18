@@ -43,6 +43,7 @@ def restore_seeded_rbac_catalog(request):
     )
     required_permissions = {
         'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
+        'quiz.view', 'quiz.manage', 'self_assessment.manage',
     }
     catalog_exists = (
         Role.objects.filter(name='owner').exists()
@@ -69,6 +70,7 @@ def restore_seeded_rbac_catalog(request):
     importlib.import_module('core.migrations.0025_seed_collection_permission').seed(apps, None)
     importlib.import_module('core.migrations.0026_seed_entry_templates').seed(apps, None)
     importlib.import_module('core.migrations.0027_g17_domain_permissions').seed_permissions(apps)
+    importlib.import_module('core.migrations.0033_g36_quiz_defaults').seed(apps, None)
 
     EntryTemplate = apps.get_model('learning_logs', 'EntryTemplate')
     existing = set(EntryTemplate.objects.filter(

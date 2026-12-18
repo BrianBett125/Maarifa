@@ -44,6 +44,7 @@ def dashboard(request):
     aggregate_current_day(request.user)
     context = dashboard_data(request.user, period)
     context['progress_charts'] = feature_enabled('progress_charts', user=request.user)
+    context['needs_review_items'] = None
     if feature_enabled('streaks', user=request.user):
         context['streak'] = streak_snapshot(request.user)
         context['milestones'] = configured_milestones(request.user)
@@ -54,6 +55,12 @@ def dashboard(request):
             request.user, chart_id='dashboard-retention'
         )
         context['weakest_topics'] = weakest_topics(request.user)
+    if (
+        feature_enabled('self_assessment', user=request.user)
+        and has(request.user, 'self_assessment.manage')
+    ):
+        from assessment.needs_review import needs_review_items
+        context['needs_review_items'] = needs_review_items(request.user)
     template = 'analytics/fragments/_dashboard_stats.html' if request.headers.get('HX-Request') == 'true' else 'analytics/dashboard.html'
     response = render(request, template, context)
     patch_vary_headers(response, ('HX-Request',))

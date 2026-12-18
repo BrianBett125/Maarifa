@@ -705,6 +705,9 @@ SEEDED_PERMISSIONS = {
     'entry.delete',
     'space.moderate',
     'collection.manage',
+    'quiz.view',
+    'quiz.manage',
+    'self_assessment.manage',
 }
 
 SEEDED_ROLES = {
@@ -717,12 +720,14 @@ SEEDED_ROLES = {
         'entry.edit',
         'entry.delete',
         'collection.manage',
+        'quiz.view', 'quiz.manage', 'self_assessment.manage',
     },
     'editor': {
         'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
         'topic.publish', 'topic.edit', 'entry.create', 'entry.edit',
+        'quiz.view', 'quiz.manage', 'self_assessment.manage',
     },
-    'viewer': {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage'},
+    'viewer': {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'quiz.view', 'self_assessment.manage'},
     'moderator': {
         'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
         'space.moderate', 'topic.publish', 'entry.edit',
@@ -744,7 +749,7 @@ def test_each_seeded_role_grants_exactly_its_permissions(name):
 
 def test_viewer_gets_read_and_personal_actions_but_not_content_writes():
     granted = set(Role.objects.get(name='viewer').permissions.values_list('codename', flat=True))
-    assert granted == {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage'}
+    assert granted == {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'quiz.view', 'self_assessment.manage'}
 
 
 def test_no_role_assignments_are_seeded():

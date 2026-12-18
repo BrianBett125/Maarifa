@@ -1,0 +1,12 @@
+{% load i18n %}
+<form class="mf-inline-form mf-card-editor"
+      method="post"
+      action="{{ action_url }}">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <fieldset class="mf-assessment__grades"><legend>{% trans "How confident are you about this?" %}{% if current_rating %} {% blocktrans with rating=current_rating %}Current rating: {{ rating }} of 5{% endblocktrans %}{% endif %}</legend>{% for value in "12345"|make_list %}<label class="mf-btn mf-btn--secondary"><input type="radio"
+                                                                                                                                                                                                                                                                                                                                 name="confidence"
+                                                                                                                                                                                                                                                                                                                                 value="{{ value }}"
+                                                                                                                                                                                                                                                                                                                                 required{% if current_rating|stringformat:"s" == value %}
+                                                                                                                                                                                                                                                                                                                                 checked{% endif %}> {{ value }}</label>{% endfor %}<p class="mf-field-hint">{% trans "1 means not confident yet; 5 means very confident." %}</p></fieldset><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Save rating" %}</button>
+</form>

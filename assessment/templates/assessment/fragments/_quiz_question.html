@@ -1,0 +1,33 @@
+{% load i18n %}
+<section class="mf-card mf-card-editor"
+         id="quiz-step"
+         aria-labelledby="quiz-question-heading">
+    {% if question.errors %}<div class="mf-alert mf-alert--danger"
+                                 role="alert">{% for error in question.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    <p class="mf-page-header__eyebrow">{% blocktrans with current=question.step|add:1 total=question.total %}Question {{ current }} of {{ total }}{% endblocktrans %}</p>
+    <div id="quiz-question-heading" class="mf-markdown-content">{{ question.prompt_html }}</div>
+    <form method="post"
+          action="{% url 'assessment:quiz_answer' quiz.pk attempt.pk question.id %}"
+          hx-post="{% url 'assessment:quiz_answer' quiz.pk attempt.pk question.id %}"
+          hx-target="#quiz-step"
+          hx-swap="outerHTML"
+          hx-disabled-elt="this">
+        {% csrf_token %}
+        <input type="hidden" name="step" value="{{ question.step }}">
+        {% if question.kind == "mc" %}<fieldset><legend>{% trans "Choose one answer" %}</legend>{% for choice in question.choices %}<label class="mf-quiz-option"><input type="radio"
+                                                                                                                                                                         name="choice_id"
+                                                                                                                                                                         value="{{ choice.id }}"
+                                                                                                                                                                         required{% if question.response.choice_id == choice.id %}
+                                                                                                                                                                         checked{% endif %}> {{ choice.text }}</label>{% endfor %}</fieldset>
+    {% else %}
+        <label for="quiz-response">{% trans "Your answer" %}</label>
+        <textarea class="mf-field__control"
+                  id="quiz-response"
+                  name="response_text"
+                  rows="6"
+                  required
+                  maxlength="20000">{{ question.response.text }}</textarea>
+    {% endif %}
+    <button class="mf-btn mf-btn--primary" type="submit">{% trans "Continue" %}</button>
+</form>
+</section>

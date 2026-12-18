@@ -1,0 +1,7 @@
+{% extends "theme/base.html" %}
+{% load i18n static %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock %}
+{% block title %}{% trans "Quiz results" %} · {{ quiz.title }}{% endblock %}
+{% block page_header %}<header class="mf-page-header"><div><p class="mf-page-header__eyebrow">{{ quiz.title }}</p><h1 class="mf-page-header__title">{% if attempt.finished_at %}{% trans "Quiz results" %}{% else %}{% trans "Finish your quiz" %}{% endif %}</h1></div></header>{% endblock %}
+{% block content %}<div class="mf-assessment">{% if attempt.finished_at %}<section class="mf-card"><p>{% blocktrans with score=attempt.score_percent %}Your score: {{ score }}%{% endblocktrans %}</p>{% include "assessment/fragments/_quiz_review_answers.html" %}</section>{% else %}{% include "assessment/fragments/_quiz_finalize.html" %}{% endif %}<a class="mf-btn mf-btn--secondary"
+                                                                                                                                                                                                                                                                                                                                                              href="{% url 'assessment:quiz_detail' quiz.pk %}">{% trans "Back to quiz" %}</a></div>{% endblock %}

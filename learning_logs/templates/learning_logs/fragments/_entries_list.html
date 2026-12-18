@@ -67,6 +67,7 @@
                 </div>
             </header>
             <div class="mf-entry__body mf-markdown-content">{% if internal_links_enabled %}{% linked_markdown entry user %}{% else %}{{ entry.body_html|safe }}{% endif %}</div>
+            {% if confidence_enabled %}{% include "assessment/fragments/_confidence_control.html" with kind="entry" object_id=entry.pk token=entry.confidence_token current_rating=entry.confidence_value action_url=entry.confidence_url %}{% endif %}
             {% if flashcards_enabled and flashcard_decks %}
                 <details class="mf-card-maker" data-card-maker>
                     <summary>{% trans "Make a card from this note" %}</summary>

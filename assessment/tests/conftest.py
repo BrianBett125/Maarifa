@@ -2,14 +2,17 @@ import pytest
 from django.contrib.auth.models import User
 
 from core.models import FeatureFlag
+from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
 
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
+    user = User.objects.create_user(
         username='assessment-owner', password='assessment-pass-123'
     )
+    assign_owner_role(user)
+    return user
 
 
 @pytest.fixture

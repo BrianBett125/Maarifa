@@ -5,6 +5,7 @@
       {% include "analytics/fragments/_retention_chart.html" with chart_id=retention_chart.chart_id window_days=retention_chart.window_days points=retention_chart.points first=retention_chart.first latest=retention_chart.latest line_segments=retention_chart.line_segments first_date=retention_chart.first_date last_date=retention_chart.last_date observed_count=retention_chart.observed_count only %}
       {% include "analytics/fragments/_weak_topics.html" with weakest_topics=weakest_topics only %}
     {% endif %}
+    {% if needs_review_items != None %}{% include "analytics/fragments/_needs_review.html" with needs_review_items=needs_review_items only %}{% endif %}
     <form class="mf-dashboard__period"
           method="get"
           action="{% url 'dashboard:dashboard' %}"

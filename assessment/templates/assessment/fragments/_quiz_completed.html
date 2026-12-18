@@ -1,0 +1,4 @@
+{% load i18n %}
+<section class="mf-card mf-quiz-completed"
+         id="quiz-step"
+         aria-labelledby="quiz-complete-heading"><h2 id="quiz-complete-heading">{% trans "Quiz complete" %}</h2><p>{% blocktrans with score=attempt.score_percent %}Your score: {{ score }}%{% endblocktrans %}</p>{% include "assessment/fragments/_quiz_review_answers.html" %}</section>

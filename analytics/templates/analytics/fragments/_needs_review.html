@@ -1,0 +1,40 @@
+{% load i18n %}
+<section class="mf-card mf-dashboard__panel mf-needs-review" aria-labelledby="needs-review-heading">
+  <div class="mf-assessment__section-heading">
+    <div>
+      <p class="mf-page-header__eyebrow">{% trans "LEARNING SIGNALS" %}</p>
+      <h2 id="needs-review-heading">{% trans "Needs review" %}</h2>
+    </div>
+    <span class="mf-badge">{{ needs_review_items|length }} {% trans "items" %}</span>
+  </div>
+  {% if needs_review_items %}
+    <ol class="mf-needs-review__list">
+      {% for item in needs_review_items %}
+        <li class="mf-needs-review__item">
+          <div class="mf-needs-review__copy">
+            {% if item.kind == "entry" %}
+              <a href="{% url 'learning_logs:topic' item.topic_id %}#entry-{{ item.object_id }}">{{ item.title }}</a>
+              <span class="mf-needs-review__context">{{ item.topic_title }}</span>
+            {% else %}
+              <a href="{% url 'learning_logs:topic' item.object_id %}">{{ item.title }}</a>
+            {% endif %}
+            <p>{% blocktrans with score=item.severity|floatformat:0 %}Needs review score: {{ score }}%{% endblocktrans %}</p>
+            <ul class="mf-needs-review__reasons">
+              {% for reason in item.reasons %}
+                {% if reason.family == "quiz_misses" %}
+                  <li>{% blocktrans with misses=reason.raw_observation.misses answered=reason.raw_observation.answered %}{{ misses }} missed answers out of {{ answered }}{% endblocktrans %}</li>
+                {% elif reason.family == "confidence" %}
+                  <li>{% blocktrans with confidence=reason.raw_observation %}Confidence rated {{ confidence }} out of 5{% endblocktrans %}</li>
+                {% elif reason.family == "retention" %}
+                  <li>{% blocktrans with retention=reason.raw_observation|floatformat:0 samples=reason.sample_count %}{{ retention }}% retention from {{ samples }} reviews{% endblocktrans %}</li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p>{% trans "No review signals yet. Rate your confidence, finish a quiz, or review cards to build a personal list." %}</p>
+  {% endif %}
+</section>

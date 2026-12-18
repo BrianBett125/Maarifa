@@ -1,0 +1,39 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet"
+                                       href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% if question %}{% trans "Edit question" %}{% else %}{% trans "Add a question" %}{% endif %} · {{ quiz.title }}{% endblock title %}
+{% block page_header %}
+    {% if question %}
+        {% trans "Edit question" as title %}{% trans "Keep the prompt focused and the answer easy to evaluate." as subtitle %}
+    {% else %}
+        {% trans "Add a question" as title %}{% trans "Choose a format and write a clear prompt." as subtitle %}
+    {% endif %}
+    {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock page_header %}
+{% block content %}
+    <section class="mf-card mf-card-editor"
+             aria-labelledby="question-form-heading">
+        <div class="mf-card__header"><div><p class="mf-page-header__eyebrow">{{ quiz.title }}</p><h2 class="mf-card__title" id="question-form-heading">{% if question %}{% trans "Question details" %}{% else %}{% trans "New question" %}{% endif %}</h2></div></div>
+        {% if form.non_field_errors %}<div class="mf-alert mf-alert--danger" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="mf-field"><label for="{{ form.kind.id_for_label }}">{% trans "Question type" %}</label>{{ form.kind|field_control }}{% for error in form.kind.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-field"><label for="{{ form.prompt_md.id_for_label }}">{% trans "Question prompt" %}</label>{{ form.prompt_md|field_control }}{% for error in form.prompt_md.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-field"><label for="{{ form.choice_options.id_for_label }}">{% trans "Multiple-choice options" %}</label>{{ form.choice_options|field_control }}<p class="mf-field-hint">{{ form.choice_options.help_text }} {% trans "Clear this field for open-ended questions." %}</p>{% for error in form.choice_options.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-field"><label for="{{ form.correct_choice.id_for_label }}">{% trans "Correct choice number" %}</label>{{ form.correct_choice|field_control }}<p class="mf-field-hint">{% trans "Number the non-empty options from top to bottom, starting at 1." %}</p>{% for error in form.correct_choice.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-field"><label for="{{ form.explanation_md.id_for_label }}">{% trans "Explanation or model answer" %}</label>{{ form.explanation_md|field_control }}<p class="mf-field-hint">{% trans "Open-ended model answers are shown after you answer so you can self-grade." %}</p>{% for error in form.explanation_md.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-quiz-form__actions">
+                <button class="mf-btn mf-btn--primary" type="submit">
+                    {% if question %}
+                        {% trans "Save question" %}
+                    {% else %}
+                        {% trans "Add question" %}
+                    {% endif %}
+                </button>
+                <a class="mf-btn mf-btn--ghost"
+                   href="{% url 'assessment:quiz_edit' quiz.pk %}">{% trans "Cancel" %}</a>
+            </div>
+        </form>
+    </section>
+{% endblock content %}

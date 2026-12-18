@@ -1,0 +1,103 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet"
+                                       href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{{ quiz.title }} · {% trans "Quiz" %} · Maarifa{% endblock title %}
+{% block page_header %}
+    <header class="mf-page-header">
+        <div>
+            <p class="mf-page-header__eyebrow">{% if quiz.topic %}{{ quiz.topic.text }}{% else %}{% trans "PERSONAL QUIZ" %}{% endif %}</p>
+            <h1 class="mf-page-header__title">{{ quiz.title }}</h1>
+            <p class="mf-page-header__subtitle">{% blocktrans count total=questions|length %}{{ total }} question{% plural %}{{ total }} questions{% endblocktrans %}</p>
+        </div>
+        <div class="mf-page-header__actions">
+            {% if questions %}
+                <form method="post"
+                      action="{% url 'assessment:quiz_attempt_start' quiz.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="start_token" value="{{ start_token }}">
+                    <button class="mf-btn mf-btn--primary" type="submit">{% trans "Take quiz" %}</button>
+                </form>
+            {% endif %}
+            <a class="mf-btn mf-btn--secondary"
+               href="{% url 'assessment:quiz_edit' quiz.pk %}">{% trans "Edit quiz" %}</a>
+        </div>
+    </header>
+{% endblock page_header %}
+{% block content %}
+    <div class="mf-assessment mf-quiz-detail">
+        <section aria-labelledby="quiz-questions-heading">
+            <div class="mf-assessment__section-heading">
+                <div>
+                    <p class="mf-page-header__eyebrow">{% trans "QUIZ BUILDER" %}</p>
+                    <h2 id="quiz-questions-heading">{% trans "Questions" %}</h2>
+                </div>
+                <a class="mf-btn mf-btn--secondary"
+                   href="{% url 'assessment:question_create' quiz.pk %}">{% trans "Add question" %}</a>
+            </div>
+            {% if questions %}
+                <ol>
+                    {% for question in questions %}
+                        <li class="mf-card mf-deck-card">
+                            <div class="mf-deck-card__body">
+                                <span class="mf-badge">
+                                    {% if question.kind == "mc" %}
+                                        {% trans "Multiple choice" %}
+                                    {% else %}
+                                        {% trans "Open ended" %}
+                                    {% endif %}
+                                </span>
+                                <div class="mf-markdown-content">{{ question.prompt_html|safe }}</div>
+                                {% if question.kind == "mc" %}
+                                    <ul class="mf-quiz-question-card__choices">{% for choice in question.choices.all %}<li>{% if choice.is_correct %}<span class="mf-badge">{% trans "Correct" %}</span>{% endif %} {{ choice.text }}</li>{% endfor %}</ul>
+                                {% else %}
+                                    <details><summary>{% trans "View model answer" %}</summary><div class="mf-markdown-content">{{ question.explanation_html|safe }}</div></details>
+                                {% endif %}
+                            </div>
+                            <div class="mf-assessment__row-actions">
+                                <form method="post"
+                                      action="{% url 'assessment:question_move' quiz.pk question.pk 'up' %}">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm"
+                                                                                                                                     type="submit"
+                                                                                                                                     aria-label="{% trans 'Move question up' %}">↑</button></form>
+                                <form method="post"
+                                      action="{% url 'assessment:question_move' quiz.pk question.pk 'down' %}">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm"
+                                                                                                                                       type="submit"
+                                                                                                                                       aria-label="{% trans 'Move question down' %}">↓</button></form>
+                                <a class="mf-btn mf-btn--ghost mf-btn--sm"
+                                   href="{% url 'assessment:question_edit' quiz.pk question.pk %}">{% trans "Edit" %}</a>
+                                <form method="post"
+                                      action="{% url 'assessment:question_delete' quiz.pk question.pk %}">
+                                    {% csrf_token %}
+                                    <button class="mf-btn mf-btn--ghost mf-btn--sm"
+                                            type="submit">{% trans "Remove" %}</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <div class="mf-empty">
+                    <div class="mf-empty__icon" aria-hidden="true">
+                        {% include "theme/components/icon.html" with name="list-plus" only %}
+                    </div>
+                    <h3>{% trans "Add the first question" %}</h3>
+                    <p>{% trans "A multiple-choice question can have any number of options, with one correct answer." %}</p>
+                    <a class="mf-btn mf-btn--primary"
+                       href="{% url 'assessment:question_create' quiz.pk %}">{% trans "Add question" %}</a>
+                </div>
+            {% endif %}
+        </section>
+        <section class="mf-card mf-quiz-attempts"
+                 aria-labelledby="quiz-attempts-heading">
+            <div class="mf-card__header">
+                <h2 class="mf-card__title" id="quiz-attempts-heading">{% trans "Your attempts" %}</h2>
+            </div>
+            {% if attempts %}
+                <ol>{% for attempt in attempts %}<li><a href="{% url 'assessment:quiz_result' quiz.pk attempt.pk %}">{% if attempt.finished_at %}{% blocktrans with score=attempt.score_percent date=attempt.finished_at|date:"M j, Y" %}{{ score }}% · {{ date }}{% endblocktrans %}{% else %}{% trans "In progress" %}{% endif %}</a></li>{% endfor %}</ol>
+            {% else %}
+                <p>{% trans "Completed attempts will appear here." %}</p>
+            {% endif %}
+        </section>
+        <a class="mf-assessment__back" href="{% url 'assessment:quizzes' %}">{% trans "Back to quizzes" %}</a>
+    </div>
+{% endblock content %}

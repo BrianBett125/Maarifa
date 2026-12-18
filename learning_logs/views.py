@@ -1,6 +1,7 @@
 import os
 import json
 from functools import wraps
+from uuid import uuid4
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -515,6 +516,25 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
             row.is_bookmarked = row.pk in context['bookmarked_entry_ids']
     if context['collections_enabled']:
         context['user_collections'] = Collection.objects.filter(owner=request.user)
+    context['confidence_enabled'] = (
+        feature_enabled('self_assessment', user=request.user)
+        and has(request.user, 'self_assessment.manage')
+    )
+    if context['confidence_enabled']:
+        from assessment.confidence import latest_confidence
+
+        context['topic_confidence'] = latest_confidence(
+            request.user, Topic, [topic.pk],
+        ).get(topic.pk)
+        context['topic_assessment_token'] = uuid4()
+        context['topic_assessment_url'] = reverse('assess', args=['topic', topic.pk])
+        confidence_by_entry = latest_confidence(
+            request.user, Entry, [entry.pk for entry in page_entries],
+        )
+        for entry in page_entries:
+            entry.confidence_value = confidence_by_entry.get(entry.pk)
+            entry.confidence_token = uuid4()
+            entry.confidence_url = reverse('assess', args=['entry', entry.pk])
     return context
 
 

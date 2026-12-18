@@ -1,7 +1,7 @@
 {% extends "learning_logs/base.html" %}
 {% load static %}
 {% load i18n maarifa %}
-{% block head %}{{ block.super }}{% if flashcards_enabled %}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endif %}{% endblock head %}
+{% block head %}{{ block.super }}{% if flashcards_enabled or confidence_enabled %}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endif %}{% endblock head %}
 {% block page_header %}
     {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
     {% trans "Your notes and reflections in one place." as topic_subtitle %}
@@ -32,6 +32,7 @@
                href="{% url 'learning_logs:delete_topic' topic.id %}">{% trans "Delete topic" %}</a>
         </div>
     </div>
+    {% if confidence_enabled %}{% include "assessment/fragments/_confidence_control.html" with kind="topic" object_id=topic.pk token=topic_assessment_token current_rating=topic_confidence action_url=topic_assessment_url %}{% endif %}
     {% if collections_enabled and user_collections %}<form action="{% url 'learning_logs:collection_add' %}" method="post" class="mf-inline-form">
         {% csrf_token %}<input type="hidden" name="kind" value="topic"><input type="hidden" name="object_id" value="{{ topic.id }}"><input type="hidden" name="next" value="{% url 'learning_logs:topic' topic.id %}">
         <label for="topic-collection">{% trans "Add to collection" %}</label><select id="topic-collection" name="collection">{% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Add" %}</button>

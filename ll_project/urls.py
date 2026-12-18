@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from analytics import views as analytics_views
+from assessment.quiz_views import assess
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -27,6 +28,7 @@ urlpatterns = [
     path('flashcards/', include('assessment.urls')),
     path('reports/', analytics_views.reports, name='reports'),
     path('reports/<int:report_id>/', analytics_views.report_detail, name='report'),
+    path('assess/<str:kind>/<int:object_id>/', assess, name='assess'),
     path('health/ready/', analytics_views.health_ready, name='health_ready'),
     path('metrics/', analytics_views.metrics, name='metrics'),
     path('notifications/', include('notifications.urls')),

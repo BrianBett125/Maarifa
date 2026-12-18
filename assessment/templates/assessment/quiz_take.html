@@ -1,0 +1,8 @@
+{% extends "theme/base.html" %}
+{% load i18n static %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock %}
+{% block title %}{{ quiz.title }} · {% trans "Quiz" %}{% endblock %}
+{% block page_header %}<header class="mf-page-header"><div><p class="mf-page-header__eyebrow">{% trans "QUESTION" %} {{ question.step|add:1 }} / {{ question.total }}</p><h1 class="mf-page-header__title">{{ quiz.title }}</h1></div></header>{% endblock %}
+{% block content %}
+    <div class="mf-assessment">{% include "assessment/fragments/_quiz_question.html" %}</div>
+{% endblock %}

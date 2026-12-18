@@ -1,0 +1,42 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet"
+                                       href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% if quiz %}{% trans "Edit quiz" %}{% else %}{% trans "Create a quiz" %}{% endif %} · Maarifa{% endblock title %}
+{% block page_header %}
+    {% if quiz %}
+        {% trans "Edit quiz details" as title %}{% trans "Name your quiz and connect it to a topic if useful." as subtitle %}
+        {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+    {% else %}
+        {% trans "Create a quiz" as title %}{% trans "Start with a clear title, then add questions." as subtitle %}
+        {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+    {% endif %}
+{% endblock page_header %}
+{% block content %}
+    <section class="mf-card mf-quiz-form" aria-labelledby="quiz-form-heading">
+        <h2 id="quiz-form-heading">
+            {% if quiz %}
+                {% trans "Quiz details" %}
+            {% else %}
+                {% trans "New quiz" %}
+            {% endif %}
+        </h2>
+        {% if form.non_field_errors %}<div class="mf-alert mf-alert--danger" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="mf-field"><label for="{{ form.title.id_for_label }}">{% trans "Quiz title" %}</label>{{ form.title|field_control }}{% for error in form.title.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-field"><label for="{{ form.topic.id_for_label }}">{% trans "Topic" %} <span class="mf-field-hint">{% trans "Optional" %}</span></label>{{ form.topic|field_control }}{% for error in form.topic.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+            <div class="mf-quiz-form__actions">
+                <button class="mf-btn mf-btn--primary" type="submit">
+                    {% if quiz %}
+                        {% trans "Save details" %}
+                    {% else %}
+                        {% trans "Create quiz" %}
+                    {% endif %}
+                </button>
+                <a class="mf-btn mf-btn--ghost"
+                   href="{% if quiz %}{% url 'assessment:quiz_detail' quiz.pk %}{% else %}{% url 'assessment:quizzes' %}{% endif %}">{% trans "Cancel" %}</a>
+            </div>
+        </form>
+    </section>
+{% endblock content %}

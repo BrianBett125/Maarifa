@@ -9,6 +9,7 @@
       <h1 class="mf-page-header__title">{% trans "Flashcards" %}</h1>
       <p class="mf-page-header__subtitle">{% trans "Turn your notes into questions you can return to." %}</p>
     </div>
+    {% if quizzes_enabled %}<a class="mf-btn mf-btn--secondary" href="{% url 'assessment:quizzes' %}">{% trans "Open quizzes" %}</a>{% endif %}
   </header>
 {% endblock page_header %}
 {% block content %}

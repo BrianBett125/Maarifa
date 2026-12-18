@@ -1,0 +1,73 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet"
+                                       href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% trans "Quizzes" %} · Maarifa{% endblock title %}
+{% block page_header %}
+    <header class="mf-page-header">
+        <div>
+            <p class="mf-page-header__eyebrow">{% trans "LEARNING TOOLKIT" %}</p>
+            <h1 class="mf-page-header__title">{% trans "Quizzes" %}</h1>
+            <p class="mf-page-header__subtitle">{% trans "Build a short check for understanding, then learn from what you miss." %}</p>
+        </div>
+        <a class="mf-btn mf-btn--primary"
+           href="{% url 'assessment:quiz_create' %}">{% trans "Create a quiz" %}</a>
+    </header>
+{% endblock page_header %}
+{% block content %}
+    <div class="mf-assessment mf-quizzes">
+        <section class="mf-card mf-quiz-create" aria-labelledby="quiz-create-heading">
+            <div class="mf-card__header">
+                <div>
+                    <p class="mf-page-header__eyebrow">{% trans "START SMALL" %}</p>
+                    <h2 class="mf-card__title" id="quiz-create-heading">{% trans "Create a quiz" %}</h2>
+                </div>
+            </div>
+            <form method="post" action="{% url 'assessment:quiz_create' %}">
+                {% csrf_token %}
+                <div class="mf-quiz-create__fields">
+                    <div class="mf-field"><label for="{{ create_form.title.id_for_label }}">{% trans "Quiz title" %}</label>{{ create_form.title|field_control }}{% for error in create_form.title.errors %}<p role="alert" class="mf-field-error">{{ error }}</p>{% endfor %}</div>
+                    <div class="mf-field"><label for="{{ create_form.topic.id_for_label }}">{% trans "Topic" %} <span class="mf-field-hint">{% trans "Optional" %}</span></label>{{ create_form.topic|field_control }}{% for error in create_form.topic.errors %}<p role="alert" class="mf-field-error">{{ error }}</p>{% endfor %}</div>
+                    <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Create quiz" %}</button>
+                </div>
+            </form>
+        </section>
+        <section aria-labelledby="quiz-library-heading">
+            <div class="mf-assessment__section-heading">
+                <div>
+                    <p class="mf-page-header__eyebrow">{% trans "YOUR LIBRARY" %}</p>
+                    <h2 id="quiz-library-heading">{% trans "Your quizzes" %}</h2>
+                </div>
+                <span class="mf-badge">{{ quizzes|length }} {% trans "quizzes" %}</span>
+            </div>
+            {% if quizzes %}
+                <div class="mf-assessment__deck-grid">
+                    {% for quiz in quizzes %}
+                        <article class="mf-card mf-deck-card">
+                            <div class="mf-quiz-card__mark" aria-hidden="true">
+                                {% include "theme/components/icon.html" with name="clipboard-check" only %}
+                            </div>
+                            <div class="mf-deck-card__body">
+                                <p class="mf-page-header__eyebrow">{% if quiz.topic %}{{ quiz.topic.text }}{% else %}{% trans "PERSONAL QUIZ" %}{% endif %}</p>
+                                <h3><a href="{% url 'assessment:quiz_detail' quiz.pk %}">{{ quiz.title }}</a></h3>
+                                <p>{% blocktrans count total=quiz.question_count %}{{ total }} question{% plural %}{{ total }} questions{% endblocktrans %} · {% blocktrans count total=quiz.attempt_count %}{{ total }} attempt{% plural %}{{ total }} attempts{% endblocktrans %}</p>
+                            </div>
+                            <a class="mf-btn mf-btn--secondary mf-btn--sm"
+                               href="{% url 'assessment:quiz_detail' quiz.pk %}">{% trans "Open quiz" %}</a>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="mf-empty">
+                    <div class="mf-empty__icon" aria-hidden="true">
+                        {% include "theme/components/icon.html" with name="clipboard-check" only %}
+                    </div>
+                    <h3>{% trans "Build your first quiz" %}</h3>
+                    <p>{% trans "Mix multiple-choice and open-ended questions to check what you remember." %}</p>
+                    <a class="mf-btn mf-btn--primary"
+                       href="{% url 'assessment:quiz_create' %}">{% trans "Create a quiz" %}</a>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

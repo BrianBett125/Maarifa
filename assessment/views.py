@@ -16,7 +16,7 @@ from django.core.cache import cache
 from uuid import uuid4
 from datetime import timedelta
 
-from core.config import feature_enabled
+from core.config import feature_enabled, has
 from learning_logs.models import ContentTag, Entry, Tag
 from learning_logs.models import Topic
 
@@ -77,7 +77,8 @@ def decks(request):
     return _form_response(
         request,
         'assessment/decks.html',
-        {'decks': page_obj.object_list, 'page_obj': page_obj, 'form': form},
+        {'decks': page_obj.object_list, 'page_obj': page_obj, 'form': form,
+         'quizzes_enabled': feature_enabled('quizzes', user=request.user) and has(request.user, 'quiz.view')},
     )
 
 

@@ -4,6 +4,7 @@ from django.test import Client
 from django.urls import reverse
 
 from assessment.models import Card, Deck
+from assessment.models import Choice, Question, Quiz
 from core.models import FeatureFlag
 from core.rbac import assign_owner_role
 from learning_logs.models import Entry, Topic
@@ -136,7 +137,8 @@ def test_review_session_keyboard_flow_and_accessibility(live_server):
         for width in (320, 375, 768, 1280, 1440):
             page.set_viewport_size({'width': width, 'height': 900})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-        assert axe_module.Axe().run(page).violations_count == 0
+        quiz_result_axe = axe_module.Axe().run(page)
+        assert quiz_result_axe.violations_count == 0, quiz_result_axe.generate_report()
         page.evaluate("document.documentElement.dataset.theme = 'dark'")
         page.wait_for_timeout(250)
         dark_result = axe_module.Axe().run(page)
@@ -178,3 +180,65 @@ def test_review_session_keyboard_flow_and_accessibility(live_server):
         .order_by('card_id').values_list('grade', flat=True)
     ) == ['hard', 'good', 'easy']
     assert ReviewLog.objects.filter(session__owner=user, duration_ms__gt=0).exists()
+
+
+@pytest.mark.browser
+@pytest.mark.responsive
+@pytest.mark.django_db(transaction=True)
+def test_manual_quiz_flow_confidence_and_accessibility(live_server):
+    pytest.importorskip('playwright.sync_api', reason='Playwright is a dev dependency')
+    axe_module = pytest.importorskip('axe_playwright_python.sync_playwright')
+    from playwright.sync_api import sync_playwright
+
+    user = User.objects.create_user('quiz-browser', password='browser-pass-123')
+    assign_owner_role(user)
+    FeatureFlag.objects.update_or_create(key='quizzes', defaults={'enabled': True, 'rollout': {}})
+    FeatureFlag.objects.update_or_create(key='self_assessment', defaults={'enabled': True, 'rollout': {}})
+    topic = Topic.objects.create(owner=user, text='Plant biology')
+    quiz = Quiz.objects.create(owner=user, title='Plant structures', topic=topic)
+    mc = Question.objects.create(quiz=quiz, kind=Question.Kind.MULTIPLE_CHOICE, prompt_md='What gives a plant cell structure?', position=0)
+    Choice.objects.create(question=mc, text='Cellulose', is_correct=True, position=0)
+    Choice.objects.create(question=mc, text='Chlorophyll', position=1)
+    Question.objects.create(quiz=quiz, kind=Question.Kind.OPEN, prompt_md='Name the cell wall material.', explanation_md='Cellulose.', position=1)
+    session = Client()
+    session.force_login(user)
+    with sync_playwright() as playwright:
+        try:
+            browser = playwright.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f'Chromium is not installed: {exc}')
+        context = browser.new_context(viewport={'width': 1280, 'height': 900})
+        context.add_cookies([{'name': 'sessionid', 'value': session.cookies['sessionid'].value, 'url': live_server.url}])
+        page = context.new_page()
+        page.goto(live_server.url + reverse('assessment:quiz_detail', args=[quiz.pk]))
+        quiz_result_axe = axe_module.Axe().run(page)
+        assert quiz_result_axe.violations_count == 0, quiz_result_axe.generate_report()
+        page.get_by_role('button', name='Take quiz').click()
+        page.get_by_label('Cellulose').check()
+        page.get_by_role('button', name='Continue').click()
+        page.get_by_label('Your answer').fill('Cellulose')
+        page.get_by_role('button', name='Continue').click()
+        page.get_by_label('Correct', exact=True).check()
+        page.get_by_role('button', name='Finish and see results').click()
+        page.get_by_text('Quiz complete').wait_for()
+        assert page.get_by_text('Your score: 100%').is_visible()
+        for width in (320, 375, 768, 1280, 1440):
+            page.set_viewport_size({'width': width, 'height': 900})
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        result = axe_module.Axe().run(page)
+        assert result.violations_count == 0, result.generate_report()
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.wait_for_timeout(250)
+        assert axe_module.Axe().run(page).violations_count == 0
+        page.goto(live_server.url + reverse('learning_logs:topic', args=[topic.pk]))
+        topic_axe = axe_module.Axe().run(page)
+        assert topic_axe.violations_count == 0, topic_axe.generate_report()
+        for width in (320, 375, 768, 1280, 1440):
+            page.set_viewport_size({'width': width, 'height': 900})
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.get_by_role('radio', name='4').check()
+        page.get_by_role('button', name='Save rating').click()
+        page.wait_for_url(f'**/topics/{topic.pk}/')
+        assert page.get_by_text('Current rating: 4 of 5').is_visible()
+        context.close()
+        browser.close()
