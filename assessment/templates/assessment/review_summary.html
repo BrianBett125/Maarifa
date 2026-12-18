@@ -1,0 +1,5 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Review complete" %} · Maarifa{% endblock title %}
+{% block page_header %}<header class="mf-page-header"><div><p class="mf-page-header__eyebrow">{% if complete %}{% trans "SESSION COMPLETE" %}{% else %}{% trans "SESSION PAUSED" %}{% endif %}</p><h1 class="mf-page-header__title">{% if complete %}{% trans "Review complete" %}{% else %}{% trans "Review summary" %}{% endif %}</h1></div></header>{% endblock page_header %}
+{% block content %}<section class="mf-card mf-assessment__review"><p>{% blocktrans count count=count %}{{ count }} card reviewed{% plural %}{{ count }} cards reviewed{% endblocktrans %}</p><p>{% blocktrans with accuracy=accuracy %}Accuracy: {{ accuracy }}%{% endblocktrans %}</p><p>{% blocktrans with seconds=duration_seconds %}Review time: {{ seconds }} seconds{% endblocktrans %}</p><p>{% blocktrans count due=tomorrow_due %}{{ due }} card due tomorrow{% plural %}{{ due }} cards due tomorrow{% endblocktrans %}</p><a class="mf-btn mf-btn--primary" href="{% url 'assessment:review' %}">{% trans "Back to review" %}</a></section>{% endblock content %}

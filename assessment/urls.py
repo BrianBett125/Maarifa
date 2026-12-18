@@ -4,6 +4,14 @@ from . import views
 
 app_name = 'assessment'
 urlpatterns = [
+    path('review/', views.review, name='review'),
+    path('review/start/', views.review_start, name='review_start'),
+    path('review/<int:session_id>/exit/', views.review_finish, name='review_finish'),
+    path('review/due-count/', views.due_count, name='due_count'),
+    path('review/<int:session_id>/', views.review_card, name='review_card'),
+    path('review/<int:session_id>/grade/<int:card_id>/', views.review_grade, name='review_grade'),
+    path('review/<int:session_id>/undo/<uuid:token>/', views.review_undo, name='review_undo'),
+    path('review/<int:session_id>/summary/', views.review_summary, name='review_summary'),
     path('', views.decks, name='decks'),
     path('<int:deck_id>/', views.deck, name='deck'),
     path('<int:deck_id>/edit/', views.deck_edit, name='deck_edit'),

@@ -1,0 +1,41 @@
+{% load i18n %}
+<article class="mf-card mf-assessment__review"
+         id="review-card"
+         aria-live="polite">
+    <div class="mf-markdown-content">{{ card.front_html|safe }}</div>
+    {% if revealed %}
+        <hr>
+        <div class="mf-markdown-content">{{ card.back_html|safe }}</div>
+        <form method="post"
+              action="{% url 'assessment:review_grade' session.pk card.pk %}"
+              class="mf-assessment__grades"
+              data-review-grades
+              hx-post="{% url 'assessment:review_grade' session.pk card.pk %}"
+              hx-target="#review-card"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden"
+                   name="token"
+                   value="{{ token }}"><input type="hidden"
+                                              name="expected_reps"
+                                              value="{{ card.reps }}">
+            <button type="submit" class="mf-btn" name="grade" value="again">{% trans "Again" %} · 1 · {{ previews.again }}</button><button type="submit" class="mf-btn" name="grade" value="hard">{% trans "Hard" %} · 2 · {{ previews.hard }}</button><button type="submit" class="mf-btn mf-btn--primary" name="grade" value="good">{% trans "Good" %} · 3 · {{ previews.good }}</button><button type="submit" class="mf-btn" name="grade" value="easy">{% trans "Easy" %} · 4 · {{ previews.easy }}</button>
+        </form>
+    {% else %}
+        <form method="get"
+              data-review-reveal
+              hx-get="?answer=1"
+              hx-target="#review-card"
+              hx-swap="outerHTML"><input type="hidden" name="answer" value="1"><button class="mf-btn mf-btn--primary" type="submit">{% trans "Show answer" %} · Space</button></form>
+    {% endif %}
+    {% if last_log %}
+        <form method="post"
+              action="{% url 'assessment:review_undo' session.pk last_log.token %}"
+              hx-post="{% url 'assessment:review_undo' session.pk last_log.token %}"
+              hx-target="#review-card"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            <button class="mf-btn" type="submit">{% trans "Undo last grade" %}</button>
+        </form>
+    {% endif %}
+</article>

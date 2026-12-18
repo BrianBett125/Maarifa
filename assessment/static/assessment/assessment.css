@@ -76,4 +76,6 @@
 @media (prefers-reduced-motion: reduce) {
   .mf-deck-card { transition: none; }
 }
-}
+
+.mf-assessment__review{margin-inline:auto;padding:1rem;display:grid;gap:1rem}.mf-assessment__grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}.mf-assessment__grades .mf-btn{min-height:3rem}@media(max-width:40rem){.mf-assessment__grades{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mf-body--review .mf-workspace-nav,.mf-body--review footer{display:none}.mf-body--review > #main-content{width:100%;max-width:76ch;margin-inline:auto;padding-block-start:var(--space-8)}

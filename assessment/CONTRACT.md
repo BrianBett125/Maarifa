@@ -42,3 +42,26 @@ Config: `flashcards` flag (seeded off); `decks.max_cards_per_deck` (5000); `srs.
 Errors: 404 for disabled feature, unknown/foreign deck/card, or non-owned/trashed source entry. 422 for invalid forms, malformed cloze markers, and a full deck. Deleting a non-empty deck redirects with an error and preserves every card.
 
 Perf: deck list uses the owner index. Deck detail filters and paginates 25 cards per page, with source/tag data selected in bounded queries; target at most 7 queries per request.
+
+### Contract: G3.4 review sessions
+
+URLs:
+
+| Name | Method | Path | Auth | Flag | Permission / scope |
+|---|---|---|---|---|---|
+| `review` | GET | `/flashcards/review/` | login | `flashcards` | Read-only queue preview; owner timezone and cards only |
+| `review_start` | POST | `/flashcards/review/start/` | login | `flashcards` | Creates or resumes the owner’s active bounded session |
+| `review_card` | GET | `/flashcards/review/<session_id>/` | login | `flashcards` | Owner session; front only until `?answer=1` |
+| `review_grade` | POST | `/flashcards/review/<session_id>/grade/<card_id>/` | login | `flashcards` | Current queue card; token, grade, expected reps |
+| `review_undo` | POST | `/flashcards/review/<session_id>/undo/<token>/` | login | `flashcards` | Owner session; last active grade only, exact snapshot restore |
+| `review_finish` | POST | `/flashcards/review/<session_id>/exit/` | login | `flashcards` | Owner session; marks session finished |
+| `review_summary` | GET | `/flashcards/review/<session_id>/summary/` | login | `flashcards` | Owner session summary; no writes |
+| `due_count` | GET | `/flashcards/review/due-count/` | login | `flashcards` | Owner-only cached count, 60 second TTL |
+
+`GET /review/` is a read-only preview because invariant I-07 forbids state changes on GET. Session start and exit use POST. Grade writes are atomic, idempotent by session token, reject tokens reused for another card/grade, and require the current queue card plus expected card reps. Undo restores the recorded scheduling snapshot only when the live card still matches the full after-snapshot. Review events use a UUID derived from owner, session, and submission token to avoid cross-session event collisions.
+
+Queue rules: scheduled cards due before the next user-local midnight are ordered by due time; cards already overdue beyond the catch-up threshold enter oldest-first catch-up and are capped by the daily review limit. New cards fill remaining slots, subject to the daily new-card limit. Queue IDs are snapshotted in the session. `srs.lapse_penalty` is an absolute ease decrement. Learning `Easy` graduates at 1.3 times the graduating interval; review Hard uses 1.2 times the current interval; review Easy uses 1.3 times the Good interval. Review interval dates use the user-local midnight; learning steps use elapsed minutes.
+
+Review history is retained with `PROTECT` on cards; card delete reports an error once review logs exist. The feature flag hides and blocks all review routes. No-JavaScript forms remain the complete interaction path; Space reveals and keys 1–4 submit grades when JavaScript is available.
+
+`duration_ms` is derived server-side from session start to the first grade, then from the previous graded card; each gap is capped at 30 minutes. This keeps summary time meaningful without requiring JavaScript.

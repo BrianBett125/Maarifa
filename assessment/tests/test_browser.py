@@ -83,3 +83,52 @@ def test_make_card_from_note_selection_is_accessible_and_responsive(live_server)
 
     card = Card.objects.get(deck=deck, source_entry=entry)
     assert card.front_md == 'cellulose'
+
+
+@pytest.mark.browser
+@pytest.mark.responsive
+@pytest.mark.django_db(transaction=True)
+def test_review_session_keyboard_flow_and_accessibility(live_server):
+    pytest.importorskip('playwright.sync_api', reason='Playwright is a dev dependency')
+    axe_module = pytest.importorskip('axe_playwright_python.sync_playwright')
+    from playwright.sync_api import sync_playwright
+
+    user = User.objects.create_user('review-browser', password='browser-pass-123')
+    assign_owner_role(user)
+    FeatureFlag.objects.update_or_create(key='flashcards', defaults={'enabled': True, 'rollout': {}})
+    deck = Deck.objects.create(owner=user, name='Review deck')
+    Card.objects.create(deck=deck, front_md='Question about plants?', back_md='Cellulose provides structure.')
+    session_client = Client()
+    session_client.force_login(user)
+    with sync_playwright() as playwright:
+        try:
+            browser = playwright.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f'Chromium is not installed: {exc}')
+        context = browser.new_context(viewport={'width': 1280, 'height': 900})
+        context.add_cookies([{'name': 'sessionid', 'value': session_client.cookies['sessionid'].value, 'url': live_server.url}])
+        page = context.new_page()
+        review_requests = []
+        page.on('request', lambda request: review_requests.append((request.method, request.url)))
+        page.goto(live_server.url + reverse('assessment:review'))
+        page.get_by_role('button', name='Start review').click()
+        page.wait_for_url('**/flashcards/review/*/')
+        page.keyboard.press('Space')
+        page.get_by_text('Cellulose provides structure.').wait_for()
+        assert any(method == 'GET' and 'answer=1' in url for method, url in review_requests)
+        for width in (320, 375, 768, 1280, 1440):
+            page.set_viewport_size({'width': width, 'height': 900})
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        assert axe_module.Axe().run(page).violations_count == 0
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        assert axe_module.Axe().run(page).violations_count == 0
+        page.evaluate("document.documentElement.dataset.theme = 'light'")
+        page.wait_for_timeout(1100)
+        page.keyboard.press('3')
+        page.wait_for_url('**/summary/')
+        assert any(method == 'POST' and '/grade/' in url for method, url in review_requests)
+        page.get_by_role('heading', name='Review complete').wait_for()
+        context.close()
+        browser.close()
+    from assessment.models import ReviewLog
+    assert ReviewLog.objects.filter(session__owner=user, duration_ms__gt=0).exists()

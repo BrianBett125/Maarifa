@@ -60,10 +60,13 @@ class Card(models.Model):
         max_digits=4, decimal_places=2, default=2.50, validators=[MinValueValidator(1)]
     )
     interval_days = models.PositiveIntegerField(default=0)
+    learning_step = models.PositiveSmallIntegerField(default=0)
+    relearning = models.BooleanField(default=False)
     due_at = models.DateTimeField(null=True, blank=True)
     buried_until = models.DateField(null=True, blank=True)
     reps = models.PositiveIntegerField(default=0)
     lapses = models.PositiveIntegerField(default=0)
+    last_reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -93,4 +96,58 @@ class Card(models.Model):
 
     def __str__(self):
         return f'{self.deck.name}: {self.front_md[:50]}'
+
+
+class ReviewSession(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='review_sessions')
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    initial_count = models.PositiveSmallIntegerField(default=0)
+    catch_up = models.BooleanField(default=False)
+    queue_card_ids = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ['-started_at', '-pk']
+        constraints = [models.UniqueConstraint(fields=['owner'], condition=models.Q(finished_at__isnull=True), name='assess_one_active_session')]
+
+
+class ReviewLog(models.Model):
+    class Grade(models.TextChoices):
+        AGAIN = 'again', _('Again')
+        HARD = 'hard', _('Hard')
+        GOOD = 'good', _('Good')
+        EASY = 'easy', _('Easy')
+
+    session = models.ForeignKey(ReviewSession, on_delete=models.CASCADE, related_name='logs')
+    card = models.ForeignKey(Card, on_delete=models.PROTECT, related_name='review_logs')
+    token = models.UUIDField()
+    grade = models.CharField(max_length=8, choices=Grade.choices)
+    reviewed_at = models.DateTimeField(default=timezone.now)
+    interval_before = models.PositiveIntegerField(default=0)
+    interval_after = models.PositiveIntegerField(default=0)
+    ease_before = models.DecimalField(max_digits=4, decimal_places=2)
+    ease_after = models.DecimalField(max_digits=4, decimal_places=2)
+    state_before = models.CharField(max_length=12)
+    state_after = models.CharField(max_length=12)
+    step_before = models.PositiveSmallIntegerField(default=0)
+    step_after = models.PositiveSmallIntegerField(default=0)
+    lapses_before = models.PositiveIntegerField(default=0)
+    lapses_after = models.PositiveIntegerField(default=0)
+    reps_before = models.PositiveIntegerField(default=0)
+    reps_after = models.PositiveIntegerField(default=0)
+    due_before = models.DateTimeField(null=True, blank=True)
+    due_after = models.DateTimeField(null=True, blank=True)
+    last_reviewed_before = models.DateTimeField(null=True, blank=True)
+    last_reviewed_after = models.DateTimeField(null=True, blank=True)
+    relearning_before = models.BooleanField(default=False)
+    relearning_after = models.BooleanField(default=False)
+    suspended_from_before = models.CharField(max_length=12, blank=True, default='')
+    suspended_from_after = models.CharField(max_length=12, blank=True, default='')
+    duration_ms = models.PositiveIntegerField(default=0)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undo_token = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['reviewed_at', 'pk']
+        constraints = [models.UniqueConstraint(fields=['session', 'token'], name='assess_review_session_token_unique')]
 
