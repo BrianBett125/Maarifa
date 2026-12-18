@@ -50,7 +50,9 @@ def test_roadmap_accordion_transition_and_accessibility(live_server):
             browser = playwright.chromium.launch()
         except Exception as exc:
             pytest.skip(f'Chromium is not installed: {exc}')
-        context = browser.new_context(viewport={'width': 320, 'height': 812})
+        context = browser.new_context(
+            viewport={'width': 320, 'height': 812}, reduced_motion='reduce',
+        )
         context.add_cookies([
             {'name': 'sessionid', 'value': client.cookies['sessionid'].value, 'url': live_server.url}
         ])
