@@ -32,6 +32,8 @@
       </details>
     </section>
 
+    {% include "analytics/fragments/_retention_chart.html" with chart_id=retention_chart.chart_id window_days=retention_chart.window_days points=retention_chart.points first=retention_chart.first latest=retention_chart.latest line_segments=retention_chart.line_segments first_date=retention_chart.first_date last_date=retention_chart.last_date observed_count=retention_chart.observed_count only %}
+
     <form method="get" action="{% url 'assessment:deck' deck.pk %}" class="mf-assessment__filters" aria-label="{% trans 'Filter cards' %}">
       <div class="mf-field"><label for="card-state-filter">{% trans "State" %}</label><select class="form-select" id="card-state-filter" name="state"><option value="">{% trans "All states" %}</option>{% for value, label in state_choices %}<option value="{{ value }}"{% if state_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
       <div class="mf-field"><label for="card-tag-filter">{% trans "Source tag" %}</label><select class="form-select" id="card-tag-filter" name="tag"><option value="">{% trans "All tags" %}</option>{% for tag in tags %}<option value="{{ tag.slug }}"{% if tag_filter == tag.slug %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}</select></div>

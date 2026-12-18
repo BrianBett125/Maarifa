@@ -27,6 +27,24 @@ def test_due_queue_includes_cards_before_local_day_end(user):
     assert catchup is False
 
 
+def test_review_queue_can_be_limited_to_one_owned_topic(user, topic):
+    from learning_logs.models import Topic
+
+    other_topic = Topic.objects.create(owner=user, text='Other topic')
+    first_deck = Deck.objects.create(owner=user, name='Biology', topic=topic)
+    other_deck = Deck.objects.create(owner=user, name='Physics', topic=other_topic)
+    first = Card.objects.create(
+        deck=first_deck, front_md='Q1', back_md='A1', state=Card.State.REVIEW,
+        due_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+    )
+    Card.objects.create(
+        deck=other_deck, front_md='Q2', back_md='A2', state=Card.State.REVIEW,
+        due_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+    )
+    queue, _ = queue_for(user, topic_id=topic.pk)
+    assert [card.pk for card in queue] == [first.pk]
+
+
 def test_dst_local_day_is_23_or_25_hours():
     start, end = day_bounds(datetime(2026, 3, 8).date(), 'America/New_York')
     assert (end - start).total_seconds() == 23 * 3600

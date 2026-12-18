@@ -110,6 +110,12 @@ another user's data.
   time and quiet-hours preferences, signed unsubscribe without login, and a
   standalone contracted email sender. Delivery requires the separately
   deployed notification process and configured Postmark credentials.
+- **Retention and revision reminders.** G3.5 derives daily Good/Easy review
+  retention from review history, shows an owner-only trend and weakest topics,
+  and sends an optional local-time reminder when enough cards are due and no
+  review has happened that day. Configure the history window with
+  `retention.window_days` and the reminder threshold with `reminders.min_due`;
+  delivery uses the verified-email preferences and quiet hours above.
 - **Markdown editor with a live preview.** An entry body is authored as
   Markdown and stored with its sanitized render (`body_html`). The preview is
   server-rendered by the same pipeline that produces the stored HTML, so what you
@@ -527,7 +533,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G3.2 | Study schedules | Done | 2026-12-18 | Deterministic prerequisite-first scheduling within selected weekdays and daily minutes; overload warnings report unscheduled lessons and the capacity shortfall; regeneration preserves done items; configurable defaults, owner-scoped schedule/status routes, responsive week/agenda views, and live capacity hint. Full suite: 1,532 passed, 1 skipped. |
 | G3.3 | Decks and cards | Done | 2026-12-18 | Owner-scoped decks and basic/cloze cards, sanitized content, source-note links, suspend/bury controls, accessible responsive card selection, cloze eval corpus, and feature/config seeds. Full suite: 1,580 passed, 1 skipped, 95.51% coverage; browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
-| G3.5 | Retention tracking and revision reminders | Todo | | |
+| G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Todo | | |
 | G4.1 | Gateway, contract, embeddings, isolation guard | Blocked (OD-1) | | |
 | G4.2 | Summaries and explanations | Todo | | |

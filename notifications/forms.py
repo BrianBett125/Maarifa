@@ -7,7 +7,9 @@ from django.utils.translation import gettext_lazy as _
 class NotificationPreferencesForm(forms.Form):
     email = forms.EmailField(label=_("Email address"), max_length=254, required=False)
     reminders_enabled = forms.BooleanField(
-        label=_("Email me study reminders"), required=False
+        label=_("Email me study and due-review reminders"),
+        help_text=_("Due-review reminders are sent only when enough cards are waiting and you have not reviewed today."),
+        required=False,
     )
     reminder_time = forms.TimeField(
         label=_("Reminder time"),

@@ -23,6 +23,15 @@ def test_flashcard_routes_are_flagged_and_owner_scoped(
     assert client.get(reverse('assessment:decks')).status_code == 404
 
 
+def test_deck_page_shows_deck_scoped_retention_chart(client, user, flashcards_enabled):
+    deck = Deck.objects.create(owner=user, name='History')
+    client.force_login(user)
+    response = client.get(reverse('assessment:deck', args=[deck.pk]))
+    assert response.status_code == 200
+    assert 'Observed review retention' in response.content.decode()
+    assert 'No review history in this window yet.' in response.content.decode()
+
+
 def test_create_deck_basic_card_and_card_from_selection(
     client, user, topic, entry, flashcards_enabled
 ):

@@ -6,7 +6,7 @@
         <div>
             <p class="mf-page-header__eyebrow">{% trans "FLASHCARDS" %}</p>
             <h1 class="mf-page-header__title">{% trans "Review" %}</h1>
-            <p class="mf-page-header__subtitle">{% trans "A focused session with the cards ready for today." %}</p>
+            <p class="mf-page-header__subtitle">{% if topic %}{% blocktrans with name=topic.text %}A focused session for {{ name }}.{% endblocktrans %}{% else %}{% trans "A focused session with the cards ready for today." %}{% endif %}</p>
         </div>
     </header>
 {% endblock page_header %}
@@ -17,9 +17,9 @@
   </h2>
   {% if catch_up %}<p>{% trans "Catch-up mode: oldest cards first, within your daily review limit." %}</p>{% endif %}
   {% if session %}
-    <form method="post" action="{% url 'assessment:review_start' %}">{% csrf_token %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Resume review" %}</button></form>
+    <form method="post" action="{% url 'assessment:review_start' %}">{% csrf_token %}{% if topic %}<input type="hidden" name="topic_id" value="{{ topic.pk }}">{% endif %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Resume review" %}</button></form>
   {% elif due_count %}
-    <form method="post" action="{% url 'assessment:review_start' %}">{% csrf_token %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Start review" %}</button></form>
+    <form method="post" action="{% url 'assessment:review_start' %}">{% csrf_token %}{% if topic %}<input type="hidden" name="topic_id" value="{{ topic.pk }}">{% endif %}<button class="mf-btn mf-btn--primary" type="submit">{% trans "Start review" %}</button></form>
   {% else %}<p>{% trans "You are all caught up for today." %}</p>{% endif %}
 </section>
 {% endblock content %}

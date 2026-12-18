@@ -146,6 +146,47 @@ class DailyAggregate(models.Model):
         indexes = [models.Index(fields=['user', '-date'], name='ana_daily_user_date_idx')]
 
 
+class RetentionMetric(models.Model):
+    """A deterministic local-day snapshot of observed review success."""
+
+    class Scope(models.TextChoices):
+        ALL = 'all', _('All cards')
+        DECK = 'deck', _('Deck')
+        TOPIC = 'topic', _('Topic')
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='retention_metrics')
+    scope = models.CharField(max_length=8, choices=Scope.choices)
+    scope_id = models.PositiveBigIntegerField(null=True, blank=True)
+    retention = models.DecimalField(max_digits=5, decimal_places=4, null=True, blank=True)
+    sample_count = models.PositiveIntegerField(default=0)
+    success_count = models.PositiveIntegerField(default=0)
+    window_days = models.PositiveSmallIntegerField()
+    computed_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ['computed_at', 'scope', 'scope_id']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(retention__isnull=True) | (models.Q(retention__gte=0) & models.Q(retention__lte=1)), name='retention_metric_range'),
+            models.CheckConstraint(condition=models.Q(success_count__lte=models.F('sample_count')), name='retention_success_lte_sample'),
+            models.CheckConstraint(condition=(models.Q(scope='all', scope_id__isnull=True) | models.Q(scope__in=['deck', 'topic'], scope_id__isnull=False)), name='retention_scope_id_shape'),
+            models.UniqueConstraint(fields=['user', 'scope', 'computed_at'], condition=models.Q(scope_id__isnull=True), name='retention_metric_all_unique'),
+            models.UniqueConstraint(fields=['user', 'scope', 'scope_id', 'computed_at'], condition=models.Q(scope_id__isnull=False), name='retention_metric_scope_unique'),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.scope == self.Scope.ALL and self.scope_id is not None:
+            raise ValidationError({'scope_id': 'All-card metrics cannot name a scope.'})
+        if self.scope == self.Scope.DECK:
+            from assessment.models import Deck
+            if not Deck.objects.filter(pk=self.scope_id, owner=self.user).exists():
+                raise ValidationError({'scope_id': 'Deck metrics must belong to the metric owner.'})
+        elif self.scope == self.Scope.TOPIC:
+            from learning_logs.models import Topic
+            if not Topic.objects.filter(pk=self.scope_id, owner=self.user).exists():
+                raise ValidationError({'scope_id': 'Topic metrics must belong to the metric owner.'})
+
+
 class Milestone(models.Model):
     """A user-specific achievement, unique for each configured threshold."""
 

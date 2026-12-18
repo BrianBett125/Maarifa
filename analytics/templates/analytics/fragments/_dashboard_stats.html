@@ -1,6 +1,10 @@
 {% load i18n %}
 {% trans "Untitled entry" as untitled_entry %}
 <div id="dashboard-stats" class="mf-dashboard" aria-live="polite">
+    {% if retention_chart %}
+      {% include "analytics/fragments/_retention_chart.html" with chart_id=retention_chart.chart_id window_days=retention_chart.window_days points=retention_chart.points first=retention_chart.first latest=retention_chart.latest line_segments=retention_chart.line_segments first_date=retention_chart.first_date last_date=retention_chart.last_date observed_count=retention_chart.observed_count only %}
+      {% include "analytics/fragments/_weak_topics.html" with weakest_topics=weakest_topics only %}
+    {% endif %}
     <form class="mf-dashboard__period"
           method="get"
           action="{% url 'dashboard:dashboard' %}"

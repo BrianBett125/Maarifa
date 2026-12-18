@@ -6,11 +6,18 @@ from celery import shared_task
 
 from .aggregation import rebuild_aggregates
 from .reports import generate_weekly_reports
+from .retention import rebuild_retention
 
 @shared_task(name='analytics.tasks.rollup_daily_aggregates')
 def rollup_daily_aggregates():
     """Recompute stored local-day totals from the event source of truth."""
     return rebuild_aggregates()
+
+
+@shared_task(name='analytics.tasks.compute_retention')
+def compute_retention():
+    """Rebuild each user's recent retention snapshots nightly."""
+    return rebuild_retention()
 
 
 @shared_task(name='analytics.tasks.generate_weekly_reports')

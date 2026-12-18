@@ -1,0 +1,11 @@
+{
+  "window_days": 7,
+  "reviews": [
+    {"days_ago": 1, "grade": "good", "state_before": "review", "undone": false},
+    {"days_ago": 2, "grade": "easy", "state_before": "review", "undone": false},
+    {"days_ago": 3, "grade": "again", "state_before": "review", "undone": false},
+    {"days_ago": 1, "grade": "good", "state_before": "learning", "undone": false},
+    {"days_ago": 1, "grade": "easy", "state_before": "review", "undone": true}
+  ],
+  "expected": {"retention": "0.6667", "success_count": 2, "sample_count": 3}
+}

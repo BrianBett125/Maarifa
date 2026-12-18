@@ -1,0 +1,19 @@
+{% load i18n %}
+<section class="mf-card mf-dashboard__panel mf-weak-topics" aria-labelledby="weak-topics-heading">
+  <h2 id="weak-topics-heading">{% trans "Weakest topics" %}</h2>
+  {% if weakest_topics %}
+    <ul class="mf-weak-topics__list">
+      {% for item in weakest_topics %}
+        <li>
+          <div>
+            <a href="{% url 'learning_logs:topic' item.topic.pk %}">{{ item.topic.text }}</a>
+            <p>{% blocktrans with retention=item.retention_percent reviews=item.metric.sample_count cards=item.card_count %}{{ retention }}% observed retention from {{ reviews }} reviews · {{ cards }} cards{% endblocktrans %}</p>
+          </div>
+          <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'assessment:review' %}?topic={{ item.topic.pk }}">{% trans "Review these" %}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% trans "Topic retention will appear after enough review history is available." %}</p>
+  {% endif %}
+</section>

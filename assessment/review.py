@@ -61,7 +61,7 @@ def day_bounds(day, zone):
     return start.astimezone(dt_timezone.utc), end.astimezone(dt_timezone.utc)
 
 
-def queue_for(user, *, now=None, config=None):
+def queue_for(user, *, now=None, config=None, topic_id=None):
     now = now or timezone.now()
     config = config or config_for(user)
     zone = preferences_for(user)['timezone']
@@ -78,7 +78,12 @@ def queue_for(user, *, now=None, config=None):
     remaining = max(0, int(config['srs.daily_review_cap']) - used)
     if not remaining:
         return [], False
-    due_query = Card.objects.filter(deck__owner=user, state__in=[Card.State.LEARNING, Card.State.REVIEW], due_at__lt=end).filter(models_q_buried(local_day)).order_by('due_at', 'pk')
+    due_query = Card.objects.filter(deck__owner=user, state__in=[Card.State.LEARNING, Card.State.REVIEW], due_at__lt=end).filter(models_q_buried(local_day))
+    fresh_query = Card.objects.filter(deck__owner=user, state=Card.State.NEW).filter(models_q_buried(local_day))
+    if topic_id is not None:
+        due_query = due_query.filter(deck__topic_id=topic_id)
+        fresh_query = fresh_query.filter(deck__topic_id=topic_id)
+    due_query = due_query.order_by('due_at', 'pk')
     catch_up = due_query.filter(due_at__lt=start).count() > int(config['srs.catchup_threshold'])
     if catch_up:
         # Grading advances served cards' due_at. The remaining oldest overdue
@@ -89,7 +94,7 @@ def queue_for(user, *, now=None, config=None):
     new_limit = max(0, int(config['srs.daily_new_cards']) - new_used)
     due = due[:remaining]
     slots = max(0, remaining - len(due))
-    fresh = Card.objects.filter(deck__owner=user, state=Card.State.NEW).filter(models_q_buried(local_day)).order_by('created_at', 'pk')[:min(slots, new_limit)]
+    fresh = fresh_query.order_by('created_at', 'pk')[:min(slots, new_limit)]
     return due + list(fresh), False
 
 
@@ -99,12 +104,12 @@ def models_q_buried(day):
 
 
 @transaction.atomic
-def start_session(user):
+def start_session(user, *, topic_id=None):
     get_user_model().objects.select_for_update().get(pk=user.pk)
     active = ReviewSession.objects.filter(owner=user, finished_at__isnull=True).first()
     if active:
         return active
-    queue, catch_up = queue_for(user)
+    queue, catch_up = queue_for(user, topic_id=topic_id)
     session = ReviewSession.objects.create(owner=user, catch_up=catch_up, initial_count=len(queue), queue_card_ids=[card.pk for card in queue])
     if not queue:
         session.finished_at = timezone.now()
@@ -171,6 +176,7 @@ def grade_card(*, user, session_id, card_id, grade, token, expected_reps=None, d
     card.last_reviewed_at = now
     card.save(update_fields=['state','interval_days','ease','learning_step','relearning','lapses','reps','due_at','last_reviewed_at','updated_at'])
     log = ReviewLog.objects.create(session=session, card=card, token=token, grade=grade, reviewed_at=now,
+        scope_deck_id=card.deck_id, scope_topic_id=card.deck.topic_id,
         interval_before=before['interval_days'] * 86400, interval_after=result.interval_days * 86400 if result.delay_minutes is None else result.delay_minutes * 60,
         ease_before=before['ease'], ease_after=result.ease, state_before=before['state'], state_after=card.state,
         step_before=before['learning_step'], step_after=card.learning_step, lapses_before=before['lapses'], lapses_after=card.lapses,

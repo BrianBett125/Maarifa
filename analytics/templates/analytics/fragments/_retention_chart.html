@@ -1,0 +1,46 @@
+{% load i18n %}
+<section class="mf-card mf-dashboard__panel mf-retention"
+         aria-labelledby="{{ chart_id|default:'retention-chart' }}-heading">
+    <h2 id="{{ chart_id|default:'retention-chart' }}-heading">{% trans "Observed review retention" %}</h2>
+    <p class="mf-retention__summary">
+        {% blocktrans with window=window_days %}Share of review cards rated Good or Easy in the last {{ window }} days.{% endblocktrans %}
+    </p>
+    {% if points %}
+        <figure>
+            <svg class="mf-retention__chart" width="100%" viewBox="0 0 600 220" role="img"
+                 aria-labelledby="{{ chart_id|default:'retention-chart' }}-title {{ chart_id|default:'retention-chart' }}-desc"
+                 preserveAspectRatio="xMidYMid meet">
+                <title id="{{ chart_id|default:'retention-chart' }}-title">{% trans "Review retention over time" %}</title>
+                <desc id="{{ chart_id|default:'retention-chart' }}-desc">{% blocktrans with count=observed_count window=window_days %}Observed retention on {{ count }} dates within the displayed {{ window }}-day range. Blank dates have no review data.{% endblocktrans %}</desc>
+                <line x1="44" y1="16" x2="44" y2="178" stroke="var(--color-border)" stroke-width="1" />
+                <line x1="44" y1="178" x2="584" y2="178" stroke="var(--color-border)" stroke-width="1" />
+                <text x="38" y="22" text-anchor="end" fill="var(--color-charcoal)" font-size="12">100%</text>
+                <text x="38" y="101" text-anchor="end" fill="var(--color-charcoal)" font-size="12">50%</text>
+                <text x="38" y="181" text-anchor="end" fill="var(--color-charcoal)" font-size="12">0%</text>
+                {% for segment in line_segments %}<polyline points="{{ segment }}" fill="none" stroke="var(--color-primary-light)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />{% endfor %}
+                {% for point in points %}
+                    {% if point.has_data %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="5" fill="var(--color-surface)" stroke="var(--color-primary-light)" stroke-width="3">
+                        <title>{{ point.date|date:"M j, Y" }}: {{ point.percent }}% · {{ point.sample_count }} {% trans "reviews" %}</title>
+                    </circle>{% endif %}
+                {% endfor %}
+                <text x="44" y="205" fill="var(--color-charcoal)" font-size="12">{{ first_date|date:"M j" }}</text>
+                <text x="584" y="205" text-anchor="end" fill="var(--color-charcoal)" font-size="12">{{ last_date|date:"M j" }}</text>
+            </svg>
+            <figcaption>{% trans "Each point shows the share of successful review answers. Line segments connect consecutive days only; sparse history can make values change sharply." %}</figcaption>
+        </figure>
+        {% if latest %}<p class="mf-retention__sample">{% blocktrans with sample=latest.sample_count date=latest.date|date:"M j, Y" percent=latest.percent %}Latest: {{ percent }}% from {{ sample }} reviews on {{ date }}.{% endblocktrans %}</p>{% endif %}
+        <details>
+            <summary>{% trans "View retention data as a table" %}</summary>
+            <div class="table-responsive">
+                <table class="mf-dashboard__table">
+                    <caption>{% trans "Observed review retention by date" %}</caption>
+                    <thead><tr><th scope="col">{% trans "Date" %}</th><th scope="col">{% trans "Retention" %}</th><th scope="col">{% trans "Reviews" %}</th></tr></thead>
+                    <tbody>{% for point in points %}<tr><th scope="row">{{ point.date|date:"M j, Y" }}</th><td>{% if point.has_data %}{{ point.percent }}%{% else %}{% trans "No data" %}{% endif %}</td><td>{{ point.sample_count }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </details>
+        {% if not latest %}<p class="mf-retention__empty">{% trans "No review history in this window yet. Complete some reviews to see your retention trend." %}</p>{% endif %}
+    {% else %}
+        <p class="mf-retention__empty">{% trans "No review history in this window yet. Complete some reviews to see your retention trend." %}</p>
+    {% endif %}
+</section>

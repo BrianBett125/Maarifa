@@ -3,6 +3,8 @@ from . import views
 
 app_name = 'analytics'
 urlpatterns = [
+    path('retention/', views.retention, name='retention'),
+    path('retention/weak-topics/', views.weak_topics, name='weak_topics'),
     path('beacon/', views.beacon, name='beacon'),
     path('tracking/', views.set_tracking, name='set_tracking'),
     path('goals/', views.goals, name='goals'),

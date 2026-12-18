@@ -120,6 +120,10 @@ class ReviewLog(models.Model):
 
     session = models.ForeignKey(ReviewSession, on_delete=models.CASCADE, related_name='logs')
     card = models.ForeignKey(Card, on_delete=models.PROTECT, related_name='review_logs')
+    # Immutable scope at review time. Numeric snapshots preserve attribution even
+    # if a card is later moved or its topic is removed.
+    scope_deck_id = models.PositiveBigIntegerField(null=True, blank=True)
+    scope_topic_id = models.PositiveBigIntegerField(null=True, blank=True)
     token = models.UUIDField()
     grade = models.CharField(max_length=8, choices=Grade.choices)
     reviewed_at = models.DateTimeField(default=timezone.now)

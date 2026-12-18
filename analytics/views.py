@@ -25,6 +25,8 @@ from .events import record_event
 from .models import Goal, LearningEvent, Milestone
 from .dashboard import dashboard_data
 from .goals import configured_milestones, goal_progress, streak_snapshot
+from .retention import retention_chart_context, weakest_topics
+from .models import RetentionMetric
 
 BEACON_LIMIT_PER_MINUTE = 60
 
@@ -47,10 +49,58 @@ def dashboard(request):
         context['milestones'] = configured_milestones(request.user)
     if feature_enabled('goals', user=request.user):
         context['goal_progress'] = goal_progress(request.user)
+    if feature_enabled('flashcards', user=request.user):
+        context['retention_chart'] = retention_chart_context(
+            request.user, chart_id='dashboard-retention'
+        )
+        context['weakest_topics'] = weakest_topics(request.user)
     template = 'analytics/fragments/_dashboard_stats.html' if request.headers.get('HX-Request') == 'true' else 'analytics/dashboard.html'
     response = render(request, template, context)
     patch_vary_headers(response, ('HX-Request',))
     return response
+
+
+@login_required
+def retention(request):
+    """Render an owner-scoped retention chart fragment for all, deck, or topic."""
+    if not feature_enabled('flashcards', user=request.user):
+        return HttpResponse(status=404)
+    scope = request.GET.get('scope', RetentionMetric.Scope.ALL)
+    if scope == RetentionMetric.Scope.ALL:
+        scope_id = None
+    elif scope == RetentionMetric.Scope.DECK:
+        from assessment.models import Deck
+        try:
+            scope_id = int(request.GET.get('scope_id', ''))
+        except (TypeError, ValueError):
+            return HttpResponse(status=404)
+        if not Deck.objects.filter(pk=scope_id, owner=request.user).exists():
+            return HttpResponse(status=404)
+    elif scope == RetentionMetric.Scope.TOPIC:
+        from learning_logs.models import Topic
+        try:
+            scope_id = int(request.GET.get('scope_id', ''))
+        except (TypeError, ValueError):
+            return HttpResponse(status=404)
+        if not Topic.objects.filter(pk=scope_id, owner=request.user).exists():
+            return HttpResponse(status=404)
+    else:
+        return HttpResponse('Invalid retention scope.', status=400)
+    context = retention_chart_context(
+        request.user, scope=scope, scope_id=scope_id,
+        chart_id=f'retention-{scope}-{scope_id or "all"}',
+    )
+    template = 'analytics/fragments/_retention_chart.html'
+    return render(request, template, context)
+
+
+@login_required
+def weak_topics(request):
+    if not feature_enabled('flashcards', user=request.user):
+        return HttpResponse(status=404)
+    return render(request, 'analytics/fragments/_weak_topics.html', {
+        'weakest_topics': weakest_topics(request.user),
+    })
 
 
 class GoalForm(forms.ModelForm):

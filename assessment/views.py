@@ -18,6 +18,7 @@ from datetime import timedelta
 
 from core.config import feature_enabled
 from learning_logs.models import ContentTag, Entry, Tag
+from learning_logs.models import Topic
 
 from .forms import CardCreateForm, CardEditForm, CardFromSelectionForm, DeckForm
 from .models import Card, Deck
@@ -109,6 +110,7 @@ def deck(request, deck_id):
         ).values('object_id')
         cards = cards.filter(source_entry_id__in=tagged_entries)
     page_obj = Paginator(cards.order_by('pk'), 25).get_page(request.GET.get('page'))
+    from analytics.retention import retention_chart_context
     return _form_response(
         request,
         'assessment/deck.html',
@@ -123,6 +125,10 @@ def deck(request, deck_id):
             'tag_filter': tag_filter,
             'state_choices': Card.State.choices,
             'today': timezone.localdate(),
+            'retention_chart': retention_chart_context(
+                request.user, scope='deck', scope_id=owned_deck.pk,
+                chart_id=f'deck-retention-{owned_deck.pk}',
+            ),
         },
     )
 
@@ -292,10 +298,18 @@ def reverse_topic(entry):
 def review(request):
     if not _enabled(request):
         return HttpResponse(status=404)
+    topic_id = request.GET.get('topic')
+    topic = None
+    if topic_id is not None:
+        try:
+            topic_id = int(topic_id)
+        except (TypeError, ValueError):
+            return HttpResponse(status=404)
+        topic = get_object_or_404(Topic, pk=topic_id, owner=request.user)
     active = ReviewSession.objects.filter(owner=request.user, finished_at__isnull=True).first()
-    queue, catch_up = queue_for(request.user) if not active else ([], active.catch_up)
+    queue, catch_up = queue_for(request.user, topic_id=topic_id) if not active else ([], active.catch_up)
     return render(request, 'assessment/review_start.html', {
-        'session': active, 'due_count': len(queue), 'catch_up': catch_up,
+        'session': active, 'due_count': len(queue), 'catch_up': catch_up, 'topic': topic,
     })
 
 
@@ -304,7 +318,16 @@ def review(request):
 def review_start(request):
     if not _enabled(request):
         return HttpResponse(status=404)
-    session = start_session(request.user)
+    topic_id = request.POST.get('topic_id')
+    if topic_id:
+        try:
+            topic_id = int(topic_id)
+        except (TypeError, ValueError):
+            return HttpResponse(status=404)
+        get_object_or_404(Topic, pk=topic_id, owner=request.user)
+    else:
+        topic_id = None
+    session = start_session(request.user, topic_id=topic_id)
     if session.finished_at:
         return redirect('assessment:review_summary', session_id=session.pk)
     return redirect('assessment:review_card', session_id=session.pk)

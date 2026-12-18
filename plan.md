@@ -997,13 +997,13 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **B:**
   - `RetentionMetric(user, scope deck|topic|all, scope_id, retention, window_days, computed_at)` derived **only** from `ReviewLog` (retention = share of review-state answers graded Good or Easy in the window); `rebuild_retention` command; nightly `ComputeRetention` task.
   - `SweepDueReviews` beat task (a `ScheduleConfig` row): at most one email per user per local day when due cards >= `reminders.min_due` and no review happened today; reuses G2.4 preferences, quiet hours, opt-out and idempotency (EC-31).
-- **Contract (key entries):** `retention` GET (fragment with chart); weak-topics list endpoint.
+- **Contract (key entries):** `retention` GET (fragment with chart); weak-topics list endpoint. See [`docs/contracts/g3-5-retention.md`](docs/contracts/g3-5-retention.md).
 - **F:** retention line chart (SVG) on the dashboard and per deck; "Weakest topics" list (lowest retention, with card counts and a "Review these" link); reminder controls in Settings.
 - **Config:** `reminders.min_due` (10), `retention.window_days` (30); revision `ScheduleConfig` row.
 - **Edge cases:** EC-31, EC-38.
 - **Acceptance:**
-  - [ ] Retention is recomputable from `ReviewLog` byte for byte and is owner-scoped.
-  - [ ] A due review triggers exactly one reminder per local day, DST-safe.
+  - [x] Retention is recomputable from `ReviewLog` byte for byte and is owner-scoped.
+  - [x] A due review triggers exactly one reminder per local day, DST-safe.
 - **Tests / evals:** gate (derivation, rebuild, reminder idempotency, DST). Corpus eval: retention rebuild-and-diff.
 - **Old ref:** 58, 59.
 
@@ -1655,7 +1655,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G3.2 | Study schedules | Done | 2026-12-18 | Deterministic prerequisite-first scheduling within selected weekdays and daily minutes; overload warnings report unscheduled lessons and the capacity shortfall; regeneration preserves done items; configurable defaults, owner-scoped schedule/status routes, responsive week/agenda views, and live capacity hint. Full suite: 1,532 passed, 1 skipped. |
 | G3.3 | Decks and cards | Done | 2026-12-18 | Owner-scoped decks and basic/cloze cards, sanitized content, source-note links, suspend/bury controls, accessible responsive card selection, cloze eval corpus, and feature/config seeds. Full suite: 1,580 passed, 1 skipped, 95.51% coverage; browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
-| G3.5 | Retention tracking and revision reminders | Todo | | |
+| G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Todo | | |
 | G4.1 | Gateway, contract, embeddings, isolation guard | Blocked (OD-1) | | |
 | G4.2 | Summaries and explanations | Todo | | |

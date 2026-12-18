@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from core.models import Setting
 from core.values import ScopeType, ValueType
@@ -9,6 +10,7 @@ from learning_logs.models import Entry, Topic
 
 from analytics.models import Goal, LearningEvent, Milestone
 from core.models import FeatureFlag
+from assessment.models import Card, Deck, ReviewLog, ReviewSession
 
 
 pytestmark = pytest.mark.django_db
@@ -33,6 +35,57 @@ def test_topic_page_enables_tracking_only_for_opted_in_user(client, user):
     )
     disabled = client.get(reverse('learning_logs:topic', args=[topic.pk]))
     assert f'data-analytics-entry="{entry.pk}"' not in disabled.content.decode()
+
+
+def test_retention_fragments_are_authenticated_feature_gated_and_owner_scoped(client, user):
+    from django.contrib.auth.models import User
+
+    own_deck = Deck.objects.create(owner=user, name='Own')
+    other = User.objects.create_user('retention-view-other', password='pass-12345')
+    foreign_deck = Deck.objects.create(owner=other, name='Private')
+    client.force_login(user)
+    url = reverse('analytics:retention')
+    assert client.get(url).status_code == 404
+    FeatureFlag.objects.update_or_create(key='flashcards', defaults={'enabled': True, 'rollout': {}})
+    assert client.get(url).status_code == 200
+    assert client.get(url, {'scope': 'deck', 'scope_id': foreign_deck.pk}).status_code == 404
+    assert client.get(url, {'scope': 'deck', 'scope_id': own_deck.pk}).status_code == 200
+    assert client.get(url, {'scope': 'unknown'}).status_code == 400
+
+
+def test_dashboard_includes_retention_and_weak_topic_panels_when_flashcards_enabled(client, user):
+    FeatureFlag.objects.update_or_create(key='dashboard', defaults={'enabled': True, 'rollout': {}})
+    FeatureFlag.objects.update_or_create(key='flashcards', defaults={'enabled': True, 'rollout': {}})
+    client.force_login(user)
+    response = client.get(reverse('dashboard:dashboard'))
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert 'Observed review retention' in html
+    assert 'Weakest topics' in html
+
+
+def test_weak_topics_fragment_uses_only_owned_topic_retention(client, user):
+    from django.contrib.auth.models import User
+
+    topic = Topic.objects.create(owner=user, text='Owned topic')
+    foreign = User.objects.create_user('weak-topic-other', password='pass-12345')
+    Topic.objects.create(owner=foreign, text='Private topic')
+    FeatureFlag.objects.update_or_create(key='flashcards', defaults={'enabled': True, 'rollout': {}})
+    session = ReviewSession.objects.create(owner=user, finished_at=timezone.now())
+    deck = Deck.objects.create(owner=user, name='Topic deck', topic=topic)
+    card = Card.objects.create(deck=deck, front_md='Q', back_md='A')
+    ReviewLog.objects.create(
+        session=session, card=card, token=uuid4(), grade=ReviewLog.Grade.AGAIN,
+        reviewed_at=timezone.now(), ease_before='2.50', ease_after='2.30',
+        state_before='review', state_after='learning',
+    )
+    from analytics.retention import rebuild_retention
+    rebuild_retention(user)
+    client.force_login(user)
+    response = client.get(reverse('analytics:weak_topics'))
+    assert response.status_code == 200
+    assert 'Owned topic' in response.content.decode()
+    assert 'Private topic' not in response.content.decode()
 
 
 def test_beacon_accepts_owned_open_and_duration_events(client, user):
