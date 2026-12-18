@@ -1,0 +1,17 @@
+[
+  {
+    "name": "biology-two-facts",
+    "source": "{{c1::Mitosis}} produces {{c2::two daughter cells}}.",
+    "cards": [
+      ["[…] produces two daughter cells.", "Mitosis produces two daughter cells."],
+      ["Mitosis produces […].", "Mitosis produces two daughter cells."]
+    ]
+  },
+  {
+    "name": "repeated-index",
+    "source": "{{c1::Oxygen}} and {{c1::hydrogen}} form water.",
+    "cards": [
+      ["[…] and […] form water.", "Oxygen and hydrogen form water."]
+    ]
+  }
+]

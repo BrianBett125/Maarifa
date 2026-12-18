@@ -1,0 +1,28 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% if is_edit %}{% trans "Edit card" %}{% else %}{% trans "Add card" %}{% endif %} · {{ deck.name }} · Maarifa{% endblock title %}
+{% block page_header %}
+  <header class="mf-page-header">
+    <div><a class="mf-assessment__back" href="{% url 'assessment:deck' deck.pk %}">{% trans "Back to" %} {{ deck.name }}</a><p class="mf-page-header__eyebrow">{% trans "STUDY DECK" %}</p><h1 class="mf-page-header__title">{% if is_edit %}{% trans "Edit card" %}{% else %}{% trans "Add a card" %}{% endif %}</h1>
+      <p class="mf-page-header__subtitle">{% trans "Write clear prompts and answers in Markdown." %}</p></div>
+  </header>
+{% endblock page_header %}
+{% block content %}
+  <div class="mf-assessment">
+    <section class="mf-card mf-card-editor" aria-labelledby="card-editor-heading">
+      <h2 class="visually-hidden" id="card-editor-heading">{% if is_edit %}{% trans "Edit card details" %}{% else %}{% trans "New card details" %}{% endif %}</h2>
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert">{% trans "Check the card text and try again." %}{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      <form method="post" action="{% if is_edit %}{% url 'assessment:card_edit' card.pk %}{% else %}{% url 'assessment:card_create' deck.pk %}{% endif %}">
+        {% csrf_token %}
+        {% if not is_edit %}<div class="mf-field"><label for="{{ form.kind.id_for_label }}">{% trans "Card type" %}</label>{{ form.kind|field_control }}{% for error in form.kind.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>{% else %}<p class="mf-card-editor__kind">{% trans "Card type" %}: {{ card.get_kind_display }}</p>{% endif %}
+        {% if not is_edit %}<p class="mf-field-hint" data-cloze-help>{% trans "For a cloze card, wrap each answer like {{c1::answer}}. Reuse an index to hide related answers together." %}</p>{% endif %}
+        <div class="mf-split mf-card-editor__split">
+          <div class="mf-field"><label for="{{ form.front_md.id_for_label }}">{{ form.front_md.label }}</label>{{ form.front_md|field_control }}{% for error in form.front_md.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+          <div class="mf-field"><label for="{{ form.back_md.id_for_label }}">{{ form.back_md.label }}{% if not is_edit %}<span class="mf-field-hint">{% trans "Optional for cloze cards" %}</span>{% endif %}</label>{{ form.back_md|field_control }}{% for error in form.back_md.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}{% if not is_edit %}<p class="mf-field-hint">{% trans "Basic cards need an answer. Cloze cards reveal the full sentence automatically." %}</p>{% endif %}</div>
+        </div>
+        <div class="mf-card-editor__actions"><button class="mf-btn mf-btn--primary" type="submit">{% if is_edit %}{% trans "Save card" %}{% else %}{% trans "Create card" %}{% endif %}</button><a class="mf-btn mf-btn--ghost" href="{% url 'assessment:deck' deck.pk %}">{% trans "Cancel" %}</a></div>
+      </form>
+    </section>
+  </div>
+{% endblock content %}

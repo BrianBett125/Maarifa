@@ -1,0 +1,80 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{{ deck.name }} · {% trans "Flashcards" %} · Maarifa{% endblock title %}
+{% block page_header %}
+  <header class="mf-page-header mf-page-header--assessment">
+    <div>
+      <a class="mf-assessment__back" href="{% url 'assessment:decks' %}">{% trans "All decks" %}</a>
+      <p class="mf-page-header__eyebrow">{% if deck.topic %}{{ deck.topic.text }}{% else %}{% trans "STUDY DECK" %}{% endif %}</p>
+      <h1 class="mf-page-header__title">{{ deck.name }}</h1>
+      <p class="mf-page-header__subtitle">{{ card_count }} {% trans "cards in this deck" %}</p>
+    </div>
+    <div class="mf-page-header__actions">
+      <a class="mf-btn mf-btn--primary" href="{% url 'assessment:card_create' deck.pk %}">{% trans "Add card" %}</a>
+      {% if card_count == 0 %}
+        <form action="{% url 'assessment:deck_delete' deck.pk %}" method="post" data-confirm-trigger data-confirm-target="delete-deck-dialog" data-confirm-action="{% url 'assessment:deck_delete' deck.pk %}" data-confirm-message="{% trans 'Delete this empty deck?' %}">{% csrf_token %}<button class="mf-btn mf-btn--danger" type="submit">{% trans "Delete empty deck" %}</button></form>
+      {% else %}<span class="mf-field-hint">{% trans "Remove all cards before deleting this deck." %}</span>{% endif %}
+    </div>
+  </header>
+{% endblock page_header %}
+{% block content %}
+  <div class="mf-assessment">
+    <section class="mf-card mf-assessment__deck-settings" aria-labelledby="deck-settings-heading">
+      <details>
+        <summary id="deck-settings-heading">{% trans "Edit deck details" %}</summary>
+        <form action="{% url 'assessment:deck_edit' deck.pk %}" method="post" class="mf-assessment__deck-edit">
+          {% csrf_token %}
+          <div class="mf-field"><label for="{{ form.name.id_for_label }}">{% trans "Deck name" %}</label>{{ form.name|field_control }}{% for error in form.name.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+          <div class="mf-field"><label for="{{ form.topic.id_for_label }}">{% trans "Topic" %}</label>{{ form.topic|field_control }}{% for error in form.topic.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+          <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Save deck" %}</button>
+        </form>
+      </details>
+    </section>
+
+    <form method="get" action="{% url 'assessment:deck' deck.pk %}" class="mf-assessment__filters" aria-label="{% trans 'Filter cards' %}">
+      <div class="mf-field"><label for="card-state-filter">{% trans "State" %}</label><select class="form-select" id="card-state-filter" name="state"><option value="">{% trans "All states" %}</option>{% for value, label in state_choices %}<option value="{{ value }}"{% if state_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="mf-field"><label for="card-tag-filter">{% trans "Source tag" %}</label><select class="form-select" id="card-tag-filter" name="tag"><option value="">{% trans "All tags" %}</option>{% for tag in tags %}<option value="{{ tag.slug }}"{% if tag_filter == tag.slug %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}</select></div>
+      <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Apply filters" %}</button>
+      {% if state_filter or tag_filter %}<a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'assessment:deck' deck.pk %}">{% trans "Clear" %}</a>{% endif %}
+    </form>
+
+    {% if cards %}
+      <div class="mf-assessment__table-wrap">
+        <table class="mf-table mf-assessment__table">
+          <thead><tr><th scope="col">{% trans "Front" %}</th><th scope="col">{% trans "Back" %}</th><th scope="col">{% trans "Kind and state" %}</th><th scope="col">{% trans "Source" %}</th><th scope="col"><span class="visually-hidden">{% trans "Actions" %}</span></th></tr></thead>
+          <tbody>
+            {% for card in cards %}
+              <tr>
+                <td><div class="mf-markdown-content mf-assessment__side">{{ card.front_html|safe }}</div></td>
+                <td><div class="mf-markdown-content mf-assessment__side">{{ card.back_html|safe }}</div></td>
+                <td><span class="mf-badge">{{ card.get_kind_display }}</span><span class="mf-badge">{{ card.get_state_display }}</span>{% if card.buried_until and card.buried_until > today %}<p class="mf-field-hint">{% blocktrans with date=card.buried_until|date:'M j' %}Buried until {{ date }}{% endblocktrans %}</p>{% endif %}</td>
+                <td>{% if card.source_entry %}{% if card.source_entry.deleted_at or card.source_entry.topic.deleted_at %}<span class="mf-field-hint">{% trans "Entry unavailable" %}</span>{% else %}<a href="{% url 'learning_logs:topic' card.source_entry.topic_id %}#entry-{{ card.source_entry_id }}">{{ card.source_entry.display_title }}</a>{% endif %}{% else %}<span class="mf-field-hint">{% trans "No linked note" %}</span>{% endif %}</td>
+                <td>
+                  <div class="mf-assessment__row-actions">
+                    <a class="mf-btn mf-btn--ghost mf-btn--sm" href="{% url 'assessment:card_edit' card.pk %}">{% trans "Edit" %}</a>
+                    <form action="{% url 'assessment:card_suspend' card.pk %}" method="post">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% if card.state == 'suspended' %}{% trans "Resume" %}{% else %}{% trans "Suspend" %}{% endif %}</button></form>
+                    <form action="{% url 'assessment:card_bury' card.pk %}" method="post">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Bury until tomorrow" %}</button></form>
+                    <form action="{% url 'assessment:card_delete' card.pk %}" method="post" data-confirm-trigger data-confirm-target="delete-card-dialog" data-confirm-action="{% url 'assessment:card_delete' card.pk %}" data-confirm-message="{% trans 'Delete this card?' %}">{% csrf_token %}<button class="mf-btn mf-btn--danger mf-btn--sm" type="submit">{% trans "Delete" %}</button></form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj.has_other_pages %}<nav class="mf-pagination" aria-label="{% trans 'Card pages' %}"><p>{% blocktrans with current=page_obj.number total=page_obj.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</p><ul class="mf-pagination__list"><li>{% if page_obj.has_previous %}<a class="mf-pagination__link" href="?page={{ page_obj.previous_page_number }}&amp;state={{ state_filter }}&amp;tag={{ tag_filter }}">{% trans "Previous" %}</a>{% endif %}</li><li>{% if page_obj.has_next %}<a class="mf-pagination__link" href="?page={{ page_obj.next_page_number }}&amp;state={{ state_filter }}&amp;tag={{ tag_filter }}">{% trans "Next" %}</a>{% endif %}</li></ul></nav>{% endif %}
+    {% else %}
+      <div class="mf-empty"><div class="mf-empty__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="book-open" only %}</div><h2>{% if state_filter or tag_filter %}{% trans "No cards match these filters" %}{% else %}{% trans "This deck is ready for its first card" %}{% endif %}</h2>
+        <p>{% trans "Add a basic question, write a cloze deletion, or make a card from one of your notes." %}</p>{% if not state_filter and not tag_filter %}<a class="mf-btn mf-btn--primary" href="{% url 'assessment:card_create' deck.pk %}">{% trans "Add the first card" %}</a>{% endif %}</div>
+    {% endif %}
+  </div>
+  {% trans "Delete card" as delete_card_title %}
+  {% trans "Delete deck" as delete_deck_title %}
+  {% trans "This card will be permanently removed." as delete_card_message %}
+  {% trans "This empty deck will be permanently removed." as delete_deck_message %}
+  {% trans "Confirm delete" as confirm_delete_label %}
+  {% trans "Cancel" as cancel_delete_label %}
+  {% include "theme/components/confirm.html" with id="delete-card-dialog" title=delete_card_title message=delete_card_message confirm_label=confirm_delete_label cancel_label=cancel_delete_label csrf_token=csrf_token only %}
+  {% include "theme/components/confirm.html" with id="delete-deck-dialog" title=delete_deck_title message=delete_deck_message confirm_label=confirm_delete_label cancel_label=cancel_delete_label csrf_token=csrf_token only %}
+{% endblock content %}

@@ -1,0 +1,85 @@
+import pytest
+from django.contrib.auth.models import User
+from django.test import Client
+from django.urls import reverse
+
+from assessment.models import Card, Deck
+from core.models import FeatureFlag
+from core.rbac import assign_owner_role
+from learning_logs.models import Entry, Topic
+
+
+@pytest.mark.browser
+@pytest.mark.responsive
+@pytest.mark.django_db(transaction=True)
+def test_make_card_from_note_selection_is_accessible_and_responsive(live_server):
+    pytest.importorskip('playwright.sync_api', reason='Playwright is a dev dependency')
+    axe_module = pytest.importorskip('axe_playwright_python.sync_playwright')
+    from playwright.sync_api import sync_playwright
+
+    user = User.objects.create_user(
+        'assessment-browser', password='browser-pass-123', email='cards@example.test'
+    )
+    assign_owner_role(user)
+    FeatureFlag.objects.update_or_create(
+        key='flashcards', defaults={'enabled': True, 'rollout': {}}
+    )
+    topic = Topic.objects.create(owner=user, text='Plant biology')
+    entry = Entry.objects.create(
+        topic=topic,
+        title='Cell walls',
+        body_markdown='Plant cell walls contain cellulose and provide structure.',
+    )
+    deck = Deck.objects.create(owner=user, name='Biology', topic=topic)
+    session = Client()
+    session.force_login(user)
+    with sync_playwright() as playwright:
+        try:
+            browser = playwright.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f'Chromium is not installed: {exc}')
+        context = browser.new_context(viewport={'width': 1280, 'height': 900})
+        context.add_cookies([
+            {
+                'name': 'sessionid',
+                'value': session.cookies['sessionid'].value,
+                'url': live_server.url,
+            }
+        ])
+        page = context.new_page()
+        page.goto(live_server.url + reverse('learning_logs:topic', args=[topic.pk]))
+        page.get_by_text('Make a card from this note').click()
+        page.evaluate(
+            """() => {
+              const node = document.querySelector('.mf-entry__body p').firstChild;
+              const start = node.textContent.indexOf('cellulose');
+              const range = document.createRange();
+              range.setStart(node, start);
+              range.setEnd(node, start + 'cellulose'.length);
+              const selection = window.getSelection();
+              selection.removeAllRanges();
+              selection.addRange(range);
+              document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+            }"""
+        )
+        assert page.locator('#card-front-%s' % entry.pk).input_value() == 'cellulose'
+        page.locator('#card-back-%s' % entry.pk).fill('A structural carbohydrate.')
+        page.get_by_role('button', name='Create card').click()
+        page.wait_for_url(lambda url: f'/topics/{topic.pk}/' in str(url))
+
+        page.goto(live_server.url + reverse('assessment:deck', args=[deck.pk]))
+        for width in (320, 375, 768, 1280, 1440):
+            page.set_viewport_size({'width': width, 'height': 900})
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        axe = axe_module.Axe()
+        result = axe.run(page)
+        assert result.violations_count == 0, result.generate_report()
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.wait_for_timeout(250)
+        dark_result = axe.run(page)
+        assert dark_result.violations_count == 0, dark_result.generate_report()
+        context.close()
+        browser.close()
+
+    card = Card.objects.get(deck=deck, source_entry=entry)
+    assert card.front_md == 'cellulose'

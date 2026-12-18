@@ -1,0 +1,64 @@
+{% extends "theme/base.html" %}
+{% load i18n static maarifa %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% trans "Flashcards" %} · Maarifa{% endblock title %}
+{% block page_header %}
+  <header class="mf-page-header">
+    <div>
+      <p class="mf-page-header__eyebrow">{% trans "LEARNING TOOLKIT" %}</p>
+      <h1 class="mf-page-header__title">{% trans "Flashcards" %}</h1>
+      <p class="mf-page-header__subtitle">{% trans "Turn your notes into questions you can return to." %}</p>
+    </div>
+  </header>
+{% endblock page_header %}
+{% block content %}
+  <div class="mf-assessment">
+    <section class="mf-card mf-assessment__create" aria-labelledby="deck-create-heading">
+      <div class="mf-card__header"><h2 class="mf-card__title" id="deck-create-heading">{% trans "Create a deck" %}</h2></div>
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert">{% trans "Check the deck details and try again." %}</div>{% endif %}
+      <form method="post" action="{% url 'assessment:decks' %}">
+        {% csrf_token %}
+        <div class="mf-field">
+          <label for="{{ form.name.id_for_label }}">{% trans "Deck name" %}</label>
+          {{ form.name|field_control }}
+          {% for error in form.name.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="mf-field">
+          <label for="{{ form.topic.id_for_label }}">{% trans "Topic" %} <span class="mf-field-hint">{% trans "Optional" %}</span></label>
+          {{ form.topic|field_control }}
+          {% for error in form.topic.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="mf-btn mf-btn--primary">{% trans "Create deck" %}</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="deck-list-heading">
+      <div class="mf-assessment__section-heading">
+        <div><p class="mf-page-header__eyebrow">{% trans "YOUR LIBRARY" %}</p><h2 id="deck-list-heading">{% trans "Your decks" %}</h2></div>
+        <span class="mf-badge">{{ page_obj.paginator.count }} {% trans "decks" %}</span>
+      </div>
+      {% if decks %}
+        <div class="mf-assessment__deck-grid">
+          {% for deck in decks %}
+            <article class="mf-card mf-deck-card">
+              <div class="mf-deck-card__mark" aria-hidden="true">{% include "theme/components/icon.html" with name="book-open" only %}</div>
+              <div class="mf-deck-card__body">
+                <h3><a href="{% url 'assessment:deck' deck.pk %}">{{ deck.name }}</a></h3>
+                {% if deck.topic %}<p class="mf-deck-card__meta">{{ deck.topic.text }}</p>{% else %}<p class="mf-deck-card__meta">{% trans "Personal deck" %}</p>{% endif %}
+                <p class="mf-deck-card__meta">{{ deck.card_count }} {% trans "cards" %}</p>
+              </div>
+              <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'assessment:deck' deck.pk %}">{% trans "Open deck" %}</a>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mf-empty">
+          <div class="mf-empty__icon" aria-hidden="true">{% include "theme/components/icon.html" with name="book-open" only %}</div>
+          <h3>{% trans "Your first deck starts here" %}</h3>
+          <p>{% trans "Create a deck, then add basic questions or cloze cards from your notes." %}</p>
+        </div>
+      {% endif %}
+      {% if page_obj.has_other_pages %}<nav class="mf-pagination" aria-label="{% trans 'Deck pages' %}"><p>{% blocktrans with current=page_obj.number total=page_obj.paginator.num_pages %}Page {{ current }} of {{ total }}{% endblocktrans %}</p><ul class="mf-pagination__list"><li>{% if page_obj.has_previous %}<a class="mf-pagination__link" href="?page={{ page_obj.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}</li><li>{% if page_obj.has_next %}<a class="mf-pagination__link" href="?page={{ page_obj.next_page_number }}">{% trans "Next" %}</a>{% endif %}</li></ul></nav>{% endif %}
+    </section>
+  </div>
+{% endblock content %}

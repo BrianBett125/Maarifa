@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'core',
     'analytics',
     'paths.apps.PathsConfig',
+    'assessment.apps.AssessmentConfig',
     'notifications.apps.NotificationsConfig',
     'learning_logs',
     'search',

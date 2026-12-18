@@ -1,5 +1,7 @@
 {% extends "learning_logs/base.html" %}
+{% load static %}
 {% load i18n maarifa %}
+{% block head %}{{ block.super }}{% if flashcards_enabled %}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endif %}{% endblock head %}
 {% block page_header %}
     {% url 'learning_logs:new_entry' topic.id as new_entry_url %}
     {% trans "Your notes and reflections in one place." as topic_subtitle %}
@@ -42,3 +44,4 @@
          aria-live="polite"
          tabindex="-1">{% include "learning_logs/fragments/_entries_list.html" %}</div>
 {% endblock content %}
+{% block scripts %}{{ block.super }}{% if flashcards_enabled %}<script type="module" src="{% static 'assessment/selection.js' %}"></script>{% endif %}{% endblock scripts %}

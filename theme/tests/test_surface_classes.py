@@ -23,6 +23,7 @@ from django.conf import settings
 
 THEME_DIR = Path(settings.BASE_DIR) / 'theme'
 CSS_DIR = THEME_DIR / 'static' / 'theme' / 'css'
+ASSESSMENT_DIR = Path(settings.BASE_DIR) / 'assessment'
 
 # The templates Phase F5 ships: the two auth screens, their field partial, and
 # the four error pages with their shared card.
@@ -63,7 +64,9 @@ def _mf_classes_used(templates) -> set[str]:
 def _mf_classes_defined() -> set[str]:
     """Every ``mf-*`` class selector the authored stylesheets define."""
     defined: set[str] = set()
-    for path in sorted(CSS_DIR.glob('*.css')):
+    for path in sorted(CSS_DIR.glob('*.css')) + sorted(
+        ASSESSMENT_DIR.joinpath('static').rglob('*.css')
+    ):
         defined.update(re.findall(r'\.(mf-[a-z0-9_-]+)', path.read_text()))
     return defined
 
@@ -116,3 +119,13 @@ def test_the_f7_surfaces_use_only_design_system_classes():
 
 def test_the_f8_surfaces_use_only_design_system_classes():
     _assert_only_defined_classes(F8_TEMPLATES)
+
+
+ASSESSMENT_TEMPLATES = tuple(
+    (ASSESSMENT_DIR / 'templates' / 'assessment' / name)
+    for name in ('decks.html', 'deck.html', 'card_form.html', 'card_from_selection.html')
+)
+
+
+def test_assessment_surfaces_use_only_design_system_classes():
+    _assert_only_defined_classes(ASSESSMENT_TEMPLATES)

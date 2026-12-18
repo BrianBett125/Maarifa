@@ -95,7 +95,9 @@ def test_milestones_are_idempotent_and_new_thresholds_apply_retroactively(user):
 def test_goals_routes_are_owner_scoped_and_progress_uses_aggregates(client, user):
     configure_flag('goals')
     goal = Goal.objects.create(user=user, metric='minutes', target=60, period='daily')
-    DailyAggregate.objects.create(user=user, date=django_timezone.localdate(), minutes=30, events=1)
+    DailyAggregate.objects.create(
+        user=user, date=django_timezone.localdate(), minutes=30, events=1
+    )
     client.force_login(user)
     response = client.get(reverse('analytics:goals'))
     assert response.status_code == 200
