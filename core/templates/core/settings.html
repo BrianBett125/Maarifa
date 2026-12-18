@@ -36,6 +36,13 @@
         <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:password_change' %}">Change password</a>
       </section>
 
+      <section aria-labelledby="settings-ai-heading">
+        <h2 id="settings-ai-heading">{% trans "AI use" %}</h2>
+        <p>{% trans "Review your recent AI requests and update whether your learning text may be sent to the configured local model runtime." %}</p>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'llm:usage' %}">{% trans "View AI usage" %}</a>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'llm:consent' %}">{% trans "Manage AI consent" %}</a>
+      </section>
+
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary">Save preferences</button>
       </div>

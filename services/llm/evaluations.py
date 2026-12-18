@@ -103,11 +103,14 @@ def evaluate_live_g44_quality():
 
     expected_recommendations, predicted_recommendations = set(), set()
     recommendation_errors = []
+    recommendation_models = set()
     for case in corpus['recommendations']:
         payload = case['input']
         try:
             validate_input('recommend', payload)
             generated = adapter.generate('recommend', payload, output_schema_for_payload('recommend', payload))
+            if generated.get('model'):
+                recommendation_models.add(str(generated['model'])[:120])
             output = generated['output']
             validate_output('recommend', output)
             expected_recommendations.update(tuple(row) for row in case['relevant'])
@@ -120,16 +123,20 @@ def evaluate_live_g44_quality():
     results['recommendation_relevance'] = {
         'score': 0.0 if recommendation_errors else recommendation_score,
         'error': ','.join(recommendation_errors) or None,
+        'model': ','.join(sorted(recommendation_models)),
         'details': {'metric': 'recommendation_relevance_f1', 'cases': len(corpus['recommendations'])},
     }
 
     gap_matches = gap_fp = gap_fn = 0
     gap_errors = []
+    gap_models = set()
     for case in corpus['gaps']:
         payload = case['input']
         try:
             validate_input('gaps', payload)
             generated = adapter.generate('gaps', payload, output_schema_for_payload('gaps', payload))
+            if generated.get('model'):
+                gap_models.add(str(generated['model'])[:120])
             output = generated['output']
             validate_output('gaps', output)
             expected = {_normal_topic(topic) for topic in case['expected']}
@@ -150,15 +157,19 @@ def evaluate_live_g44_quality():
     results['gap_agreement'] = {
         'score': 0.0 if gap_errors else gap_score,
         'error': ','.join(gap_errors) or None,
+        'model': ','.join(sorted(gap_models)),
         'details': {'metric': 'labeled_topic_f1', 'cases': len(corpus['gaps'])},
     }
 
     objective_scores, objective_errors = [], []
+    objective_models = set()
     for case in corpus['objectives']:
         payload = case['input']
         try:
             validate_input('objectives', payload)
             generated = adapter.generate('objectives', payload, output_schema_for_payload('objectives', payload))
+            if generated.get('model'):
+                objective_models.add(str(generated['model'])[:120])
             output = generated['output']
             validate_output('objectives', output)
             text = ' '.join(output['objectives']).casefold()
@@ -175,6 +186,7 @@ def evaluate_live_g44_quality():
     results['objectives_quality'] = {
         'score': 0.0 if objective_errors else sum(objective_scores) / len(objective_scores),
         'error': ','.join(objective_errors) or None,
+        'model': ','.join(sorted(objective_models)),
         'details': {'metric': 'minimum_concept_coverage_actionability', 'cases': len(corpus['objectives'])},
     }
     return results

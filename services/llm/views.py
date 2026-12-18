@@ -288,7 +288,7 @@ def ai_usage(request):
 @require_GET
 def ai_costs(request):
     from datetime import timedelta
-    from .models import LLMAudit
+    from .models import AIQualityRun, LLMAudit
 
     if not has(request.user, 'llm.costs.view'):
         return HttpResponse(status=404)
@@ -308,6 +308,12 @@ def ai_costs(request):
     max_calls = max((row['calls'] for row in bars), default=1)
     for row in bars:
         row['percentage'] = round(row['calls'] * 100 / max_calls)
-    response = render(request, 'llm/costs.html', {'summary': summary, 'daily': daily, 'daily_bars': bars})
+    quality_runs = AIQualityRun.objects.order_by(
+        'capability', '-created_at', '-pk',
+    ).distinct('capability')
+    response = render(request, 'llm/costs.html', {
+        'summary': summary, 'daily': daily, 'daily_bars': bars,
+        'quality_runs': quality_runs,
+    })
     response['Cache-Control'] = 'no-store'
     return response

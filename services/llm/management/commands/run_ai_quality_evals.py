@@ -8,7 +8,7 @@ from services.llm.models import AIQualityRun
 
 
 class Command(BaseCommand):
-    help = 'Evaluate versioned offline AI contract fixtures and fail below configured thresholds.'
+    help = 'Evaluate versioned AI contract fixtures or live probes and fail below configured thresholds.'
 
     def add_arguments(self, parser):
         parser.add_argument('--self-test', action='store_true', help='Verify a broken required output fails evaluation.')

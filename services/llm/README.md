@@ -110,11 +110,14 @@ quality metrics for recommendation relevance, gap agreement, and objective
 coverage/actionability; these run only with `--live` and the configured local
 model adapter. Their thresholds are independently configurable.
 
-`/ai/usage/` shows each learner's last 30 days of audited calls, cache rate,
-tokens, configured cost estimates, and budget state. `/ai/costs/` requires the
+`/ai/usage/` is linked from Settings and shows each learner's last 30 days of
+audited calls, cache rate, tokens, configured cost estimates, and budget state.
+Settings also links to consent management. `/ai/costs/` requires the
 `llm.costs.view` domain permission (the `ai-operator` role is seeded for
 operator assignment) and groups the same privacy-minimized ledger by date,
-capability, and user. The audit contains no prompt or generated text.
+capability, and user. It also shows the latest score, threshold, result, suite,
+model, and time for each recorded quality evaluation. The audit contains no
+prompt or generated text.
 
 Cost estimates are unset until an operator fills `ai.model_rates` with exact
 model names and `input_usd_per_million` / `output_usd_per_million` rates. Set
