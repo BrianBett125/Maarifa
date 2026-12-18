@@ -81,6 +81,8 @@ def _cache_key(capability, payload, user_id):
 
 def _validated_output(capability, result, payload, schema):
     output = validate_output(capability, result, schema=schema)
+    if capability == 'grade' and len(output['grades']) != len(payload['items']):
+        raise InvalidOutput('Every open answer needs one grade result.')
     if capability == 'summarize':
         limit = payload.get('max_words', 150)
         if type(limit) is int and len(output['summary'].split()) > limit:

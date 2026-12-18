@@ -67,10 +67,15 @@
           "kind": "open",
           "prompt_md": "What forms plant cell walls?",
           "explanation_md": "Cellulose forms the wall.",
-          "model_answer": "Cellulose."
+          "model_answer": "Cellulose.",
+          "grading_rubric": "Correct: identifies cellulose; partial: identifies a plant polysaccharide; incorrect: names another compound."
         }
       ]
     }
+  },
+  "grade": {
+    "input": {"items": [{"prompt": "What forms plant cell walls?", "rubric": "Correct: cellulose.", "answer": "Cellulose."}]},
+    "output": {"grades": [{"grade": "correct", "feedback": "You identified cellulose, which matches the rubric."}]}
   },
   "cards": {
     "input": {

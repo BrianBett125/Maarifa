@@ -4,7 +4,11 @@ from . import views, quiz_views
 
 app_name = 'assessment'
 urlpatterns = [
+    path('cards/propose/<int:entry_id>/', views.cards_propose, name='cards_propose'),
+    path('cards/accept/<int:entry_id>/', views.cards_accept, name='cards_accept'),
+    path('cards/proposals/<int:proposal_id>/dismiss/', views.cards_dismiss, name='cards_dismiss'),
     path('quizzes/', quiz_views.quizzes, name='quizzes'),
+    path('quizzes/generate/<int:entry_id>/', quiz_views.quiz_generate, name='quiz_generate'),
     path('quizzes/new/', quiz_views.quiz_create, name='quiz_create'),
     path('quizzes/<int:quiz_id>/', quiz_views.quiz_detail, name='quiz_detail'),
     path('quizzes/<int:quiz_id>/edit/', quiz_views.quiz_edit, name='quiz_edit'),

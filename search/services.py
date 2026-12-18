@@ -60,6 +60,7 @@ def _live_objects(user, topic_ct, entry_ct, filters):
     if filters.get('tag'):
         ids = ContentTag.objects.filter(
             tag__owner=user, tag__name__iexact=filters['tag'],
+            status=ContentTag.Status.ACCEPTED,
         ).values('content_type_id', 'object_id')
         topics = topics.filter(pk__in=ids.filter(content_type=topic_ct).values('object_id'))
         entries = entries.filter(pk__in=ids.filter(content_type=entry_ct).values('object_id'))

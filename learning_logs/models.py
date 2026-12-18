@@ -441,11 +441,17 @@ class ContentTag(models.Model):
         MANUAL = 'manual', 'Manual'
         AI = 'ai', 'AI'
 
+    class Status(models.TextChoices):
+        SUGGESTED = 'suggested', 'Suggested'
+        ACCEPTED = 'accepted', 'Accepted'
+        DISMISSED = 'dismissed', 'Dismissed'
+
     tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name='assignments')
     content_type = models.ForeignKey('contenttypes.ContentType', on_delete=models.CASCADE)
     object_id = models.PositiveBigIntegerField()
     content_object = GenericForeignKey('content_type', 'object_id')
     source = models.CharField(max_length=12, choices=Source.choices, default=Source.MANUAL)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACCEPTED)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

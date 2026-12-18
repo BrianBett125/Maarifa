@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_POST
 
-from core.config import feature_enabled, has, render_markdown
+from core.config import feature_enabled, has, render_markdown, settings as app_settings
 from learning_logs.models import Entry, Topic
 
 from .confidence import record_confidence
@@ -30,6 +30,8 @@ from .quiz_service import (
     save_question,
     start_attempt,
 )
+from .ai_generation import default_quiz_count, generate_quiz
+from services.llm import gateway as llm_gateway
 
 GRADE_OPTIONS = (('correct', _('Correct')), ('partial', _('Partially correct')), ('incorrect', _('Incorrect')))
 
@@ -74,7 +76,39 @@ def quizzes(request):
     return render(request, 'assessment/quizzes.html', {
         'quizzes': rows,
         'create_form': QuizForm(owner=request.user),
+        'ai_quizzes_enabled': feature_enabled('ai', user=request.user) and feature_enabled('ai_quizzes', user=request.user),
     })
+
+
+@login_required
+@_required_flag('quiz.manage', flag='ai_quizzes')
+@require_POST
+def quiz_generate(request, entry_id):
+    if not feature_enabled('quizzes', user=request.user):
+        return HttpResponse(status=404)
+    entry = get_object_or_404(
+        Entry.objects.select_related('topic'), pk=entry_id,
+        topic__owner=request.user, topic__deleted_at__isnull=True,
+        deleted_at__isnull=True,
+    )
+    try:
+        count = int(request.POST.get('count', default_quiz_count(request.user)))
+        types = request.POST.getlist('types')
+        difficulty = request.POST.get('difficulty', 'medium')
+        if difficulty not in {'easy', 'medium', 'hard'}:
+            raise ValidationError(_('Choose a valid difficulty.'))
+        quiz = generate_quiz(
+            owner=request.user, entry=entry, count=count, types=types,
+            difficulty=difficulty,
+        )
+    except (ValueError, TypeError, ValidationError) as exc:
+        error = exc.messages[0] if isinstance(exc, ValidationError) else _('Choose a valid question count.')
+        return render(request, 'assessment/ai_quiz_generate.html', {
+            'entry': entry, 'error': error,
+            'default_count': default_quiz_count(request.user),
+        }, status=422)
+    messages.success(request, _('AI quiz created. Review the questions before you start.'))
+    return redirect('assessment:quiz_edit', quiz_id=quiz.pk)
 
 
 @login_required
@@ -347,6 +381,8 @@ def _result_questions(attempt, *, reveal_answers):
             ],
             'response_text': response.get('text', ''),
             'self_grade': response.get('self_grade', ''),
+            'ai_grade': response.get('ai_grade', ''),
+            'ai_feedback': response.get('ai_feedback', ''),
             'reveal_answers': reveal_answers,
         })
     return items
@@ -359,6 +395,7 @@ def _unfinished_result_response(request, attempt, *, errors=None):
         'questions': _result_questions(attempt, reveal_answers=False),
         'errors': errors or [],
         'grade_options': GRADE_OPTIONS,
+        'ai_grading': attempt.quiz.source == Quiz.Source.AI,
     })
 
 
@@ -382,6 +419,7 @@ def quiz_result(request, quiz_id, attempt_id):
                 if q['kind'] == Question.Kind.OPEN
             ],
             'grade_options': GRADE_OPTIONS,
+            'ai_grading': attempt.quiz.source == Quiz.Source.AI,
         })
     return render(request, 'assessment/quiz_result.html', {
         'quiz': attempt.quiz,
@@ -402,8 +440,46 @@ def quiz_submit(request, quiz_id, attempt_id):
         for question in question_snapshots
         if question['kind'] == Question.Kind.OPEN
     }
+    ai_grades = {}
+    if attempt.quiz.source == Quiz.Source.AI:
+        responses = attempt.answers.get('responses', {})
+        open_questions = [
+            question for question in question_snapshots
+            if question['kind'] == Question.Kind.OPEN
+        ]
+        if open_questions:
+            try:
+                context_limit = int(app_settings.get(
+                    'ai.context_max_chars', scope=request.user, default=12_000,
+                ))
+            except (TypeError, ValueError, OverflowError):
+                context_limit = 12_000
+            per_field_limit = max(64, min(4_000, (max(256, context_limit) // len(open_questions) - 128) // 3))
+            result = llm_gateway.call(request.user, 'grade', {
+                'items': [{
+                    'prompt': question['prompt_md'][:per_field_limit],
+                    'rubric': question.get('grading_rubric', '')[:per_field_limit],
+                    'answer': responses.get(str(question['id']), {}).get('text', '')[:per_field_limit],
+                } for question in open_questions],
+            })
+            if not result.get('ok'):
+                message = result.get('error', {}).get('message', _('AI grading is unavailable. Try again.'))
+                attempt.refresh_from_db()
+                if request.headers.get('HX-Request') == 'true':
+                    return _vary_hx(_unfinished_result_response(request, attempt, errors=[message]))
+                return render(request, 'assessment/quiz_result.html', {
+                    'quiz': attempt.quiz, 'attempt': attempt,
+                    'questions': _result_questions(attempt, reveal_answers=False),
+                    'open_questions': [q for q in question_snapshots if q['kind'] == Question.Kind.OPEN],
+                    'grade_options': GRADE_OPTIONS, 'errors': [message], 'ai_grading': True,
+                }, status=503)
+            ai_grades.update({
+                str(question['id']): grade
+                for question, grade in zip(open_questions, result['result']['grades'], strict=True)
+            })
+        grades = {}
     try:
-        finalize_attempt(user=request.user, attempt_id=attempt.pk, open_grades=grades)
+        finalize_attempt(user=request.user, attempt_id=attempt.pk, open_grades=grades, ai_grades=ai_grades)
     except ValidationError as exc:
         attempt.refresh_from_db()
         if request.headers.get('HX-Request') == 'true':
@@ -418,6 +494,7 @@ def quiz_submit(request, quiz_id, attempt_id):
             ],
             'grade_options': GRADE_OPTIONS,
             'errors': exc.messages,
+            'ai_grading': attempt.quiz.source == Quiz.Source.AI,
         }, status=422)
     if request.headers.get('HX-Request') == 'true':
         attempt.refresh_from_db()

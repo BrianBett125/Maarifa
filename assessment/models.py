@@ -103,6 +103,24 @@ class Card(models.Model):
         return f'{self.deck.name}: {self.front_md[:50]}'
 
 
+class CardProposal(models.Model):
+    class Status(models.TextChoices):
+        SUGGESTED = 'suggested', _('Suggested')
+        ACCEPTED = 'accepted', _('Accepted')
+        DISMISSED = 'dismissed', _('Dismissed')
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='card_proposals')
+    entry = models.ForeignKey('learning_logs.Entry', on_delete=models.CASCADE, related_name='card_proposals')
+    front_md = models.TextField()
+    back_md = models.TextField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SUGGESTED)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['pk']
+        indexes = [models.Index(fields=['owner', 'entry', 'status'], name='assess_card_proposal_idx')]
+
+
 class ReviewSession(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='review_sessions')
     started_at = models.DateTimeField(default=timezone.now)
@@ -195,6 +213,7 @@ class Question(models.Model):
     kind = models.CharField(max_length=4, choices=Kind.choices)
     prompt_md = models.TextField()
     explanation_md = models.TextField(blank=True)
+    grading_rubric = models.TextField(blank=True)
     position = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

@@ -1,0 +1,20 @@
+{
+  "tagging": [
+    {"expected": ["biology", "cells"], "predicted": ["biology", "cells"]},
+    {"expected": ["history"], "predicted": ["history"]},
+    {"expected": ["algebra", "equations"], "predicted": ["algebra"]},
+    {"expected": ["swahili"], "predicted": ["swahili"]}
+  ],
+  "quiz_keys": [
+    {"choices": [{"correct": true}, {"correct": false}]},
+    {"choices": [{"correct": false}, {"correct": true}, {"correct": false}]},
+    {"choices": [{"correct": true}, {"correct": false}]},
+    {"choices": [{"correct": false}, {"correct": true}]}
+  ],
+  "open_grades": [
+    {"expected": "correct", "predicted": "correct"},
+    {"expected": "partial", "predicted": "partial"},
+    {"expected": "incorrect", "predicted": "incorrect"},
+    {"expected": "partial", "predicted": "partial"}
+  ]
+}

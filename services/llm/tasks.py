@@ -114,3 +114,71 @@ def generate_entry_summary(entry_id, owner_id, content_hash, request_id):
             code = result.get('error', {}).get('code', 'model_unavailable')
             current.error_code = code if code in {'invalid_input', 'invalid_output', 'quota_exceeded', 'model_unavailable'} else 'model_unavailable'
         current.save()
+
+
+@shared_task(name='services.llm.tasks.suggest_entry_tags', ignore_result=True)
+def suggest_entry_tags(entry_id, owner_id, content_hash):
+    """Refresh learner-reviewed tag suggestions for the latest live entry."""
+    import hashlib
+
+    from django.contrib.auth import get_user_model
+    from django.contrib.contenttypes.models import ContentType
+    from django.db import transaction
+
+    from core.config import feature_enabled
+    from learning_logs.models import ContentTag, Entry
+    from learning_logs.tagging import _tag_for_name, normalize_name
+    from . import gateway
+
+    try:
+        entry = Entry.objects.select_related('topic').get(
+            pk=entry_id, topic__owner_id=owner_id,
+            deleted_at__isnull=True, topic__deleted_at__isnull=True,
+        )
+    except Entry.DoesNotExist:
+        return
+    owner = get_user_model().objects.filter(pk=owner_id).first()
+    if not owner or not feature_enabled('ai', user=owner) or not feature_enabled('ai_tagging', user=owner):
+        return
+    source = f'{entry.title.strip()}\n\n{entry.body_markdown}'.strip()[:12000]
+    current_hash = hashlib.sha256(source.encode('utf-8')).hexdigest()
+    if current_hash != content_hash:
+        return
+    result = gateway.call(owner, 'categorize', {'text': source})
+    if not result.get('ok'):
+        return
+    content_type = ContentType.objects.get_for_model(Entry)
+    with transaction.atomic():
+        try:
+            latest = Entry.objects.select_related('topic').get(
+                pk=entry_id, topic__owner_id=owner_id,
+                deleted_at__isnull=True, topic__deleted_at__isnull=True,
+            )
+        except Entry.DoesNotExist:
+            return
+        latest_source = f'{latest.title.strip()}\n\n{latest.body_markdown}'.strip()[:12000]
+        if hashlib.sha256(latest_source.encode('utf-8')).hexdigest() != content_hash:
+            return
+        existing = ContentTag.objects.select_for_update().filter(
+            content_type=content_type, object_id=entry_id, source=ContentTag.Source.AI,
+        )
+        existing.filter(status=ContentTag.Status.SUGGESTED).delete()
+        accepted = set(ContentTag.objects.filter(
+            content_type=content_type, object_id=entry_id,
+            tag__owner=owner, status=ContentTag.Status.ACCEPTED,
+        ).values_list('tag__slug', flat=True))
+        dismissed = set(existing.filter(status=ContentTag.Status.DISMISSED).values_list('tag__slug', flat=True))
+        seen = set()
+        for raw in result['result'].get('tags', []):
+            try:
+                name = normalize_name(raw)
+            except Exception:
+                continue
+            tag = _tag_for_name(owner, name)
+            if tag.slug in seen or tag.slug in accepted or tag.slug in dismissed:
+                continue
+            seen.add(tag.slug)
+            ContentTag.objects.get_or_create(
+                tag=tag, content_type=content_type, object_id=entry_id,
+                defaults={'source': ContentTag.Source.AI, 'status': ContentTag.Status.SUGGESTED},
+            )

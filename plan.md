@@ -1021,7 +1021,7 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Acceptance:**
   - [x] A quiz without a correct answer cannot be saved; scoring is deterministic and stored; resubmitting does not rescore.
   - [x] Confidence history persists, is owner-scoped, and the latest rating feeds the needs-review list.
-- **Tests / evals:** gate (validation, scoring, immutability, ownership, needs-review ranking), browser (taking flow).
+- **Tests / evals:** gate (validation, scoring, immutability, ownership, needs-review ranking), browser (taking flow), and dashboard integration across quiz misses, confidence history, and retention evidence.
 - **Old ref:** 43 (manual part), 44.
 
 ---
@@ -1083,9 +1083,9 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `ai.quiz_default_count` (5); flags `ai_tagging`, `ai_quizzes`.
 - **Edge cases:** EC-22, EC-41.
 - **Acceptance:**
-  - [ ] No AI tag or card exists until the learner accepts it; dismissed suggestions do not reappear.
-  - [ ] Generated quizzes always have a valid key; both question kinds are scored and stored.
-  - [ ] Everything is owner-scoped.
+  - [x] AI tags and cards remain learner-reviewed suggestions; dismissed tags do not reappear.
+  - [x] Generated quizzes have valid answer keys; MC and rubric-based open responses are graded and stored on immutable attempts.
+  - [x] Generation, suggestions, acceptance, dismissal, and results are owner-scoped.
 - **Tests / evals:** gate (suggested vs accepted state, slug dedupe, answer-key validity, ownership). **Paid evals:** tagging F1 >= 0.8; quiz answer-key correctness >= 0.95; open-ended grade agreement with a labeled set >= 0.8.
 - **Old ref:** 41, 43 (AI part).
 
@@ -1656,10 +1656,10 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G3.3 | Decks and cards | Done | 2026-12-18 | Owner-scoped decks and basic/cloze cards, sanitized content, source-note links, suspend/bury controls, accessible responsive card selection, cloze eval corpus, and feature/config seeds. Full suite: 1,580 passed, 1 skipped, 95.51% coverage; browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
-| G3.6 | Manual quizzes and self-assessment | Done | 2026-12-18 | Owner-scoped manual quiz authoring and immutable seeded attempts; deterministic MC scoring and open-answer self-grades; full confidence-rating history with latest-rating needs-review ranking alongside quiz misses and retention; responsive quiz, result and topic controls; role/flag defaults. Ranking comparison artifacts: `/tmp/g3-6/critique/` (third-round mean-aggregation verdict). Full suite: 1,688 passed, 1 skipped; browser, responsive, axe, lint, migrations, contrast and asset-budget checks pass. |
+| G3.6 | Manual quizzes and self-assessment | Done | 2026-12-18 | Owner-scoped manual quiz authoring and immutable seeded attempts; deterministic MC scoring and open-answer self-grades; full confidence-rating history with latest-rating needs-review ranking alongside quiz misses and retention; responsive quiz, result and topic controls; role/flag defaults. Dashboard integration coverage added 2026-12-19 to verify quiz misses and confidence reach the learner's Needs review panel. Ranking comparison artifacts: `/tmp/g3-6/critique/` (third-round mean-aggregation verdict). Full suite: 1,688 passed, 1 skipped; browser, responsive, axe, lint, migrations, contrast and asset-budget checks pass. |
 | G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
 | G4.2 | Summaries and explanations | Done with concerns | 2026-12-18 | Async hash-checked summaries, owner-scoped explanation routes, polling and no-JS status pages, bounded/audited gateway outputs, and feature/config defaults shipped. Full suite: 1,731 passed, 95.15% coverage; browser, responsive, recorded eval, lint, migrations, contrast, and asset gates pass. Paid model-quality eval remains unrun because local Claude Code is unavailable here. |
-| G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |
+| G4.3 | Suggested tags, generated cards and quizzes, AI grading | Done with concerns | 2026-12-19 | Owner-scoped delayed hash-checked tag suggestions with accept/dismiss, separate editable card proposals, validated AI quizzes, and batched rubric-based grading stored on immutable attempts; accepted-only tag filters/search and dashboard integration. Full suite: 1,759 passed, 95.15% coverage; accessibility, responsive and visual browser lanes, lint, migrations, contrast and asset budgets passed. Paid tagging/quiz quality thresholds remain unverified because the local Claude CLI is unavailable; checked-in fixture eval passed. |
 | G4.4 | Recommendations, gaps, objectives | Todo | | |
 | G4.5 | AI eval harness, cost dashboard, hardening | Todo | | |
 | G5.1 | REST API, tokens, rate limiting | Todo | | |

@@ -30,7 +30,8 @@
 </div>
 <div class="mf-entry-list">
     {% for entry in entries %}
-        <article id="entry-{{ entry.id }}" class="mf-card mf-entry"{% if analytics_enabled %} data-analytics-entry="{{ entry.id }}" data-analytics-beacon-url="{{ analytics_beacon_url }}" data-analytics-min-seconds="{{ analytics_min_session_seconds }}" data-analytics-max-seconds="{{ analytics_max_event_seconds }}"{% endif %}>
+        <article id="entry-{{ entry.id }}"
+                 class="mf-card mf-entry"{% if analytics_enabled %} data-analytics-entry="{{ entry.id }}" data-analytics-beacon-url="{{ analytics_beacon_url }}" data-analytics-min-seconds="{{ analytics_min_session_seconds }}" data-analytics-max-seconds="{{ analytics_max_event_seconds }}"{% endif %}>
             <header class="mf-card__header">
                 <div>
                     <h2 class="mf-card__title">{{ entry.display_title|default:"Learning note" }}</h2>
@@ -41,10 +42,21 @@
                     {% workflow_state entry as entry_status %}
                     {% include "theme/components/status_badge.html" with state=entry_status only %}
                     {% if entry.display_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in entry.display_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
+                    {% if ai_tagging_enabled and entry.suggested_tags %}<div class="mf-tag-list" aria-label="{% trans 'Suggested tags' %}">{% for suggestion in entry.suggested_tags %}<div class="mf-chip mf-chip--suggested">{{ suggestion.tag.name }} <form class="mf-inline-form"
+                                                                                                                                                                                                                                                                method="post"
+                                                                                                                                                                                                                                                                action="{% url 'learning_logs:tag_accept' suggestion.pk %}">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Accept" %}</button></form> <form class="mf-inline-form"
+                                                                                                                                                                                                                                                                                                                     method="post"
+                                                                                                                                                                                                                                                                                                                     action="{% url 'learning_logs:tag_dismiss' suggestion.pk %}">{% csrf_token %}<button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Dismiss" %}</button></form></div>{% endfor %}</div>{% endif %}
                 </div>
                 <div class="mf-entry__actions">
-                    {% if bookmarks_enabled %}{% include "learning_logs/fragments/_bookmark_button.html" with kind="entry" object_id=entry.id bookmarked=entry.is_bookmarked only %}{% endif %}
-                    {% if collections_enabled and user_collections %}<form action="{% url 'learning_logs:collection_add' %}" method="post" class="mf-inline-form">{% csrf_token %}<input type="hidden" name="kind" value="entry"><input type="hidden" name="object_id" value="{{ entry.id }}"><input type="hidden" name="next" value="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}"><label class="visually-hidden" for="entry-collection-{{ entry.id }}">{% trans "Add to collection" %}</label><select id="entry-collection-{{ entry.id }}" name="collection">{% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Collect" %}</button></form>{% endif %}
+                    {% if bookmarks_enabled %}
+                        {% include "learning_logs/fragments/_bookmark_button.html" with kind="entry" object_id=entry.id bookmarked=entry.is_bookmarked only %}
+                    {% endif %}
+                    {% if collections_enabled and user_collections %}<form action="{% url 'learning_logs:collection_add' %}"
+                                                                           method="post"
+                                                                           class="mf-inline-form">{% csrf_token %}<input type="hidden" name="kind" value="entry"><input type="hidden" name="object_id" value="{{ entry.id }}"><input type="hidden"
+                                                                                                                                                                                                                                     name="next"
+                                                                                                                                                                                                                                     value="{% url 'learning_logs:topic' topic.id %}#entry-{{ entry.id }}"><label class="visually-hidden" for="entry-collection-{{ entry.id }}">{% trans "Add to collection" %}</label><select id="entry-collection-{{ entry.id }}" name="collection">{% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.name }}</option>{% endfor %}</select><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Collect" %}</button></form>{% endif %}
                     {% workflow_transitions entry as entry_transitions %}
                     {% for edge in entry_transitions %}
                         <form action="{% url 'learning_logs:transition_workflow' 'entry' entry.id %}"
@@ -76,8 +88,14 @@
                     {% include "llm/fragments/_summary_pending.html" with summary=entry.ai_summary status_url=ai_summary_status_url entry=entry max_words=150 only %}
                 {% else %}
                     {% include "llm/fragments/_ai_disclosure.html" %}
-                    <form method="post" action="{% url 'llm:summarize_entry' entry.id %}" hx-post="{% url 'llm:summarize_entry' entry.id %}" hx-target="#ai-summary-{{ entry.id }}" hx-swap="outerHTML">
-                        {% csrf_token %}<button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Summarize" %}</button>
+                    <form method="post"
+                          action="{% url 'llm:summarize_entry' entry.id %}"
+                          hx-post="{% url 'llm:summarize_entry' entry.id %}"
+                          hx-target="#ai-summary-{{ entry.id }}"
+                          hx-swap="outerHTML">
+                        {% csrf_token %}
+                        <button class="mf-btn mf-btn--secondary mf-btn--sm"
+                                type="submit">{% trans "Summarize" %}</button>
                     </form>
                     <div id="ai-summary-{{ entry.id }}" aria-live="polite"></div>
                 {% endif %}
@@ -86,7 +104,9 @@
                 {% url 'llm:explain_entry' entry.id as ai_explain_url %}
                 {% include "llm/fragments/_explain_form.html" with action_url=ai_explain_url kind="entry" object_id=entry.id only %}
             {% endif %}
-            {% if confidence_enabled %}{% include "assessment/fragments/_confidence_control.html" with kind="entry" object_id=entry.pk token=entry.confidence_token current_rating=entry.confidence_value action_url=entry.confidence_url %}{% endif %}
+            {% if confidence_enabled %}
+                {% include "assessment/fragments/_confidence_control.html" with kind="entry" object_id=entry.pk token=entry.confidence_token current_rating=entry.confidence_value action_url=entry.confidence_url %}
+            {% endif %}
             {% if flashcards_enabled and flashcard_decks %}
                 <details class="mf-card-maker" data-card-maker>
                     <summary>{% trans "Make a card from this note" %}</summary>
@@ -97,23 +117,90 @@
                         {% csrf_token %}
                         <div class="mf-field">
                             <label for="card-deck-{{ entry.id }}">{% trans "Deck" %}</label>
-                            <select class="mf-field__control" id="card-deck-{{ entry.id }}" name="deck" required>
+                            <select class="mf-field__control"
+                                    id="card-deck-{{ entry.id }}"
+                                    name="deck"
+                                    required>
                                 {% for card_deck in flashcard_decks %}<option value="{{ card_deck.pk }}">{{ card_deck.name }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="mf-field">
                             <label for="card-front-{{ entry.id }}">{% trans "Card front" %}</label>
-                            <textarea class="mf-field__control" id="card-front-{{ entry.id }}" name="front_md" rows="4" required data-card-front>{{ entry.body_markdown|slice:":1000" }}</textarea>
+                            <textarea class="mf-field__control"
+                                      id="card-front-{{ entry.id }}"
+                                      name="front_md"
+                                      rows="4"
+                                      required
+                                      data-card-front>{{ entry.body_markdown|slice:":1000" }}</textarea>
                             <p class="mf-field-hint">{% trans "The full note is prefilled. Select text in the note above to replace it, or edit it here." %}</p>
                         </div>
                         <div class="mf-field">
                             <label for="card-back-{{ entry.id }}">{% trans "Card answer" %}</label>
-                            <textarea class="mf-field__control" id="card-back-{{ entry.id }}" name="back_md" rows="3" required></textarea>
+                            <textarea class="mf-field__control"
+                                      id="card-back-{{ entry.id }}"
+                                      name="back_md"
+                                      rows="3"
+                                      required></textarea>
                         </div>
                         <button class="mf-btn mf-btn--primary" type="submit">{% trans "Create card" %}</button>
-                        <p class="mf-field-hint" role="status" aria-live="polite" data-card-selection-status data-selection-confirmed="{% trans 'Selected text copied to the card front.' %}"></p>
+                        <p class="mf-field-hint"
+                           role="status"
+                           aria-live="polite"
+                           data-card-selection-status
+                           data-selection-confirmed="{% trans 'Selected text copied to the card front.' %}"></p>
                     </form>
                 </details>
+            {% endif %}
+            {% if ai_cards_enabled %}
+                <details class="mf-card-maker">
+                    <summary>{% trans "Generate cards with AI" %}</summary>
+                    <form method="post"
+                          action="{% url 'assessment:cards_propose' entry.id %}"
+                          hx-post="{% url 'assessment:cards_propose' entry.id %}"
+                          hx-target="#card-proposals-{{ entry.id }}"
+                          hx-swap="innerHTML">
+                        {% csrf_token %}
+                        <label for="ai-card-count-{{ entry.id }}">{% trans "Number of proposed cards" %}</label>
+                        <input class="mf-field__control"
+                               id="ai-card-count-{{ entry.id }}"
+                               type="number"
+                               name="count"
+                               min="1"
+                               max="20"
+                               value="5"><button class="mf-btn mf-btn--secondary" type="submit">{% trans "Generate proposals" %}</button>
+                    </form>
+                    <div id="card-proposals-{{ entry.id }}" aria-live="polite"></div>
+                </details>
+            {% endif %}
+            {% if ai_quizzes_enabled %}
+                <form method="post"
+                      action="{% url 'assessment:quiz_generate' entry.id %}">
+                    {% csrf_token %}
+                    <fieldset>
+                        <legend>{% trans "Generate a quiz from this note" %}</legend>
+                        <label for="ai-quiz-count-{{ entry.id }}">{% trans "Questions" %}</label>
+                        <input id="ai-quiz-count-{{ entry.id }}"
+                               class="mf-field__control"
+                               type="number"
+                               name="count"
+                               min="1"
+                               max="20"
+                               value="{{ ai_quiz_default_count }}"><label><input type="checkbox" name="types" value="mc" checked>
+                        {% trans "Multiple choice" %}
+                        </label>
+                        <label>
+                            <input type="checkbox" name="types" value="open" checked>
+                            {% trans "Open ended" %}
+                        </label>
+                        <label for="ai-quiz-difficulty-{{ entry.id }}">{% trans "Difficulty" %}</label>
+                        <select id="ai-quiz-difficulty-{{ entry.id }}" name="difficulty">
+                            <option value="easy">{% trans "Easy" %}</option>
+                            <option value="medium" selected>{% trans "Medium" %}</option>
+                            <option value="hard">{% trans "Hard" %}</option>
+                        </select><button class="mf-btn mf-btn--secondary"
+                                         type="submit">{% trans "Generate quiz" %}</button>
+                    </fieldset>
+                </form>
             {% endif %}
             {% if internal_links_enabled %}
                 {% include "learning_logs/fragments/_backlinks.html" with sources=entry.linked_from only %}

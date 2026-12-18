@@ -23,6 +23,7 @@ from django.views.decorators.http import require_GET
 
 from analytics.events import configuration_for, record_event
 from assessment.models import Deck
+from assessment.ai_generation import default_quiz_count
 from core.config import (
     TransitionNotAllowed,
     WorkflowError,
@@ -46,7 +47,7 @@ from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
 from .forms import AttachmentForm, EntryForm, EntryTemplateForm, TopicForm
 from . import editing as editing_service
-from .models import Attachment, Entry, EntryTemplate, Topic
+from .models import Attachment, ContentTag, Entry, EntryTemplate, Topic
 from . import trash as trash_service
 from . import tagging as tagging_service
 from .models import Tag
@@ -431,6 +432,17 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         page_size_max=page_size_max,
     )
     ai_summaries_enabled = feature_enabled('ai', user=request.user) and feature_enabled('ai_summaries', user=request.user)
+    ai_quizzes_enabled = (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_quizzes', user=request.user)
+        and feature_enabled('quizzes', user=request.user)
+        and has(request.user, 'quiz.manage')
+    )
+    ai_cards_enabled = (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_quizzes', user=request.user)
+        and flashcards_enabled
+    )
     entries = topic.entry_set.select_related('workflow_state').order_by(
         '-date_added', '-pk'
     )
@@ -470,9 +482,29 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         tag_map = tagging_service.tags_for_objects(request.user, entries_page.object_list)
         for row in entries_page.object_list:
             row.display_tags = tag_map.get(row.pk, [])
+    ai_tagging_enabled = (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_tagging', user=request.user)
+        and tags_enabled
+    )
+    if ai_tagging_enabled and page_entries:
+        entry_type = ContentType.objects.get_for_model(Entry)
+        suggestion_rows = ContentTag.objects.filter(
+            content_type=entry_type, object_id__in=[row.pk for row in page_entries],
+            tag__owner=request.user, source=ContentTag.Source.AI,
+            status=ContentTag.Status.SUGGESTED,
+        ).select_related('tag').order_by('tag__name', 'pk')
+        suggestions_by_entry = {row.pk: [] for row in page_entries}
+        for suggestion in suggestion_rows:
+            suggestions_by_entry[suggestion.object_id].append(suggestion)
+        for row in page_entries:
+            row.suggested_tags = suggestions_by_entry[row.pk]
     context = {
         'topic': topic,
         'flashcards_enabled': flashcards_enabled,
+        'ai_quizzes_enabled': ai_quizzes_enabled,
+        'ai_cards_enabled': ai_cards_enabled,
+        'ai_quiz_default_count': default_quiz_count(request.user),
         'flashcard_decks': (
             Deck.objects.filter(owner=request.user) if flashcards_enabled else ()
         ),
@@ -496,6 +528,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         ),
         'query': query,
         'tags_enabled': tags_enabled,
+        'ai_tagging_enabled': ai_tagging_enabled,
         'topic_tags': topic_tags,
         'filter_tags': Tag.objects.filter(owner=request.user) if tags_enabled else (),
         'preserved_filters': _preserved_filters(request),
@@ -1253,6 +1286,55 @@ def set_tags_view(request, kind, object_id):
         'learning_logs:topic', args=[obj.topic_id]
     )
     return redirect(target)
+
+
+def _ai_tag_assignment(request, assignment_id, status):
+    if not feature_enabled('ai', user=request.user) or not feature_enabled('ai_tagging', user=request.user):
+        return HttpResponse(status=404)
+    if not feature_enabled(TAGS_FLAG, user=request.user):
+        return HttpResponse(status=404)
+    entry_type = ContentType.objects.get_for_model(Entry)
+    assignment = get_object_or_404(
+        ContentTag.objects.select_related('tag'), pk=assignment_id,
+        content_type=entry_type, source=ContentTag.Source.AI,
+        object_id__in=Entry.objects.filter(
+            topic__owner=request.user, topic__deleted_at__isnull=True,
+            deleted_at__isnull=True,
+        ).values('pk'),
+    )
+    if assignment.status != ContentTag.Status.SUGGESTED:
+        return HttpResponse(status=204)
+    if status == ContentTag.Status.ACCEPTED:
+        existing = ContentTag.objects.filter(
+            content_type=entry_type, object_id=assignment.object_id,
+            tag__owner=request.user, tag__slug=assignment.tag.slug,
+        ).exclude(pk=assignment.pk).first()
+        if existing:
+            assignment.delete()
+        else:
+            assignment.status = status
+            assignment.save(update_fields=['status'])
+    else:
+        assignment.status = status
+        assignment.save(update_fields=['status'])
+    if request.headers.get('HX-Request') == 'true':
+        return HttpResponse(status=204)
+    entry = Entry.objects.get(pk=assignment.object_id)
+    return redirect(f"{reverse('learning_logs:topic', args=[entry.topic_id])}#entry-{entry.pk}")
+
+
+@login_required
+@require_POST
+def tag_accept(request, assignment_id):
+    _require_permission(request.user, 'tag.manage')
+    return _ai_tag_assignment(request, assignment_id, ContentTag.Status.ACCEPTED)
+
+
+@login_required
+@require_POST
+def tag_dismiss(request, assignment_id):
+    _require_permission(request.user, 'tag.manage')
+    return _ai_tag_assignment(request, assignment_id, ContentTag.Status.DISMISSED)
 
 
 @login_required

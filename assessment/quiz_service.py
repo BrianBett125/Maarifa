@@ -87,6 +87,7 @@ def _question_snapshots(quiz, seed):
             'kind': question.kind,
             'prompt_md': question.prompt_md,
             'explanation_md': question.explanation_md,
+            'grading_rubric': question.grading_rubric,
             'choices': [
                 {'id': choice.pk, 'text': choice.text, 'correct': choice.is_correct}
                 for choice in choices
@@ -160,8 +161,8 @@ def save_answer(*, user, attempt_id, question_id, choice_id=None, response_text=
 
 
 @transaction.atomic
-def finalize_attempt(*, user, attempt_id, open_grades):
-    """Score once, store open-question self-grades, and freeze the attempt."""
+def finalize_attempt(*, user, attempt_id, open_grades, ai_grades=None):
+    """Score once, store open-question grades and feedback, and freeze the attempt."""
     attempt = _locked_attempt(user, attempt_id)
     if attempt.finished_at:
         return attempt
@@ -171,7 +172,8 @@ def finalize_attempt(*, user, attempt_id, open_grades):
     if set(responses) != expected_ids:
         raise ValidationError(_('Answer every question before submitting the quiz.'))
     open_ids = {str(q['id']) for q in questions if q['kind'] == Question.Kind.OPEN}
-    if set(open_grades) != open_ids:
+    ai_grades = ai_grades or {}
+    if set(ai_grades) - open_ids or set(open_grades) != open_ids - set(ai_grades):
         raise ValidationError(_('Self-grade every open-ended answer before submitting.'))
 
     points = Decimal('0')
@@ -185,10 +187,15 @@ def finalize_attempt(*, user, attempt_id, open_grades):
             points += Decimal(int(is_correct))
             missed += int(not is_correct)
         else:
-            grade = open_grades.get(question_id)
+            ai_grade = ai_grades.get(question_id)
+            grade = ai_grade['grade'] if ai_grade else open_grades.get(question_id)
             if grade not in OPEN_GRADES:
                 raise ValidationError(_('Choose Correct, Partial, or Incorrect for each open answer.'))
-            response['self_grade'] = grade
+            if ai_grade:
+                response['ai_grade'] = grade
+                response['ai_feedback'] = ai_grade['feedback'][:1000]
+            else:
+                response['self_grade'] = grade
             points += {
                 'correct': Decimal('1'),
                 'partial': Decimal('0.5'),

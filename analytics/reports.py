@@ -34,6 +34,7 @@ def report_payload(user, start, end):
             {'name': name, 'count': count}
             for name, count in ContentTag.objects.filter(
                 selector, tag__owner=user
+            , status=ContentTag.Status.ACCEPTED
             ).values_list('tag__name').annotate(count=Count('pk')).order_by('-count', 'tag__name')[:5]
         ]
     from .goals import streak_snapshot

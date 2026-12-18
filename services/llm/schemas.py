@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 
 CAPABILITIES = (
     'summarize', 'explain', 'categorize', 'recommend', 'quiz', 'cards',
-    'gaps', 'objectives', 'embed',
+    'gaps', 'objectives', 'embed', 'grade',
 )
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / 'contracts' / 'llm' / 'v1'
 
@@ -71,6 +71,9 @@ def validate_output(capability, output, *, schema=None):
                 len(choices) < 2 or sum(choice['is_correct'] for choice in choices) != 1
             ):
                 raise ValueError('Multiple-choice questions need exactly one correct choice.')
-            if question['kind'] == 'open' and not question.get('model_answer', '').strip():
-                raise ValueError('Open questions need a model answer.')
+            if question['kind'] == 'open' and (
+                not question.get('model_answer', '').strip()
+                or not question.get('grading_rubric', '').strip()
+            ):
+                raise ValueError('Open questions need a model answer and grading rubric.')
     return output

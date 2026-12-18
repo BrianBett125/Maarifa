@@ -7,8 +7,9 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
 from django.db.models.deletion import ProtectedError
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST, require_GET
@@ -21,7 +22,7 @@ from learning_logs.models import ContentTag, Entry, Tag
 from learning_logs.models import Topic
 
 from .forms import CardCreateForm, CardEditForm, CardFromSelectionForm, DeckForm
-from .models import Card, Deck
+from .models import Card, CardProposal, Deck
 from .models import ReviewLog, ReviewSession
 from .review import start_session, session_card, grade_card, undo_grade, config_for, queue_for
 from .srs import schedule
@@ -49,6 +50,78 @@ def _owner_card(request, card_id):
         pk=card_id,
         deck__owner=request.user,
     )
+
+
+def _ai_suggestions_enabled(request):
+    return (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_quizzes', user=request.user)
+        and feature_enabled('flashcards', user=request.user)
+    )
+
+
+@login_required
+@require_POST
+def cards_propose(request, entry_id):
+    if not _ai_suggestions_enabled(request):
+        return HttpResponse(status=404)
+    entry = get_object_or_404(
+        Entry.objects.select_related('topic'), pk=entry_id,
+        topic__owner=request.user, topic__deleted_at__isnull=True,
+        deleted_at__isnull=True,
+    )
+    from .ai_cards import propose_cards
+    try:
+        proposals = propose_cards(
+            owner=request.user, entry=entry,
+            count=request.POST.get('count', 5),
+        )
+    except ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=422)
+    template = 'assessment/fragments/_card_proposals.html' if request.headers.get('HX-Request') == 'true' else 'assessment/card_proposals.html'
+    return render(request, template, {
+        'entry': entry, 'proposals': proposals,
+        'decks': Deck.objects.filter(owner=request.user).order_by('name', 'pk'),
+    })
+
+
+@login_required
+@require_POST
+def cards_accept(request, entry_id):
+    if not _ai_suggestions_enabled(request):
+        return HttpResponse(status=404)
+    from .ai_cards import accept_card_proposals
+    try:
+        cards = accept_card_proposals(
+            owner=request.user, entry_id=entry_id,
+            deck_id=request.POST.get('deck'),
+            proposal_ids=request.POST.getlist('proposal'), edits=request.POST,
+        )
+    except CardLimitReached:
+        return HttpResponse(_('This deck has reached its card limit.'), status=422)
+    except (CardProposal.DoesNotExist, Deck.DoesNotExist, Entry.DoesNotExist):
+        raise Http404
+    except (TypeError, ValueError, ValidationError) as exc:
+        message = exc.messages[0] if isinstance(exc, ValidationError) else _('Choose a valid deck and proposals.')
+        return HttpResponse(message, status=422)
+    messages.success(request, _('Created %(count)s card(s).') % {'count': len(cards)})
+    entry = Entry.objects.get(pk=entry_id, topic__owner=request.user)
+    return redirect(f"{reverse('learning_logs:topic', args=[entry.topic_id])}#entry-{entry.pk}")
+
+
+@login_required
+@require_POST
+def cards_dismiss(request, proposal_id):
+    if not _ai_suggestions_enabled(request):
+        return HttpResponse(status=404)
+    proposal = get_object_or_404(
+        CardProposal.objects.select_related('entry', 'entry__topic'),
+        pk=proposal_id, owner=request.user, entry__topic__owner=request.user,
+        status=CardProposal.Status.SUGGESTED,
+    )
+    proposal.status = CardProposal.Status.DISMISSED
+    proposal.save(update_fields=['status'])
+    return HttpResponse(status=204)
 
 
 def _form_response(request, template, context, *, status=200):
@@ -101,6 +174,7 @@ def deck(request, deck_id):
         owner=request.user,
         assignments__content_type=entry_type,
         assignments__object_id__in=source_entry_ids,
+        assignments__status=ContentTag.Status.ACCEPTED,
     ).distinct()
     tag_filter = request.GET.get('tag', '')
     if tag_filter:
@@ -108,6 +182,7 @@ def deck(request, deck_id):
             content_type=entry_type,
             tag__owner=request.user,
             tag__slug=tag_filter,
+            status=ContentTag.Status.ACCEPTED,
         ).values('object_id')
         cards = cards.filter(source_entry_id__in=tagged_entries)
     page_obj = Paginator(cards.order_by('pk'), 25).get_page(request.GET.get('page'))

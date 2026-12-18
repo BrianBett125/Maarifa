@@ -1,0 +1,41 @@
+{% load i18n %}
+<section class="mf-card-proposals" aria-labelledby="card-proposals-title">
+    <h3 id="card-proposals-title">{% trans "Review proposed cards" %}</h3>
+    {% if not decks %}
+        <p role="status">{% trans "Create a deck before accepting cards." %}</p>
+    {% endif %}
+    <form method="post" action="{% url 'assessment:cards_accept' entry.pk %}">
+        {% csrf_token %}
+        <label for="proposal-deck">{% trans "Deck" %}</label>
+        <select class="mf-field__control"
+                id="proposal-deck"
+                name="deck"
+                required>{% for deck in decks %}<option value="{{ deck.pk }}">{{ deck.name }}</option>{% endfor %}</select>
+        <ol>
+            {% for proposal in proposals %}
+                <li>
+                    <label>
+                        <input type="checkbox" name="proposal" value="{{ proposal.pk }}">
+                        {% trans "Accept this card" %}
+                    </label>
+                    <label for="proposal-front-{{ proposal.pk }}">{% trans "Front" %}</label>
+                    <textarea class="mf-field__control"
+                              id="proposal-front-{{ proposal.pk }}"
+                              name="front_{{ proposal.pk }}"
+                              required>{{ proposal.front_md }}</textarea>
+                    <label for="proposal-back-{{ proposal.pk }}">{% trans "Answer" %}</label>
+                    <textarea class="mf-field__control"
+                              id="proposal-back-{{ proposal.pk }}"
+                              name="back_{{ proposal.pk }}"
+                              required>{{ proposal.back_md }}</textarea>
+                    <button class="mf-btn mf-btn--ghost mf-btn--sm"
+                            type="submit"
+                            formmethod="post"
+                            formaction="{% url 'assessment:cards_dismiss' proposal.pk %}">{% trans "Dismiss" %}</button>
+                </li>
+            {% endfor %}
+        </ol>
+        <button class="mf-btn mf-btn--primary"
+                type="submit"{% if not decks %} disabled{% endif %}>{% trans "Accept selected cards" %}</button>
+    </form>
+</section>

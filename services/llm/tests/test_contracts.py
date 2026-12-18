@@ -36,6 +36,19 @@ def test_quiz_contract_requires_one_correct_choice_and_open_model_answer():
         validate_output('quiz', invalid_open)
 
 
+def test_grade_contract_requires_one_result_per_open_answer():
+    from services.llm.gateway import _validated_output
+    from services.llm.errors import InvalidOutput
+
+    with pytest.raises(InvalidOutput, match='one grade result'):
+        _validated_output('grade', {'grades': [{'grade': 'correct', 'feedback': 'Good.'}]}, {
+            'items': [
+                {'prompt': 'A?', 'rubric': 'A', 'answer': 'A'},
+                {'prompt': 'B?', 'rubric': 'B', 'answer': 'B'},
+            ],
+        }, schema=output_schema('grade'))
+
+
 def test_input_schema_rejects_oversized_and_unknown_fields():
     from services.llm.errors import InvalidInput
     from services.llm.inputs import validate_input

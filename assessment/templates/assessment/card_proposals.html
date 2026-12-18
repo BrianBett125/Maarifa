@@ -1,0 +1,9 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block content %}
+    <main class="mf-page" id="main-content">
+        <h1>{% trans "Proposed flashcards" %}</h1>
+        {% include "assessment/fragments/_card_proposals.html" %}
+        <p><a href="{% url 'learning_logs:topic' entry.topic_id %}#entry-{{ entry.pk }}">{% trans "Return to note" %}</a></p>
+    </main>
+{% endblock %}

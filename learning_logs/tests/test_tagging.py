@@ -445,3 +445,84 @@ def test_malformed_topic_tag_json_is_reported_without_creating_a_topic(client, u
     assert response.status_code == 200
     assert not Topic.objects.filter(text='Malformed tags').exists()
     assert response.context['form'].errors['tag_names']
+
+
+def test_ai_tag_suggestions_require_explicit_acceptance_or_dismissal(client, user, topic):
+    from django.contrib.contenttypes.models import ContentType
+
+    entry = Entry.objects.create(topic=topic, title='AI tags', body_markdown='A short note.')
+    tag = Tag.objects.create(owner=user, name='Biology', slug='biology')
+    assignment = ContentTag.objects.create(
+        tag=tag, content_type=ContentType.objects.get_for_model(Entry),
+        object_id=entry.pk, source=ContentTag.Source.AI,
+        status=ContentTag.Status.SUGGESTED,
+    )
+    FeatureFlag.objects.update_or_create(key='ai', defaults={'enabled': True, 'rollout': {}})
+    FeatureFlag.objects.update_or_create(key='ai_tagging', defaults={'enabled': True, 'rollout': {}})
+    cache.clear()
+    client.force_login(user)
+
+    accepted = client.post(reverse('learning_logs:tag_accept', args=[assignment.pk]))
+    assignment.refresh_from_db()
+    assert accepted.status_code == 302
+    assert assignment.status == ContentTag.Status.ACCEPTED
+    assert tagging.tags_for_object(user, entry) == [tag]
+
+    dismissed = ContentTag.objects.create(
+        tag=Tag.objects.create(owner=user, name='Cells', slug='cells'),
+        content_type=ContentType.objects.get_for_model(Entry),
+        object_id=entry.pk, source=ContentTag.Source.AI,
+        status=ContentTag.Status.SUGGESTED,
+    )
+    response = client.post(
+        reverse('learning_logs:tag_dismiss', args=[dismissed.pk]),
+        HTTP_HX_REQUEST='true',
+    )
+    dismissed.refresh_from_db()
+    assert response.status_code == 204
+    assert dismissed.status == ContentTag.Status.DISMISSED
+
+
+def test_ai_tag_mutations_fail_closed_when_ai_feature_is_off(client, user, topic):
+    from django.contrib.contenttypes.models import ContentType
+
+    entry = Entry.objects.create(topic=topic, body_markdown='A note.')
+    tag = Tag.objects.create(owner=user, name='Biology', slug='biology')
+    assignment = ContentTag.objects.create(
+        tag=tag, content_type=ContentType.objects.get_for_model(Entry),
+        object_id=entry.pk, source=ContentTag.Source.AI,
+        status=ContentTag.Status.SUGGESTED,
+    )
+    FeatureFlag.objects.update_or_create(key='ai', defaults={'enabled': False, 'rollout': {}})
+    cache.clear()
+    client.force_login(user)
+
+    assert client.post(reverse('learning_logs:tag_accept', args=[assignment.pk])).status_code == 404
+    assignment.refresh_from_db()
+    assert assignment.status == ContentTag.Status.SUGGESTED
+
+
+def test_ai_tag_accept_requires_tag_feature_and_is_idempotent(client, user, topic):
+    entry = Entry.objects.create(topic=topic, body_markdown='A note.')
+    tag = Tag.objects.create(owner=user, name='Biology', slug='biology')
+    assignment = ContentTag.objects.create(
+        tag=tag, content_type=ContentType.objects.get_for_model(Entry),
+        object_id=entry.pk, source=ContentTag.Source.AI,
+        status=ContentTag.Status.SUGGESTED,
+    )
+    FeatureFlag.objects.update_or_create(key='ai', defaults={'enabled': True, 'rollout': {}})
+    FeatureFlag.objects.update_or_create(key='ai_tagging', defaults={'enabled': True, 'rollout': {}})
+    FeatureFlag.objects.update_or_create(key='tags', defaults={'enabled': False, 'rollout': {}})
+    cache.clear()
+    client.force_login(user)
+
+    assert client.post(reverse('learning_logs:tag_accept', args=[assignment.pk])).status_code == 404
+    assignment.refresh_from_db()
+    assert assignment.status == ContentTag.Status.SUGGESTED
+
+    FeatureFlag.objects.filter(key='tags').update(enabled=True)
+    cache.clear()
+    assert client.post(reverse('learning_logs:tag_accept', args=[assignment.pk])).status_code == 302
+    assert client.post(reverse('learning_logs:tag_accept', args=[assignment.pk])).status_code == 204
+    assignment.refresh_from_db()
+    assert assignment.status == ContentTag.Status.ACCEPTED

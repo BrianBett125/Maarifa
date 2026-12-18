@@ -42,6 +42,28 @@ The `ai_summaries` and `ai_assistant` flags and the `ai.summary_max_words`
 by migration. To enable the feature, an operator must deliberately enable the
 global and capability flags and configure consent as usual.
 
+## G4.3 learner-reviewed suggestions
+
+Entry saves enqueue delayed tag suggestion work only when `ai` and
+`ai_tagging` are enabled. Workers compare the queued source hash with the live
+entry before and after the gateway call. Suggestions remain separate from
+accepted tag assignments; accept and dismiss are owner-scoped, and dismissed
+slugs are retained to prevent the same suggestion from returning. Tag search,
+filters, and counts see only accepted assignments.
+
+The `ai_quizzes` flag gates quiz and card generation. Generated quiz questions,
+choices, and open-answer rubrics pass the versioned gateway schema and a second
+database validation before being written. Generated card proposals are stored
+separately; only selected, optionally edited proposals create cards linked to
+their source entry. Open responses in generated quizzes are graded together in
+one bounded `grade` gateway call against their stored rubrics. Grade and
+feedback are stored on the immutable attempt snapshot. Both switches are seeded off; the
+`ai.quiz_default_count` setting defaults to five questions. Model quality
+metrics require a permitted paid evaluation run; this environment has no Claude
+CLI, so recorded deterministic tests do not claim those quality thresholds.
+The offline fixture check lives at `evals/llm/test_g43_suggestions_assessment_eval.py`;
+it measures only the checked-in labeled fixtures and schema invariants.
+
 ## Checks
 
-The service tests validate the nine JSON Schema pairs against recorded fixtures; cover prompt-injection boundaries, isolation, consent, quota, cache, audit, failure envelopes, owner-scoped pgvector queries, and after-save enqueueing; and enforce the AST rule that provider clients stay in this package.
+The service tests validate the ten JSON Schema pairs against recorded fixtures; cover prompt-injection boundaries, isolation, consent, quota, cache, audit, failure envelopes, owner-scoped pgvector queries, after-save enqueueing, tag suggestion freshness, and generated assessment validation; and enforce the AST rule that provider clients stay in this package.

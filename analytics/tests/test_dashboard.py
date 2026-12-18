@@ -6,6 +6,9 @@ from django.urls import reverse
 
 from analytics.dashboard import dashboard_data
 from analytics.models import DailyAggregate, LearningEvent
+from assessment.confidence import record_confidence
+from assessment.models import Choice, Question, Quiz
+from assessment.quiz_service import finalize_attempt, save_answer, start_attempt
 from core.config import workflow_for
 from core.models import FeatureFlag
 from core.models import WorkflowState
@@ -46,6 +49,40 @@ def test_dashboard_is_private_flagged_and_full_or_fragment(client, user):
     flag.enabled = False
     flag.save()
     assert client.get(url).status_code == 404
+
+
+def test_dashboard_connects_quiz_misses_and_confidence_to_review_items(client, user):
+    from uuid import uuid4
+
+    from core.rbac import assign_owner_role
+
+    enable_dashboard()
+    for key in ('quizzes', 'self_assessment'):
+        FeatureFlag.objects.update_or_create(key=key, defaults={'enabled': True, 'rollout': {}})
+    assign_owner_role(user)
+    topic = Topic.objects.create(owner=user, text='Plant cells')
+    quiz = Quiz.objects.create(owner=user, topic=topic, title='Cell recall')
+    question = Question.objects.create(
+        quiz=quiz, kind=Question.Kind.MULTIPLE_CHOICE,
+        prompt_md='What forms a plant cell wall?', explanation_md='Cellulose.', position=0,
+    )
+    wrong = Choice.objects.create(question=question, text='Chitin', position=0)
+    Choice.objects.create(question=question, text='Cellulose', is_correct=True, position=1)
+    attempt = start_attempt(quiz, user, uuid4())
+    save_answer(
+        user=user, attempt_id=attempt.pk, question_id=question.pk,
+        choice_id=wrong.pk,
+    )
+    finalize_attempt(user=user, attempt_id=attempt.pk, open_grades={})
+    record_confidence(user=user, kind='topic', object_id=topic.pk, confidence=2, token=uuid4())
+    client.force_login(user)
+
+    response = client.get(reverse('dashboard:dashboard'))
+
+    assert response.status_code == 200
+    assert 'Needs review' in response.content.decode()
+    assert '1 missed answers out of 1' in response.content.decode()
+    assert 'Confidence rated 2 out of 5' in response.content.decode()
 
 
 def test_dashboard_aggregate_math_timezone_and_period_fallback(user):
