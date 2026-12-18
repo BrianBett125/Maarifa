@@ -1,0 +1,9 @@
+{% extends "theme/base.html" %}
+{% load i18n static %}
+{% block body_class %}mf-body--review{% endblock body_class %}
+{% block shell_messages %}{% endblock shell_messages %}
+{% block shell_command_palette %}{% endblock shell_command_palette %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'assessment/assessment.css' %}">{% endblock head %}
+{% block title %}{% trans "Review" %} · Maarifa{% endblock title %}
+{% block page_header %}<header class="mf-page-header"><div><p class="mf-page-header__eyebrow">{% trans "REVIEW SESSION" %}</p><h1 class="mf-page-header__title">{% blocktrans with position=position total=session.initial_count %}Card {{ position }} of {{ total }}{% endblocktrans %}</h1></div><form method="post" action="{% url 'assessment:review_finish' session.pk %}">{% csrf_token %}<button class="mf-btn" type="submit">{% trans "Exit" %}</button></form></header>{% endblock page_header %}
+{% block content %}{% include "assessment/_review_card.html" %}<script type="module" src="{% static 'assessment/review.js' %}"></script>{% endblock content %}

@@ -301,3 +301,11 @@ def test_deck_cards_filter_by_state_and_source_entry_tag(
     assert b'Tagged question' in reviewed.content
 
 
+
+
+def test_review_start_get_does_not_create_session(client, user, flashcards_enabled):
+    from assessment.models import ReviewSession
+    client.force_login(user)
+    response = client.get('/flashcards/review/')
+    assert response.status_code == 200
+    assert ReviewSession.objects.filter(owner=user).count() == 0

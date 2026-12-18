@@ -427,6 +427,9 @@ def test_workspace_drawer_opens_closes_and_returns_focus(table_page, width):
     toggle = table_page.locator('[data-nav-toggle]')
     sidebar = table_page.locator('#workspace-navigation')
     backdrop = table_page.locator('[data-nav-backdrop]')
+    table_page.wait_for_function(
+        "document.querySelector('#workspace-navigation')?.getAttribute('aria-hidden') === 'true'"
+    )
 
     assert toggle.get_attribute('aria-expanded') == 'false'
     assert sidebar.get_attribute('aria-hidden') == 'true'

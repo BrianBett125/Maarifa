@@ -6,17 +6,24 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
+from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_GET
+from django.core.cache import cache
+from uuid import uuid4
+from datetime import timedelta
 
 from core.config import feature_enabled
 from learning_logs.models import ContentTag, Entry, Tag
 
 from .forms import CardCreateForm, CardEditForm, CardFromSelectionForm, DeckForm
 from .models import Card, Deck
+from .models import ReviewLog, ReviewSession
+from .review import start_session, session_card, grade_card, undo_grade, config_for, queue_for
+from .srs import schedule
 from .services import (
     CardLimitReached,
     DeckNotEmpty,
@@ -224,7 +231,11 @@ def card_delete(request, card_id):
         return HttpResponse(status=404)
     card = _owner_card(request, card_id)
     deck_id = card.deck_id
-    card.delete()
+    try:
+        card.delete()
+    except ProtectedError:
+        messages.error(request, _('Cards with review history cannot be deleted. Suspend the card instead.'))
+        return redirect('assessment:deck', deck_id=deck_id)
     messages.success(request, _('Card deleted.'))
     return redirect('assessment:deck', deck_id=deck_id)
 
@@ -275,4 +286,165 @@ def reverse_topic(entry):
     from django.urls import reverse
 
     return reverse('learning_logs:topic', args=[entry.topic_id])
+
+
+@login_required
+def review(request):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    active = ReviewSession.objects.filter(owner=request.user, finished_at__isnull=True).first()
+    queue, catch_up = queue_for(request.user) if not active else ([], active.catch_up)
+    return render(request, 'assessment/review_start.html', {
+        'session': active, 'due_count': len(queue), 'catch_up': catch_up,
+    })
+
+
+@login_required
+@require_POST
+def review_start(request):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    session = start_session(request.user)
+    if session.finished_at:
+        return redirect('assessment:review_summary', session_id=session.pk)
+    return redirect('assessment:review_card', session_id=session.pk)
+
+
+@login_required
+@require_POST
+def review_finish(request, session_id):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    session = get_object_or_404(ReviewSession, pk=session_id, owner=request.user)
+    if session.finished_at is None:
+        session.finished_at = timezone.now()
+        session.save(update_fields=['finished_at'])
+    return redirect('assessment:review_summary', session_id=session.pk)
+
+
+@login_required
+@require_GET
+def review_card(request, session_id):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    session = get_object_or_404(ReviewSession, pk=session_id, owner=request.user)
+    if session.finished_at is not None:
+        return redirect('assessment:review_summary', session_id=session.pk)
+    card = session_card(session)
+    if card is None:
+        return redirect('assessment:review_summary', session_id=session.pk)
+    revealed = request.GET.get('answer') == '1'
+    context = _review_context(request, session, card, revealed)
+    template = 'assessment/_review_card.html' if request.htmx else 'assessment/review_card.html'
+    return render(request, template, context)
+
+
+def _review_context(request, session, card, revealed=False):
+    cfg = config_for(request.user)
+    state = {'state': 'relearning' if card.relearning else card.state,
+             'interval_days': card.interval_days, 'ease': card.ease,
+             'learning_step': card.learning_step, 'lapses': card.lapses,
+             'relearning': card.relearning}
+    previews = {}
+    for grade in ReviewLog.Grade.values:
+        result = schedule(grade, state, cfg)
+        previews[grade] = _('%(value)s min') % {'value': result.delay_minutes} if result.delay_minutes is not None else _('%(value)s d') % {'value': result.interval_days}
+    context = {'session': session, 'card': card, 'revealed': revealed,
+               'position': session.queue_card_ids.index(card.pk) + 1,
+               'token': uuid4(), 'config': cfg, 'previews': previews,
+               'last_log': session.logs.filter(undone_at__isnull=True).last()}
+    return context
+
+
+@login_required
+@require_POST
+def review_grade(request, session_id, card_id):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    try:
+        grade_card(user=request.user, session_id=session_id, card_id=card_id,
+                   grade=request.POST.get('grade'), token=request.POST.get('token'),
+                   expected_reps=request.POST.get('expected_reps'),
+                   duration_ms=request.POST.get('duration_ms', 0))
+    except (ReviewSession.DoesNotExist, Card.DoesNotExist):
+        return HttpResponse(status=404)
+    except (ValueError, TypeError):
+        return HttpResponse(status=409)
+    session = get_object_or_404(ReviewSession, pk=session_id, owner=request.user)
+    if session.finished_at:
+        if request.htmx:
+            from django.urls import reverse
+            response = HttpResponse(status=204)
+            response['HX-Redirect'] = reverse('assessment:review_summary', args=[session.pk])
+            return response
+        return redirect('assessment:review_summary', session_id=session.pk)
+    if request.htmx:
+        card = session_card(session)
+        if card:
+            return render(request, 'assessment/_review_card.html', _review_context(request, session, card))
+    return redirect('assessment:review_card', session_id=session.pk)
+
+
+@login_required
+@require_POST
+def review_undo(request, session_id, token):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    try:
+        undo_grade(user=request.user, session_id=session_id, token=token)
+    except (ReviewLog.DoesNotExist, ReviewSession.DoesNotExist, ValueError):
+        return HttpResponse(status=409)
+    if request.htmx:
+        session = get_object_or_404(ReviewSession, pk=session_id, owner=request.user)
+        card = session_card(session)
+        if card:
+            return render(request, 'assessment/_review_card.html', _review_context(request, session, card))
+    return redirect('assessment:review_card', session_id=session_id)
+
+
+@login_required
+@require_GET
+def review_summary(request, session_id):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    session = get_object_or_404(ReviewSession, pk=session_id, owner=request.user)
+    logs = session.logs.filter(undone_at__isnull=True)
+    count = logs.count()
+    correct = logs.exclude(grade=ReviewLog.Grade.AGAIN).count()
+    from core.preferences import preferences_for
+    from zoneinfo import ZoneInfo
+    from .review import day_bounds
+    zone = preferences_for(request.user)['timezone']
+    local_day = timezone.now().astimezone(ZoneInfo(zone)).date()
+    tomorrow_start, tomorrow_end = day_bounds(local_day + timedelta(days=1), zone)
+    tomorrow_due = Card.objects.filter(
+        deck__owner=request.user, state__in=[Card.State.LEARNING, Card.State.REVIEW],
+        due_at__gte=tomorrow_start, due_at__lt=tomorrow_end,
+    ).count()
+    return render(request, 'assessment/review_summary.html', {
+        'session': session, 'count': count, 'correct': correct,
+        'accuracy': round(correct * 100 / count) if count else 0,
+        'duration_ms': sum(logs.values_list('duration_ms', flat=True)),
+        'duration_seconds': sum(logs.values_list('duration_ms', flat=True)) // 1000,
+        'tomorrow_due': tomorrow_due,
+        'complete': count >= session.initial_count,
+    })
+
+
+@login_required
+@require_GET
+def due_count(request):
+    if not _enabled(request):
+        return HttpResponse(status=404)
+    from core.preferences import preferences_for
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone as django_timezone
+    day = django_timezone.now().astimezone(ZoneInfo(preferences_for(request.user)['timezone'])).date()
+    key = f'assessment:due-count:{request.user.pk}:{day.isoformat()}'
+    count = cache.get(key)
+    if count is None:
+        queue, _ = queue_for(request.user)
+        count = len(queue)
+        cache.set(key, count, 60)
+    return HttpResponse(str(count), content_type='text/plain')
 

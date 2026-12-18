@@ -75,13 +75,13 @@
 
   {% block head %}{% endblock head %}
 </head>
-<body class="{% if user.is_authenticated %}mf-body--workspace{% else %}mf-body--public{% endif %}">
+<body class="{% if user.is_authenticated %}mf-body--workspace{% else %}mf-body--public{% endif %} {% block body_class %}{% endblock body_class %}">
   {% block body %}
     <a class="mf-skip-link" href="#main-content">Skip to main content</a>
 
     {% include "theme/components/nav.html" with user=user request=request csrf_token=csrf_token only %}
 
-    {% if user.is_authenticated %}{% feature_enabled "search" as show_search %}{% feature_enabled "command_palette" as show_command_palette %}{% if show_search and show_command_palette %}
+    {% block shell_command_palette %}{% if user.is_authenticated %}{% feature_enabled "search" as show_search %}{% feature_enabled "command_palette" as show_command_palette %}{% if show_search and show_command_palette %}
       <dialog class="mf-palette" data-palette aria-labelledby="palette-title" aria-modal="true">
         <h2 class="visually-hidden" id="palette-title">Search and commands</h2>
         <form method="get" action="{% url 'search:results' %}" class="mf-palette__form">
@@ -96,9 +96,9 @@
           <button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-clear-recent>Clear</button>
         </section>
       </dialog>
-    {% endif %}{% endif %}
+    {% endif %}{% endif %}{% endblock shell_command_palette %}
 
-    {% include "theme/components/messages.html" with messages=messages only %}
+    {% block shell_messages %}{% include "theme/components/messages.html" with messages=messages only %}{% endblock shell_messages %}
 
     <main id="main-content" class="container" tabindex="-1">
       {% block page_header %}{% endblock page_header %}
