@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.config import feature_enabled, has, settings as app_settings
+from .features import capability_enabled
 
 from .gateway import DEFAULT_DAILY_BUDGET, _effective_setting
 from .models import AIConsent
@@ -19,12 +20,20 @@ from .schemas import CAPABILITIES
 
 
 def _enabled(user, flag):
-    return feature_enabled('ai', user=user) and feature_enabled(flag, user=user)
+    capability = {
+        'ai_recommendations': 'recommend', 'ai_gap_analysis': 'gaps',
+        'ai_objectives': 'objectives',
+    }.get(flag)
+    return capability is not None and capability_enabled(user, capability, feature_flag=flag)
 
 
 def _status(user):
     enabled = feature_enabled('ai', user=user)
-    capabilities = app_settings.get('ai.enabled_capabilities', default=list(CAPABILITIES))
+    configured = app_settings.get('ai.enabled_capabilities', scope=user, default=list(CAPABILITIES))
+    capabilities = [
+        capability for capability in CAPABILITIES
+        if enabled and isinstance(configured, (list, tuple)) and capability in configured
+    ]
     consent = AIConsent.objects.filter(user=user).first()
     daily_limit = _effective_setting('ai.daily_call_budget', user, DEFAULT_DAILY_BUDGET)
     day_key = f'llm:daily:{user.pk}:{timezone.localdate().isoformat()}'

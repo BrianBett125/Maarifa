@@ -18,6 +18,7 @@ from uuid import uuid4
 from datetime import timedelta
 
 from core.config import feature_enabled, has
+from services.llm.features import capability_enabled
 from learning_logs.models import ContentTag, Entry, Tag
 from learning_logs.models import Topic
 
@@ -54,8 +55,7 @@ def _owner_card(request, card_id):
 
 def _ai_suggestions_enabled(request):
     return (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_quizzes', user=request.user)
+        capability_enabled(request.user, 'cards', feature_flag='ai_quizzes')
         and feature_enabled('flashcards', user=request.user)
     )
 

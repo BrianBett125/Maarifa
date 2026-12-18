@@ -9,18 +9,18 @@ from django.conf import settings as django_settings
 from django.core.cache import cache
 from django.utils import timezone
 
-from core.config import feature_enabled, settings as app_settings
+from core.config import settings as app_settings
 
 from .adapter import ClaudeCodeAdapter
 from .embeddings import FastEmbedAdapter
 from .errors import InvalidInput, InvalidOutput, LLMError, ModelUnavailable, QuotaExceeded
+from .features import capability_enabled
 from .inputs import validate_input
 from .models import AIConsent, LLMAudit
 from .schemas import CAPABILITIES, output_schema_for_payload, validate_output
 
-PROMPT_VERSION = '1'
 DEFAULT_DAILY_BUDGET = 50
-DEFAULT_BURST_PER_MINUTE = 5
+DEFAULT_BURST_PER_MINUTE = 6
 DEFAULT_CONTEXT_MAX_CHARS = 12_000
 CACHE_SECONDS = 86_400
 
@@ -68,10 +68,7 @@ def _estimate_cost(model, input_tokens, output_tokens, user):
 
 
 def _check_enabled(user, capability):
-    if not feature_enabled('ai', user=user):
-        raise ModelUnavailable('AI features are currently unavailable.')
-    enabled = _effective_setting('ai.enabled_capabilities', user, list(CAPABILITIES))
-    if capability not in enabled:
+    if not capability_enabled(user, capability):
         raise ModelUnavailable('This AI capability is currently unavailable.')
     if capability != 'embed':
         consent = AIConsent.objects.filter(user=user).first()
@@ -97,13 +94,13 @@ def _claim_quota(user, *, daily_limit, burst_limit):
         raise QuotaExceeded('The AI request rate limit has been reached.', retry_after_s=60 - int(now.timestamp()) % 60)
 
 
-def _cache_key(capability, payload, user_id):
+def _cache_key(capability, payload, user_id, prompt_version):
     canonical = json.dumps(
         _normalized_json(payload), ensure_ascii=False, sort_keys=True,
         separators=(',', ':'), allow_nan=False,
     )
     digest = hashlib.sha256(canonical.encode('utf-8')).hexdigest()
-    return f'llm:v1:{user_id}:{capability}:{PROMPT_VERSION}:{digest}'
+    return f'llm:v1:{user_id}:{capability}:{prompt_version}:{digest}'
 
 
 def _validated_output(capability, result, payload, schema):
@@ -117,14 +114,14 @@ def _validated_output(capability, result, payload, schema):
     return output
 
 
-def _audit(user, request_id, capability, *, cached=False, model='', usage=None, error=''):
+def _audit(user, request_id, capability, *, prompt_version, cached=False, model='', usage=None, error=''):
     usage = usage or {}
     LLMAudit.objects.create(
         user=user,
         request_id=request_id,
         capability=capability,
         model=model[:120],
-        prompt_version=PROMPT_VERSION,
+        prompt_version=prompt_version,
         input_tokens=usage.get('input_tokens') or 0,
         output_tokens=usage.get('output_tokens') or 0,
         cost_estimate=usage.get('cost_estimate'),
@@ -137,16 +134,26 @@ def _audit(user, request_id, capability, *, cached=False, model='', usage=None, 
 def call(user, capability, payload, *, adapter=None):
     """Run one capability and return the v1 success or typed error envelope."""
     request_id = uuid4()
+    request_prompt_version = '1'
+    audit_capability = capability[:32] if isinstance(capability, str) else 'invalid'
     audit_args = {'cached': False, 'model': '', 'usage': {}, 'error': ''}
     try:
         if capability not in CAPABILITIES:
             from .errors import InvalidInput
             raise InvalidInput('Unsupported capability.')
         _check_enabled(user, capability)
+        from .prompt_registry import prompt_for
+        request_prompt_version, _ = prompt_for(capability)
         maximum = _effective_setting('ai.context_max_chars', user, DEFAULT_CONTEXT_MAX_CHARS)
+        if isinstance(maximum, bool):
+            maximum = DEFAULT_CONTEXT_MAX_CHARS
+        try:
+            maximum = min(DEFAULT_CONTEXT_MAX_CHARS, max(1, int(maximum)))
+        except (TypeError, ValueError, OverflowError):
+            maximum = DEFAULT_CONTEXT_MAX_CHARS
         validate_input(capability, payload, max_chars=maximum)
         response_schema = output_schema_for_payload(capability, payload)
-        key = _cache_key(capability, payload, user.pk)
+        key = _cache_key(capability, payload, user.pk, request_prompt_version)
         try:
             cached_result = cache.get(key)
         except Exception as exc:
@@ -156,7 +163,7 @@ def call(user, capability, payload, *, adapter=None):
             audit_args.update(cached=True, model=cached_result['model'], usage={'cost_estimate': 0})
             response = {
                 'ok': True, 'result': output, 'model': cached_result['model'],
-                'prompt_version': PROMPT_VERSION, 'usage': cached_result['usage'],
+                'prompt_version': request_prompt_version, 'usage': cached_result['usage'],
                 'cached': True, 'request_id': str(request_id),
             }
         else:
@@ -188,7 +195,7 @@ def call(user, capability, payload, *, adapter=None):
                 raise ModelUnavailable('AI cache is unavailable.') from exc
             response = {
                 'ok': True, 'result': output, 'model': model_name,
-                'prompt_version': PROMPT_VERSION, 'usage': usage,
+                'prompt_version': request_prompt_version, 'usage': usage,
                 'cached': False, 'request_id': str(request_id),
             }
     except LLMError as exc:
@@ -208,7 +215,10 @@ def call(user, capability, payload, *, adapter=None):
             'request_id': str(request_id),
         }
     try:
-        _audit(user, request_id, capability[:32], **audit_args)
+        _audit(
+            user, request_id, audit_capability, prompt_version=request_prompt_version,
+            **audit_args,
+        )
     except Exception:
         return {
             'ok': False,

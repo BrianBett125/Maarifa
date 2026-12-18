@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from django.utils.translation import gettext as _
 
 from core.config import feature_enabled, has, settings
+from services.llm.features import capability_enabled
 from core.models import Setting
 from core.values import ScopeType, ValueType
 from learning_logs.models import Entry
@@ -44,13 +45,11 @@ def dashboard(request):
     aggregate_current_day(request.user)
     context = dashboard_data(request.user, period)
     context['progress_charts'] = feature_enabled('progress_charts', user=request.user)
-    context['ai_recommendations_enabled'] = (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_recommendations', user=request.user)
+    context['ai_recommendations_enabled'] = capability_enabled(
+        request.user, 'recommend', feature_flag='ai_recommendations',
     )
-    context['ai_gaps_enabled'] = (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_gap_analysis', user=request.user)
+    context['ai_gaps_enabled'] = capability_enabled(
+        request.user, 'gaps', feature_flag='ai_gap_analysis',
     )
     context['ai_recommendations'] = []
     if context['ai_recommendations_enabled']:

@@ -1,6 +1,8 @@
 # LLM gateway
 
-This Django app is the only project entry point for model calls. Product code must call `services.llm.gateway.call()` and must not import a model provider or embedding library directly. Version 1 capability inputs and outputs are in [`contracts/llm/v1/`](../../contracts/llm/v1/); prompts live beside the Claude adapter under `prompts/<capability>@1.md`.
+This Django app is the only project entry point for model calls. Product code must call `services.llm.gateway.call()` and must not import a model provider or embedding library directly. Version 1 capability inputs and outputs are in [`contracts/llm/v1/`](../../contracts/llm/v1/); prompts live beside the Claude adapter under `prompts/<capability>@<version>.md`. The gateway resolves the highest numbered prompt and records that version in the cache key, response, and audit row.
+
+Successful calls return `{ok, result, model, prompt_version, usage, cached, request_id}`. Failures return a typed `{ok: false, error: {code, message, retry_after_s}, request_id}` envelope with no traceback or provider stderr. Error codes include quota, input, output-contract, and model-availability failures.
 
 ## Model adapters
 
@@ -10,9 +12,9 @@ This Django app is the only project entry point for model calls. Product code mu
 
 ## Privacy, consent, quotas, and audit
 
-Text generation requires both the global `ai` kill switch and a saved per-user consent. `GET /ai/status/` returns the authenticated learner's feature and remaining-budget state. `GET|POST /ai/consent/` serves the consent dialog and records grant or revocation. The switch is seeded off. When off, content saves do not enqueue embedding work and model calls fail closed.
+Text generation requires both the global `ai` kill switch and a saved per-user consent. `GET /ai/status/` returns the authenticated learner's enabled capabilities and remaining budget. `GET|POST /ai/consent/` serves the consent dialog and records grant or revocation in `AIConsent`. The switch is seeded off. When off, content saves do not enqueue embedding work, queued embedding jobs recheck the switch before inference, and model calls fail closed. The per-user `ai.enabled_capabilities` list also gates the UI, workers, and gateway.
 
-Uncached requests consume one per-user daily call and burst slot; cache hits do not consume provider-call quota but each request is audited. Cache keys include user ID, capability, prompt version, and normalized input hash. Audit rows never hold prompt or response text. If audit persistence fails, the gateway returns an error instead of returning an untracked success.
+Uncached requests consume one per-user daily call and burst slot (defaults: 50/day and 6/minute); cache hits do not consume provider-call quota but each request is audited. Cache keys include user ID, capability, prompt version, and normalized input hash. Audit rows never hold prompt or response text. If audit persistence fails, the gateway returns an error instead of returning an untracked success.
 
 Embedding rows are keyed by content type, object ID, and model. Background tasks skip unchanged content hashes. Nearest-neighbor queries constrain both owner and live topic/entry rows in SQL before vector ordering.
 

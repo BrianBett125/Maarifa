@@ -9,10 +9,11 @@ from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from core.config import feature_enabled, settings as app_settings
+from core.config import settings as app_settings
 from learning_logs.models import Entry, Topic
 
 from . import gateway
+from .features import capability_enabled
 from .models import Summary
 from .summary_service import request_summary, summary_max_words
 CONTEXT_MAX_CHARS = 12_000
@@ -38,7 +39,8 @@ class ExplainForm(forms.Form):
 
 
 def _ai_feature_on(user, flag):
-    return feature_enabled("ai", user=user) and feature_enabled(flag, user=user)
+    capability = {'ai_assistant': 'explain', 'ai_summaries': 'summarize'}.get(flag)
+    return capability is not None and capability_enabled(user, capability, feature_flag=flag)
 
 
 def _context_limit(user):

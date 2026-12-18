@@ -55,16 +55,26 @@ def run_ai_quality_evals():
 
 @shared_task(name='services.llm.tasks.embed_learning_content', ignore_result=True)
 def embed_learning_content(content_type_id, object_id):
+    from django.contrib.auth import get_user_model
     from django.contrib.contenttypes.models import ContentType
     from django.core.exceptions import ObjectDoesNotExist
 
+    from .features import capability_enabled
+    from learning_logs.models import Entry, Topic
     from .errors import LLMError
     from .storage import embed_content
 
     try:
         content_type = ContentType.objects.get_for_id(content_type_id)
         model = content_type.model_class()
-        obj = model.objects.get(pk=object_id)
+        if model not in (Entry, Topic):
+            return
+        queryset = model.objects.select_related('topic') if model is Entry else model.objects
+        obj = queryset.get(pk=object_id)
+        owner_id = obj.topic.owner_id if model is Entry else obj.owner_id
+        owner = get_user_model().objects.filter(pk=owner_id).first()
+        if owner is None or not capability_enabled(owner, 'embed'):
+            return
         embed_content(obj)
     except (ContentType.DoesNotExist, ObjectDoesNotExist):
         return
@@ -83,7 +93,7 @@ def generate_entry_summary(entry_id, owner_id, content_hash, request_id):
     from . import gateway
     from .models import Summary
     from .summary_service import context_max_chars, entry_content_hash, summary_max_words
-    from core.config import feature_enabled
+    from .features import capability_enabled
 
     try:
         entry = Entry.objects.select_related('topic').get(
@@ -102,7 +112,7 @@ def generate_entry_summary(entry_id, owner_id, content_hash, request_id):
     if owner is None:
         Summary.objects.filter(entry_id=entry_id, request_id=request_id).delete()
         return
-    if not feature_enabled('ai', user=owner) or not feature_enabled('ai_summaries', user=owner):
+    if not capability_enabled(owner, 'summarize', feature_flag='ai_summaries'):
         Summary.objects.filter(entry_id=entry_id, request_id=request_id).delete()
         return
     if not Summary.objects.filter(
@@ -174,7 +184,7 @@ def suggest_entry_tags(entry_id, owner_id, content_hash):
     from django.contrib.contenttypes.models import ContentType
     from django.db import transaction
 
-    from core.config import feature_enabled
+    from .features import capability_enabled
     from learning_logs.models import ContentTag, Entry
     from learning_logs.tagging import _tag_for_name, normalize_name
     from . import gateway
@@ -187,7 +197,7 @@ def suggest_entry_tags(entry_id, owner_id, content_hash):
     except Entry.DoesNotExist:
         return
     owner = get_user_model().objects.filter(pk=owner_id).first()
-    if not owner or not feature_enabled('ai', user=owner) or not feature_enabled('ai_tagging', user=owner):
+    if not owner or not capability_enabled(owner, 'categorize', feature_flag='ai_tagging'):
         return
     source = f'{entry.title.strip()}\n\n{entry.body_markdown}'.strip()[:12000]
     current_hash = hashlib.sha256(source.encode('utf-8')).hexdigest()

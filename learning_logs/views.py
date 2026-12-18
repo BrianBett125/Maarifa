@@ -42,6 +42,7 @@ from core.config import (
 )
 from core.media import normalize_content_type
 from core.rendering import RenderInputTooLarge
+from services.llm.features import capability_enabled
 from core.config import settings as config_settings
 from theme.htmx import ListQuery, page_queryset, render_page_or_fragment
 
@@ -431,16 +432,14 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         page_size=page_size,
         page_size_max=page_size_max,
     )
-    ai_summaries_enabled = feature_enabled('ai', user=request.user) and feature_enabled('ai_summaries', user=request.user)
+    ai_summaries_enabled = capability_enabled(request.user, 'summarize', feature_flag='ai_summaries')
     ai_quizzes_enabled = (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_quizzes', user=request.user)
+        capability_enabled(request.user, 'quiz', feature_flag='ai_quizzes')
         and feature_enabled('quizzes', user=request.user)
         and has(request.user, 'quiz.manage')
     )
     ai_cards_enabled = (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_quizzes', user=request.user)
+        capability_enabled(request.user, 'cards', feature_flag='ai_quizzes')
         and flashcards_enabled
     )
     entries = topic.entry_set.select_related('workflow_state').order_by(
@@ -483,8 +482,7 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         for row in entries_page.object_list:
             row.display_tags = tag_map.get(row.pk, [])
     ai_tagging_enabled = (
-        feature_enabled('ai', user=request.user)
-        and feature_enabled('ai_tagging', user=request.user)
+        capability_enabled(request.user, 'categorize', feature_flag='ai_tagging')
         and tags_enabled
     )
     if ai_tagging_enabled and page_entries:
@@ -1289,7 +1287,7 @@ def set_tags_view(request, kind, object_id):
 
 
 def _ai_tag_assignment(request, assignment_id, status):
-    if not feature_enabled('ai', user=request.user) or not feature_enabled('ai_tagging', user=request.user):
+    if not capability_enabled(request.user, 'categorize', feature_flag='ai_tagging'):
         return HttpResponse(status=404)
     if not feature_enabled(TAGS_FLAG, user=request.user):
         return HttpResponse(status=404)

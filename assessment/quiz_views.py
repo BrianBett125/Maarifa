@@ -17,6 +17,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET, require_POST
 
 from core.config import feature_enabled, has, render_markdown, settings as app_settings
+from services.llm.features import capability_enabled
 from learning_logs.models import Entry, Topic
 
 from .confidence import record_confidence
@@ -76,7 +77,7 @@ def quizzes(request):
     return render(request, 'assessment/quizzes.html', {
         'quizzes': rows,
         'create_form': QuizForm(owner=request.user),
-        'ai_quizzes_enabled': feature_enabled('ai', user=request.user) and feature_enabled('ai_quizzes', user=request.user),
+        'ai_quizzes_enabled': capability_enabled(request.user, 'quiz', feature_flag='ai_quizzes'),
     })
 
 
@@ -84,7 +85,7 @@ def quizzes(request):
 @_required_flag('quiz.manage', flag='ai_quizzes')
 @require_POST
 def quiz_generate(request, entry_id):
-    if not feature_enabled('quizzes', user=request.user):
+    if not feature_enabled('quizzes', user=request.user) or not capability_enabled(request.user, 'quiz', feature_flag='ai_quizzes'):
         return HttpResponse(status=404)
     entry = get_object_or_404(
         Entry.objects.select_related('topic'), pk=entry_id,

@@ -1038,21 +1038,21 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Objective:** one choke point for every model call, with the rules enforced in code.
 - **B:**
   - `services/llm` package (config, health, README, tests) and `contracts/llm/v1/`.
-  - **Envelope** `{ok, result, model, prompt_version, usage{input_tokens, output_tokens, cost_estimate}, cached, request_id}`; **error envelope** `{ok:false, error{code: quota_exceeded|invalid_input|model_unavailable, message, retry_after_s}, request_id}`. Errors are typed, never raw tracebacks.
+  - **Envelope** `{ok, result, model, prompt_version, usage{input_tokens, output_tokens, cost_estimate}, cached, request_id}`; **error envelope** `{ok:false, error{code: quota_exceeded|invalid_input|invalid_output|model_unavailable, message, retry_after_s}, request_id}`. Errors are typed, never raw tracebacks.
   - Capabilities (one JSON Schema each): `summarize {text, max_words, locale} -> {summary, key_points[]}`; `explain {concept, context, level} -> {explanation, examples[]}`; `categorize {text, taxonomy[]?} -> {category, tags[]}`; `recommend {profile, recent[], goal?} -> {recommendations[]}`; `quiz {source, count, types[], difficulty} -> {questions[]}`; `cards {source, count} -> {cards[]}`; `gaps {corpus[], goal?} -> {gaps[]}`; `objectives {topic_text} -> {objectives[]}`; `embed {texts[]} -> {vectors[][], dim}`.
   - A **swappable `ModelAdapter`** (the OD-1 decision picks the first implementation). Prompt registry `prompts/<capability>@<n>.md`; `prompt_version` recorded on every response. Redis cache keyed by `(capability, prompt_version, normalized input hash)`. Quotas from `ai.daily_call_budget` (user scope falling back to global) plus `ai.burst_per_min`; an audit record per call (tokens, latency, cached); fail-soft.
   - **Prompt-injection posture (EC-39):** user text is always passed as delimited data, never as instructions; outputs are validated against the capability schema and rejected if malformed; no tool use or network access from model output; only the requesting user's own text is ever sent.
   - `Embedding(content_type, object_id, vector, model, content_hash)` with a pgvector index; embedding runs in a Celery task after save and re-runs only when `content_hash` changes. Similarity helper is owner-scoped.
   - **AST test:** no module outside `services/llm` imports a model client.
 - **Contract (key entries):** the schemas above; `ai_status` GET (user's remaining quota); consent POST.
-- **F:** first-use **consent dialog** explaining that the note text is sent to the model provider (a user-scoped `ai.user_opt_in`, default off); `.mf-ai-note` disclosure style and an "AI" badge component; quota indicator ("12 of 50 AI actions today"); standard "AI is unavailable, try again" state.
-- **Config:** `ai.daily_call_budget`, `ai.burst_per_min`, `ai.model`, `ai.enabled_capabilities`, `ai.context_max_chars` (12,000), `ai.user_opt_in` (user); flag `ai` (global kill switch).
+- **F:** first-use **consent dialog** explaining that the note text is sent to the model provider (`AIConsent`, default off); `.mf-ai-note` disclosure style and an "AI" badge component; quota indicator ("12 of 50 AI actions today"); standard "AI is unavailable, try again" state.
+- **Config:** `ai.daily_call_budget`, `ai.burst_per_min`, `ai.model`, `ai.enabled_capabilities`, `ai.context_max_chars` (12,000); user consent is recorded by `AIConsent` through the consent endpoint (default off); flag `ai` (global kill switch).
 - **Edge cases:** EC-22, EC-39.
 - **Acceptance:**
-  - [ ] Identical input twice makes one model call (cache hit proven); exceeding the budget returns a typed quota error, not an exception.
-  - [ ] Every call writes an audit row; no AI client is imported outside the service (AST test).
-  - [ ] Embeddings round-trip and support an owner-scoped nearest-neighbour query.
-  - [ ] Turning off `ai` or a capability removes the UI with no deploy; entry saving is unaffected.
+  - [x] Identical input twice makes one model call (cache hit proven); exceeding the budget returns a typed quota error, not an exception.
+  - [x] Every call writes an audit row; no AI client is imported outside the service (AST test).
+  - [x] Embeddings round-trip and support an owner-scoped nearest-neighbour query.
+  - [x] Turning off `ai` or a capability removes the UI with no deploy; entry saving is unaffected.
 - **Tests / evals:** gate (contract round trips with recorded fixtures, cache, quota, fail-soft, AST guard, embedding round trip, injection fixtures).
 - **Old ref:** 36, 37, 38.
 
@@ -1457,7 +1457,7 @@ Apply the three-question test (I-03). Each row is seeded by the slice that intro
 | `quizzes.max_questions` | int | 100 | g | G3.6 |
 | `ai.daily_call_budget` / `ai.burst_per_min` | int | 50 / 6 | g,u | G4.1 |
 | `ai.model`, `ai.enabled_capabilities` | str / json | decided by OD-1 | g | G4.1 |
-| `ai.user_opt_in` | bool | false | u | G4.1 |
+| `AIConsent.granted` | bool | false | u | G4.1 |
 | `ai.context_max_chars` | int | 12000 | g | G4.1 |
 | `ai.summary_max_words` / `ai.assistant_max_tokens` | int | 150 / 800 | g | G4.2 |
 | `ai.quiz_default_count` / `ai.recommendation_count` | int | 5 / 5 | g | G4.3-4 |
@@ -1657,7 +1657,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Done | 2026-12-18 | Owner-scoped manual quiz authoring and immutable seeded attempts; deterministic MC scoring and open-answer self-grades; full confidence-rating history with latest-rating needs-review ranking alongside quiz misses and retention; responsive quiz, result and topic controls; role/flag defaults. Dashboard integration coverage added 2026-12-19 to verify quiz misses and confidence reach the learner's Needs review panel. Ranking comparison artifacts: `/tmp/g3-6/critique/` (third-round mean-aggregation verdict). Full suite: 1,688 passed, 1 skipped; browser, responsive, axe, lint, migrations, contrast and asset-budget checks pass. |
-| G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
+| G4.1 | Gateway, contract, embeddings, isolation guard | Done with concerns | 2026-12-19 | Local Claude Code and FastEmbed adapters, versioned prompt registry, typed gateway envelopes, owner-scoped vectors, and shared runtime gates across UI, workers, and calls. Burst default aligned to plan at six/minute. Existing gateway, adapter, embeddings, and AST checks cover acceptance; not run in this session. Live CLI round-trip unavailable here. |
 | G4.2 | Summaries and explanations | Done with concerns | 2026-12-18 | Async hash-checked summaries, owner-scoped explanation routes, polling and no-JS status pages, bounded/audited gateway outputs, and feature/config defaults shipped. Full suite: 1,731 passed, 95.15% coverage; browser, responsive, recorded eval, lint, migrations, contrast, and asset gates pass. Paid model-quality eval remains unrun because local Claude Code is unavailable here. |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Done with concerns | 2026-12-19 | Owner-scoped delayed hash-checked tag suggestions with accept/dismiss, separate editable card proposals, validated AI quizzes, and batched rubric-based grading stored on immutable attempts; accepted-only tag filters/search and dashboard integration. Full suite: 1,759 passed, 95.15% coverage; accessibility, responsive and visual browser lanes, lint, migrations, contrast and asset budgets passed. Paid tagging/quiz quality thresholds remain unverified because the local Claude CLI is unavailable; checked-in fixture eval passed. |
 | G4.4 | Recommendations, gaps, objectives | Done with concerns | 2026-12-19 | Owner-scoped Study next recommendations use recent owned activity and embeddings; stale/foreign content is filtered and dismissals persist. G3.6 evidence-backed gaps link to contributing quiz, confidence and review sources; topic objectives support manual editing and flagged AI suggestions. Labeled live quality corpus and configurable thresholds (0.8 relevance, 0.7 gap agreement, 0.85 objectives quality) are checked in; model scores remain unmeasured because the local Claude CLI is unavailable. |

@@ -17,11 +17,11 @@ def queue_embedding(sender, instance, **kwargs):
 
     def enqueue():
         try:
-            from core.config import feature_enabled
+            from .features import capability_enabled
             from .tasks import embed_learning_content
 
             owner = get_user_model().objects.only('pk').get(pk=owner_id)
-            if feature_enabled('ai', user=owner):
+            if capability_enabled(owner, 'embed'):
                 embed_learning_content.delay(content_type_id, object_id)
         except Exception:
             # Broker or flag-store outages cannot roll back already-saved content.
@@ -43,12 +43,12 @@ def queue_tag_suggestions(sender, instance, **kwargs):
 
     def enqueue():
         try:
-            from core.config import feature_enabled
             from django.contrib.auth import get_user_model
+            from .features import capability_enabled
             from .tasks import suggest_entry_tags
 
             owner = get_user_model().objects.only('pk').get(pk=owner_id)
-            if feature_enabled('ai', user=owner) and feature_enabled('ai_tagging', user=owner):
+            if capability_enabled(owner, 'categorize', feature_flag='ai_tagging'):
                 suggest_entry_tags.apply_async(
                     args=[entry_id, owner_id, content_hash], countdown=5,
                 )
