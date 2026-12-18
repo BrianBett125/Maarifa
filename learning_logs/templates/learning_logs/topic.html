@@ -14,6 +14,7 @@
         {% include "theme/components/status_badge.html" with state=status_name only %}
         {% if topic_tags %}<span class="mf-tag-list" aria-label="{% trans 'Tags' %}">{% for tag in topic_tags %}<span class="mf-chip">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
         <div class="mf-topic-toolbar__actions">
+            <a class="mf-btn mf-btn--secondary mf-btn--sm" href="{% url 'llm:objectives' topic.id %}">{% trans "Learning objectives" %}</a>
             {% if bookmarks_enabled %}{% include "learning_logs/fragments/_bookmark_button.html" with kind="topic" object_id=topic.id bookmarked=topic_bookmarked only %}{% endif %}
             {% workflow_transitions topic as topic_transitions %}
             {% for edge in topic_transitions %}

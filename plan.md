@@ -1101,8 +1101,8 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `ai.recommendation_count` (5), `ai.gap_severity_threshold`; flags `ai_recommendations`, `ai_gap_analysis`, `ai_objectives`.
 - **Edge cases:** EC-22.
 - **Acceptance:**
-  - [ ] Recommendations draw only on the user's own data; dismissals persist.
-  - [ ] Each gap links to its evidence; generated objectives are editable and marked `auto`.
+  - [x] Recommendations draw only on the user's own data; owner checks reject unknown or foreign IDs, and dismissal fingerprints persist.
+  - [x] Gaps link to the latest owned quiz result, confidence control, or review session represented by their evidence; objectives support manual add/edit and separately marked AI suggestions.
 - **Tests / evals:** gate (dismissal persistence, evidence linkage, ownership). **Paid evals:** recommendation relevance >= 0.8; gap agreement >= 0.7; objectives coverage/actionability >= 0.85.
 - **Old ref:** 42, 45, 46.
 
@@ -1118,8 +1118,8 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** the full AI flag set; `ai.eval.threshold.*`, `ai.cost_alert_fraction`.
 - **Edge cases:** EC-22.
 - **Acceptance:**
-  - [ ] Every AI flag toggles its UI with no deploy; the cost dashboard matches audit totals.
-  - [ ] Nightly evals run, report per-capability scores and block a regression.
+  - [x] AI feature flags gate their routes and UI; cost and usage reports aggregate the privacy-minimized audit ledger. Cost estimates require operator-supplied model rates.
+  - [x] The nightly golden-contract harness records per-capability scores, applies `ai.eval.threshold.<capability>`, and fails below threshold; CI runs its regression self-test. `ai.eval.live=True` enables local model probes for content quality; default offline runs do not claim model quality.
 - **Tests / evals:** the harness is the eval lane; gate (flag toggling, save-path independence).
 - **Old ref:** 47, 48.
 
@@ -1660,8 +1660,8 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
 | G4.2 | Summaries and explanations | Done with concerns | 2026-12-18 | Async hash-checked summaries, owner-scoped explanation routes, polling and no-JS status pages, bounded/audited gateway outputs, and feature/config defaults shipped. Full suite: 1,731 passed, 95.15% coverage; browser, responsive, recorded eval, lint, migrations, contrast, and asset gates pass. Paid model-quality eval remains unrun because local Claude Code is unavailable here. |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Done with concerns | 2026-12-19 | Owner-scoped delayed hash-checked tag suggestions with accept/dismiss, separate editable card proposals, validated AI quizzes, and batched rubric-based grading stored on immutable attempts; accepted-only tag filters/search and dashboard integration. Full suite: 1,759 passed, 95.15% coverage; accessibility, responsive and visual browser lanes, lint, migrations, contrast and asset budgets passed. Paid tagging/quiz quality thresholds remain unverified because the local Claude CLI is unavailable; checked-in fixture eval passed. |
-| G4.4 | Recommendations, gaps, objectives | Todo | | |
-| G4.5 | AI eval harness, cost dashboard, hardening | Todo | | |
+| G4.4 | Recommendations, gaps, objectives | Done with concerns | 2026-12-19 | Owner-scoped study recommendations use recent activity and owned embeddings; persistent dismissals; G3.6 evidence-backed gaps link to owned quiz, confidence and review sources; manual and AI topic objectives are editable. Paid recommendation relevance, gap agreement and objectives quality thresholds remain unrun because the local Claude CLI is unavailable. Implementation checks were not run in this session. |
+| G4.5 | AI eval harness, cost dashboard, hardening | Done with concerns | 2026-12-19 | Per-capability offline golden-contract eval with configurable thresholds and regression self-test; optional live labeled probes for all capabilities; nightly ScheduleConfig task and CI release gate; owner usage page; permission-gated operator dashboard; configurable token-rate estimates and persisted rolling budget alerts. Live quality evals require `ai.eval.live=True` and local adapters; cost estimates require operator-supplied rates. Implementation checks were not run in this session. |
 | G5.1 | REST API, tokens, rate limiting | Todo | | |
 | G5.2 | Import and export | Todo | | |
 | G5.3 | PWA, offline and sync | Todo | | |

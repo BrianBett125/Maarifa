@@ -60,13 +60,15 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Lint templates
-        run: djlint accounts/templates core/templates learning_logs/templates theme/templates --lint
+        run: djlint accounts/templates core/templates learning_logs/templates services/llm/templates theme/templates analytics/templates/analytics/fragments/_dashboard_stats.html --lint
       - name: Check theme contrast
         run: python bin/check_theme_contrast.py
       - name: Check theme asset budgets
         run: python bin/check_theme_budgets.py
       - name: Check migrations are committed
         run: python manage.py makemigrations --check --dry-run
+      - name: Run AI contract eval release gate
+        run: python manage.py migrate --noinput && python manage.py run_ai_quality_evals --self-test
       - name: Run tests
         run: pytest --cov --cov-report=term-missing --cov-fail-under=95
 

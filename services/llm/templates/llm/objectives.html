@@ -1,0 +1,15 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block content %}
+<main class="mf-container">
+  <header class="mf-page-header"><p class="mf-page-header__eyebrow">{{ topic.text }}</p><h1>{% trans "Learning objectives" %}</h1></header>
+  {% if ai_objectives_enabled %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="generate"><button class="mf-button mf-button--primary" type="submit">{% trans "Suggest objectives with AI" %}</button></form>{% endif %}
+  <form method="post" class="mf-form-row">{% csrf_token %}<input type="hidden" name="action" value="add"><label for="objective-text">{% trans "Add a manual objective" %}</label><input id="objective-text" name="text" maxlength="500" required><button class="mf-button" type="submit">{% trans "Add" %}</button></form>
+  {% if objectives %}<ul class="mf-list">{% for objective in objectives %}<li class="mf-card">
+    {% if objective.source == "ai" %}<span class="mf-badge">{% trans "AI suggestion" %}</span>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="edit"><input type="hidden" name="id" value="{{ objective.pk }}"><label for="objective-{{ objective.pk }}">{% trans "Objective" %}</label><input id="objective-{{ objective.pk }}" name="text" value="{{ objective.text }}" maxlength="500" required><button class="mf-button" type="submit">{% trans "Save" %}</button></form>
+    {% if objective.status == "suggested" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="accept"><input type="hidden" name="id" value="{{ objective.pk }}"><button class="mf-button mf-button--primary" type="submit">{% trans "Accept" %}</button></form>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ objective.pk }}"><button class="mf-button" type="submit">{% trans "Delete" %}</button></form>
+  </li>{% endfor %}</ul>{% else %}<p>{% trans "No objectives yet. Add one yourself or ask AI for suggestions." %}</p>{% endif %}
+</main>
+{% endblock %}

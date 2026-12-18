@@ -44,6 +44,20 @@ def dashboard(request):
     aggregate_current_day(request.user)
     context = dashboard_data(request.user, period)
     context['progress_charts'] = feature_enabled('progress_charts', user=request.user)
+    context['ai_recommendations_enabled'] = (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_recommendations', user=request.user)
+    )
+    context['ai_gaps_enabled'] = (
+        feature_enabled('ai', user=request.user)
+        and feature_enabled('ai_gap_analysis', user=request.user)
+    )
+    context['ai_recommendations'] = []
+    if context['ai_recommendations_enabled']:
+        from services.llm.models import Recommendation
+        context['ai_recommendations'] = Recommendation.objects.filter(
+            user=request.user, dismissed_at__isnull=True,
+        )[:5]
     context['needs_review_items'] = None
     if feature_enabled('streaks', user=request.user):
         context['streak'] = streak_snapshot(request.user)

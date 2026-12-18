@@ -40,6 +40,33 @@ def _effective_setting(key, user, default):
     return app_settings.get(key, scope=user, default=default)
 
 
+def _estimate_cost(model, input_tokens, output_tokens, user):
+    """Return USD cost from operator-supplied per-million-token model rates."""
+    rates = _effective_setting('ai.model_rates', user, {})
+    if not isinstance(rates, dict):
+        return None
+    rate = rates.get(model)
+    if not isinstance(rate, dict):
+        return None
+    try:
+        if isinstance(input_tokens, bool) or isinstance(output_tokens, bool):
+            return None
+        input_tokens, output_tokens = int(input_tokens), int(output_tokens)
+        if input_tokens < 0 or output_tokens < 0:
+            return None
+        input_rate = float(rate['input_usd_per_million'])
+        output_rate = float(rate['output_usd_per_million'])
+        import math
+        if not math.isfinite(input_rate) or not math.isfinite(output_rate) or min(input_rate, output_rate) < 0:
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    from decimal import Decimal
+    cost = (Decimal(str(input_rate)) * Decimal(int(input_tokens))
+            + Decimal(str(output_rate)) * Decimal(int(output_tokens))) / Decimal(1_000_000)
+    return cost.quantize(Decimal('0.00000001'))
+
+
 def _check_enabled(user, capability):
     if not feature_enabled('ai', user=user):
         raise ModelUnavailable('AI features are currently unavailable.')
@@ -126,7 +153,7 @@ def call(user, capability, payload, *, adapter=None):
             raise ModelUnavailable('AI cache is unavailable.') from exc
         if cached_result is not None:
             output = _validated_output(capability, cached_result['result'], payload, response_schema)
-            audit_args.update(cached=True, model=cached_result['model'])
+            audit_args.update(cached=True, model=cached_result['model'], usage={'cost_estimate': 0})
             response = {
                 'ok': True, 'result': output, 'model': cached_result['model'],
                 'prompt_version': PROMPT_VERSION, 'usage': cached_result['usage'],
@@ -149,7 +176,10 @@ def call(user, capability, payload, *, adapter=None):
             usage = {
                 'input_tokens': provider.get('input_tokens', 0),
                 'output_tokens': provider.get('output_tokens', 0),
-                'cost_estimate': None,
+                'cost_estimate': _estimate_cost(
+                    model_name, provider.get('input_tokens', 0),
+                    provider.get('output_tokens', 0), user,
+                ),
             }
             audit_args.update(model=model_name, usage={**usage, 'latency_ms': provider.get('latency_ms', 0)})
             try:

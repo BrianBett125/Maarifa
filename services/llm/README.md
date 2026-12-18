@@ -64,6 +64,52 @@ CLI, so recorded deterministic tests do not claim those quality thresholds.
 The offline fixture check lives at `evals/llm/test_g43_suggestions_assessment_eval.py`;
 it measures only the checked-in labeled fixtures and schema invariants.
 
+## G4.4 recommendations, gaps, and objectives
+
+The dashboard's Study next panel reads only the signed-in learner's saved
+recommendations. Refreshing suggestions sends recent owned topic and entry
+titles, recent activity counts, and identifiers retrieved from that learner's
+embedding rows through the gateway. Every returned identifier is checked again
+against live owner-scoped content before persistence. Dismissals are durable and
+the same item does not return.
+
+Knowledge gaps reuse the deterministic G3.6 needs-review evidence and the
+configured `ai.gap_severity_threshold`. Each result links to the learner's own
+quiz result, confidence assessment, or review session where that source exists.
+Learning objectives can always be added and edited manually; AI suggestions are
+flagged separately and require explicit acceptance.
+
+The `ai_recommendations`, `ai_gap_analysis`, and `ai_objectives` flags default
+off. Configure `ai.recommendation_count` (5) and
+`ai.gap_severity_threshold` (0.6) before enabling those capabilities.
+
+## G4.5 evaluation, usage, and cost controls
+
+`python manage.py run_ai_quality_evals --self-test` checks the versioned
+golden contract fixture for every gateway capability and verifies that a
+deliberately malformed response is rejected. The command writes per-capability
+scores to `AIQualityRun`, reads `ai.eval.threshold.<capability>`, and exits
+nonzero below threshold. CI runs this offline contract check as a release gate;
+the enabled `ai.quality_eval` beat row runs it nightly. Set `ai.eval.live=True`
+to have the nightly run call each local adapter with a labeled probe and score
+grounding, source coverage, answer keys, grade agreement, objective actionability,
+and embedding order. Those live checks fail closed when an adapter is missing.
+The offline score measures contract validity only. The labeled G4.2/G4.3 evals
+and paid G4.4 quality thresholds remain separate.
+
+`/ai/usage/` shows each learner's last 30 days of audited calls, cache rate,
+tokens, configured cost estimates, and budget state. `/ai/costs/` requires the
+`llm.costs.view` domain permission (the `ai-operator` role is seeded for
+operator assignment) and groups the same privacy-minimized ledger by date,
+capability, and user. The audit contains no prompt or generated text.
+
+Cost estimates are unset until an operator fills `ai.model_rates` with exact
+model names and `input_usd_per_million` / `output_usd_per_million` rates. Set
+`ai.cost_budget_usd` and `ai.cost_alert_fraction` (0.8) to enable rolling
+30-day alerts. The nightly task stores a daily `LLMCostAlert`, logs the alert
+once, and the usage page shows recent alerts to the affected learner. A missing
+rate never becomes a made-up zero-cost estimate.
+
 ## Checks
 
 The service tests validate the ten JSON Schema pairs against recorded fixtures; cover prompt-injection boundaries, isolation, consent, quota, cache, audit, failure envelopes, owner-scoped pgvector queries, after-save enqueueing, tag suggestion freshness, and generated assessment validation; and enforce the AST rule that provider clients stay in this package.

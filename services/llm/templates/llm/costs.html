@@ -1,0 +1,12 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "AI costs" %} | Maarifa{% endblock %}
+{% block page_header %}{% trans "AI costs" as costs_title %}{% trans "Privacy-minimized provider usage from the AI audit ledger." as costs_subtitle %}{% include "theme/components/page_header.html" with title=costs_title subtitle=costs_subtitle only %}{% endblock %}
+{% block content %}
+<main class="mf-container"><section class="mf-card"><h2>{% trans "Last 30 days" %}</h2>
+<dl><dt>{% trans "Requests" %}</dt><dd>{{ summary.calls|default:0 }}</dd><dt>{% trans "Cache hit rate" %}</dt><dd>{{ summary.cache_rate|floatformat:0 }}%</dd><dt>{% trans "Input tokens" %}</dt><dd>{{ summary.input_tokens|default:0 }}</dd><dt>{% trans "Output tokens" %}</dt><dd>{{ summary.output_tokens|default:0 }}</dd><dt>{% trans "Estimated cost (USD)" %}</dt><dd>{% if summary.estimated_cost != None %}${{ summary.estimated_cost|floatformat:4 }}{% else %}{% trans "Not configured" %}{% endif %}</dd></dl></section>
+<h2>{% trans "Daily calls" %}</h2>
+<div class="mf-card" role="group" aria-label="{% trans 'Daily AI calls over the last 30 days' %}">{% for row in daily_bars %}<p><span>{{ row.day }}</span> <progress max="100" value="{{ row.percentage }}">{{ row.percentage }}%</progress> <span>{{ row.calls }}</span></p>{% empty %}<p>{% trans "No AI requests in this period." %}</p>{% endfor %}</div>
+<h2>{% trans "Usage by day and capability" %}</h2>
+<div class="mf-table-wrap"><table class="mf-table"><thead><tr><th>{% trans "Date" %}</th><th>{% trans "Capability" %}</th><th>{% trans "User" %}</th><th>{% trans "Requests" %}</th><th>{% trans "Input tokens" %}</th><th>{% trans "Output tokens" %}</th><th>{% trans "Estimated USD" %}</th></tr></thead><tbody>{% for row in daily %}<tr><td>{{ row.day }}</td><td>{{ row.capability }}</td><td>{{ row.user__username }}</td><td>{{ row.calls }}</td><td>{{ row.input_tokens }}</td><td>{{ row.output_tokens }}</td><td>{% if row.estimated_cost != None %}{{ row.estimated_cost|floatformat:4 }}{% else %}{% trans "Not configured" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="7">{% trans "No AI requests in this period." %}</td></tr>{% endfor %}</tbody></table></div></main>
+{% endblock %}

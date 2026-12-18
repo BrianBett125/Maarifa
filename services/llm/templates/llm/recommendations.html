@@ -1,0 +1,14 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block content %}
+<main class="mf-container">
+  <header class="mf-page-header"><p class="mf-page-header__eyebrow">{% trans "PERSONAL STUDY PLAN" %}</p><h1>{% trans "Study next" %}</h1></header>
+  <p>{% trans "Recommendations use only your topics and entries. Dismissed suggestions stay dismissed." %}</p>
+  <form method="post">{% csrf_token %}<button class="mf-button mf-button--primary" type="submit">{% trans "Refresh recommendations" %}</button></form>
+  {% if recommendations %}<ul class="mf-list">{% for item in recommendations %}<li class="mf-card">
+    {% if item.kind == "topic" %}<a href="{% url 'learning_logs:topic' item.payload.object_id %}"><strong>{{ item.payload.title }}</strong></a>
+    {% else %}<a href="{% url 'learning_logs:topic' item.payload.topic_id %}#entry-{{ item.payload.object_id }}"><strong>{{ item.payload.title }}</strong></a>{% endif %}
+    <p>{{ item.payload.reason }}</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="dismiss"><input type="hidden" name="id" value="{{ item.pk }}"><button class="mf-button" type="submit">{% trans "Dismiss" %}</button></form>
+  </li>{% endfor %}</ul>{% else %}<p>{% trans "No active recommendations. Refresh suggestions after you add learning material." %}</p>{% endif %}
+</main>
+{% endblock %}

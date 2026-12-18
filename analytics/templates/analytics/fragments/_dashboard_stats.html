@@ -1,6 +1,19 @@
 {% load i18n %}
 {% trans "Untitled entry" as untitled_entry %}
 <div id="dashboard-stats" class="mf-dashboard" aria-live="polite">
+    {% if ai_recommendations_enabled or ai_gaps_enabled %}
+      <section class="mf-card mf-dashboard__panel" aria-labelledby="study-next-heading">
+        <p class="mf-page-header__eyebrow">{% trans "PERSONALIZED LEARNING" %}</p>
+        <h2 id="study-next-heading">{% trans "Study next" %}</h2>
+        {% if ai_recommendations_enabled %}
+          {% if ai_recommendations %}<ul>{% for recommendation in ai_recommendations %}<li>
+            {% if recommendation.kind == "topic" %}<a href="{% url 'learning_logs:topic' recommendation.payload.object_id %}">{{ recommendation.payload.title }}</a>{% else %}<a href="{% url 'learning_logs:topic' recommendation.payload.topic_id %}#entry-{{ recommendation.payload.object_id }}">{{ recommendation.payload.title }}</a>{% endif %}
+            <p>{{ recommendation.payload.reason }}</p><form method="post" action="{% url 'llm:recommendations' %}">{% csrf_token %}<input type="hidden" name="action" value="dismiss"><input type="hidden" name="id" value="{{ recommendation.pk }}"><button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">{% trans "Dismiss" %}</button></form>
+          </li>{% endfor %}</ul>{% else %}<a class="mf-btn mf-btn--secondary" href="{% url 'llm:recommendations' %}">{% trans "Generate study recommendations" %}</a>{% endif %}
+        {% endif %}
+        {% if ai_gaps_enabled %}<a class="mf-btn mf-btn--secondary" href="{% url 'llm:gaps' %}">{% trans "Review knowledge gaps" %}</a>{% endif %}
+      </section>
+    {% endif %}
     {% if retention_chart %}
       {% include "analytics/fragments/_retention_chart.html" with chart_id=retention_chart.chart_id window_days=retention_chart.window_days points=retention_chart.points first=retention_chart.first latest=retention_chart.latest line_segments=retention_chart.line_segments first_date=retention_chart.first_date last_date=retention_chart.last_date observed_count=retention_chart.observed_count only %}
       {% include "analytics/fragments/_weak_topics.html" with weakest_topics=weakest_topics only %}
@@ -45,10 +58,12 @@
             {% endif %}
         {% endfor %}
         {% if milestones %}<section class="mf-card mf-dashboard__panel"
-                                    aria-labelledby="milestone-heading"><h2 id="milestone-heading">{% trans "Milestones" %}</h2><ol class="mf-timeline">{% for milestone in milestones %}<li><time datetime="{{ milestone.achieved_at|date:'c' }}">{{ milestone.achieved_at|date:"M j, Y" }}</time> · {{ milestone.value }} {{ milestone.get_kind_display }}</li>{% endfor %}</ol></section>{% endif %}
+                                    aria-labelledby="milestone-heading"><h2 id="milestone-heading">{% trans "Milestones" %}</h2>
+        <ol class="mf-timeline">{% for milestone in milestones %}<li><time datetime="{{ milestone.achieved_at|date:'c' }}">{{ milestone.achieved_at|date:"M j, Y" }}</time> · {{ milestone.value }} {{ milestone.get_kind_display }}</li>{% endfor %}</ol></section>{% endif %}
     {% endif %}
     {% if goal_progress %}<section class="mf-card mf-dashboard__panel"
-                                   aria-labelledby="goals-dashboard-heading"><h2 id="goals-dashboard-heading">{% trans "Your goals" %}</h2><ul class="mf-dashboard__progress">{% for item in goal_progress %}<li><svg class="mf-ring"
+                                   aria-labelledby="goals-dashboard-heading"><h2 id="goals-dashboard-heading">{% trans "Your goals" %}</h2>
+        <ul class="mf-dashboard__progress">{% for item in goal_progress %}<li><svg class="mf-ring"
                                                                                                                                                                                                                       viewBox="0 0 100 100"
                                                                                                                                                                                                                       role="img"
                                                                                                                                                                                                                       aria-labelledby="goal-{{ item.goal.pk }}-title goal-{{ item.goal.pk }}-desc"><title id="goal-{{ item.goal.pk }}-title">{{ item.goal.get_metric_display }} · {{ item.goal.get_period_display }}</title><desc id="goal-{{ item.goal.pk }}-desc">{% blocktrans with current=item.current target=item.goal.target %}{{ current }} of {{ target }} completed{% endblocktrans %}</desc><circle class="mf-ring__track" cx="50" cy="50" r="42" /><circle class="mf-ring__value" cx="50" cy="50" r="42" stroke-dasharray="{{ item.dasharray }} 264" /><text x="50" y="54" text-anchor="middle">{{ item.percent }}%</text></svg><span>{{ item.goal.get_metric_display }} · {{ item.current }} / {{ item.goal.target }}</span></li>{% endfor %}</ul><a href="{% url 'analytics:goals' %}">{% trans "Manage goals" %}</a></section>{% endif %}

@@ -4,6 +4,55 @@ from celery import shared_task
 from django.core.cache import cache
 
 
+@shared_task(name='services.llm.tasks.run_ai_quality_evals', ignore_result=True)
+def run_ai_quality_evals():
+    """Nightly offline golden-contract release gate plus cost budget alert."""
+    import logging
+    from datetime import timedelta
+
+    from django.core.management import call_command
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from core.config import settings as app_settings
+    from django.contrib.auth import get_user_model
+    from .models import LLMAudit, LLMCostAlert
+
+    logger = logging.getLogger('services.llm.evals')
+    eval_args = ['--live'] if app_settings.get('ai.eval.live', default=False) else []
+    eval_error = None
+    try:
+        call_command('run_ai_quality_evals', *eval_args)
+    except Exception as exc:
+        eval_error = exc
+        logger.exception('Nightly AI quality evaluation failed.')
+    since = timezone.now() - timedelta(days=30)
+    active_user_ids = LLMAudit.objects.filter(created_at__gte=since).values_list('user_id', flat=True).distinct()
+    for user in get_user_model().objects.filter(pk__in=active_user_ids).iterator():
+        budget = app_settings.get('ai.cost_budget_usd', scope=user, default=0.0)
+        fraction = app_settings.get('ai.cost_alert_fraction', scope=user, default=0.8)
+        try:
+            budget, fraction = float(budget), float(fraction)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if budget <= 0 or not 0 < fraction <= 1:
+            continue
+        cost = LLMAudit.objects.filter(user=user, created_at__gte=since).aggregate(total=Sum('cost_estimate'))['total']
+        if cost is not None and float(cost) >= budget * fraction:
+            alert, created = LLMCostAlert.objects.get_or_create(
+                user=user, alert_day=timezone.localdate(), defaults={
+                    'estimated_cost': cost, 'budget': budget, 'fraction': fraction,
+                },
+            )
+            if created:
+                logger.warning(
+                    'AI cost budget alert: alert_id=%s user_id=%s estimated_usd=%s budget_usd=%s threshold_fraction=%s',
+                    alert.pk, user.pk, cost, budget, fraction,
+                )
+    if eval_error:
+        raise eval_error
+
+
 @shared_task(name='services.llm.tasks.embed_learning_content', ignore_result=True)
 def embed_learning_content(content_type_id, object_id):
     from django.contrib.contenttypes.models import ContentType

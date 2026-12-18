@@ -1,4 +1,5 @@
 {% extends "theme/base.html" %}
+{% load i18n %}
 {% block title %}AI privacy preferences{% endblock %}
 {% block content %}
     <main class="container mf-page-shell">
@@ -16,6 +17,7 @@
                 <button class="btn btn-secondary" type="submit" name="consent" value="no">Keep AI off</button>
             </form>
             {% if consented %}<p>AI consent is currently enabled.</p>{% else %}<p>AI consent is off until you allow it.</p>{% endif %}
+            <p><a href="{% url 'llm:usage' %}">{% trans "View my AI usage" %}</a></p>
         </section>
     </main>
 {% endblock %}

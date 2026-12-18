@@ -68,6 +68,107 @@ class LLMAudit(models.Model):
         indexes = [models.Index(fields=['user', '-created_at'], name='llm_audit_user_date_idx')]
 
 
+class Recommendation(models.Model):
+    """Learner-reviewed recommendation; dismissed rows remain durable."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=24, default='study')
+    payload = models.JSONField(default=dict)
+    fingerprint = models.CharField(max_length=64)
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['user', 'fingerprint'], name='llm_rec_user_fp_uniq',
+        )]
+        ordering = ['-created_at', '-pk']
+
+
+class KnowledgeGap(models.Model):
+    """Deterministic evidence bundle for one weak topic."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    topic = models.ForeignKey('learning_logs.Topic', on_delete=models.CASCADE)
+    evidence = models.JSONField(default=list)
+    severity = models.FloatField()
+    fingerprint = models.CharField(max_length=64)
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['user', 'fingerprint'], name='llm_gap_user_fp_uniq',
+        )]
+        ordering = ['-severity', 'topic_id']
+
+
+class LearningObjective(models.Model):
+    """Manual or generated learning objective attached to an owned topic."""
+
+    class Source(models.TextChoices):
+        MANUAL = 'manual', 'Manual'
+        AI = 'ai', 'AI'
+
+    class Status(models.TextChoices):
+        SUGGESTED = 'suggested', 'Suggested'
+        ACCEPTED = 'accepted', 'Accepted'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    topic = models.ForeignKey('learning_logs.Topic', on_delete=models.CASCADE, related_name='learning_objectives')
+    text = models.CharField(max_length=500)
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.MANUAL)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACCEPTED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+        constraints = [models.UniqueConstraint(
+            fields=['user', 'topic', 'text', 'source'], name='llm_obj_user_topic_text_src_uniq',
+        )]
+
+    def clean(self):
+        super().clean()
+        if self.user_id and self.topic_id and self.topic.owner_id != self.user_id:
+            raise ValidationError({'user': 'The objective must belong to the topic owner.'})
+
+    def save(self, *args, **kwargs):
+        self.text = self.text.strip()
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
+class LLMCostAlert(models.Model):
+    """Durable daily budget-threshold alert for one learner."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    alert_day = models.DateField()
+    estimated_cost = models.DecimalField(max_digits=12, decimal_places=8)
+    budget = models.DecimalField(max_digits=12, decimal_places=4)
+    fraction = models.FloatField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['user', 'alert_day'], name='llm_cost_alert_user_day_uniq',
+        )]
+        ordering = ['-alert_day', '-pk']
+
+
+class AIQualityRun(models.Model):
+    """Versioned, privacy-safe result of a capability fixture evaluation."""
+
+    capability = models.CharField(max_length=32, choices=[(key, key) for key in CAPABILITIES])
+    score = models.FloatField()
+    threshold = models.FloatField()
+    passed = models.BooleanField()
+    details = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', 'capability']
+
+
 class Embedding(models.Model):
     """One model-versioned vector per owned Topic or Entry."""
 
