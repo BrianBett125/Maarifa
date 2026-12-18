@@ -4,11 +4,16 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from pgvector.django import HnswIndex, VectorField
 
 from .embeddings import EMBEDDING_DIMENSIONS
 from .schemas import CAPABILITIES
+
+QUALITY_METRICS = (
+    'recommendation_relevance', 'gap_agreement', 'objectives_quality',
+)
 
 
 class AIConsent(models.Model):
@@ -91,7 +96,7 @@ class KnowledgeGap(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     topic = models.ForeignKey('learning_logs.Topic', on_delete=models.CASCADE)
     evidence = models.JSONField(default=list)
-    severity = models.FloatField()
+    severity = models.FloatField(validators=[MinValueValidator(0.0), MaxValueValidator(1.0)])
     fingerprint = models.CharField(max_length=64)
     dismissed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -101,6 +106,17 @@ class KnowledgeGap(models.Model):
             fields=['user', 'fingerprint'], name='llm_gap_user_fp_uniq',
         )]
         ordering = ['-severity', 'topic_id']
+
+    def clean(self):
+        super().clean()
+        if self.user_id and self.topic_id and self.topic.owner_id != self.user_id:
+            raise ValidationError({'user': 'The knowledge gap must belong to the topic owner.'})
+        if not isinstance(self.evidence, list) or not self.evidence:
+            raise ValidationError({'evidence': 'A knowledge gap must cite at least one evidence item.'})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
 
 class LearningObjective(models.Model):
@@ -158,7 +174,7 @@ class LLMCostAlert(models.Model):
 class AIQualityRun(models.Model):
     """Versioned, privacy-safe result of a capability fixture evaluation."""
 
-    capability = models.CharField(max_length=32, choices=[(key, key) for key in CAPABILITIES])
+    capability = models.CharField(max_length=32, choices=[(key, key) for key in (*CAPABILITIES, *QUALITY_METRICS)])
     score = models.FloatField()
     threshold = models.FloatField()
     passed = models.BooleanField()

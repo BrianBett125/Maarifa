@@ -1,0 +1,80 @@
+{
+  "recommendations": [
+    {
+      "input": {
+        "goal": "Practice fractions before algebra",
+        "profile": {"recent_activity": ["entry.created", "entry.opened"]},
+        "recent": [
+          {"content_type": "topic", "object_id": 1101, "title": "Fractions"},
+          {"content_type": "entry", "object_id": 1102, "title": "Adding unlike denominators", "topic": "Fractions"},
+          {"content_type": "topic", "object_id": 1103, "title": "Waves"}
+        ]
+      },
+      "relevant": [["topic", 1101], ["entry", 1102]]
+    },
+    {
+      "input": {
+        "goal": "Understand plant energy conversion",
+        "profile": {"recent_activity": ["entry.edited", "study.time"]},
+        "recent": [
+          {"content_type": "topic", "object_id": 1201, "title": "Photosynthesis"},
+          {"content_type": "entry", "object_id": 1202, "title": "Roman roads", "topic": "History"},
+          {"content_type": "topic", "object_id": 1203, "title": "Ancient Rome"}
+        ]
+      },
+      "relevant": [["topic", 1201]]
+    },
+    {
+      "input": {
+        "goal": "Review causes of the French Revolution",
+        "profile": {"recent_activity": ["entry.opened", "entry.edited"]},
+        "recent": [
+          {"content_type": "topic", "object_id": 1301, "title": "French Revolution"},
+          {"content_type": "entry", "object_id": 1302, "title": "Cell division", "topic": "Biology"},
+          {"content_type": "topic", "object_id": 1303, "title": "Geometry"}
+        ]
+      },
+      "relevant": [["topic", 1301]]
+    }
+  ],
+  "gaps": [
+    {
+      "input": {"corpus": [
+        {"topic": "Fractions", "confidence": 1, "quiz_misses": 4, "quiz_answered": 5},
+        {"topic": "Geometry", "confidence": 5, "quiz_misses": 0, "quiz_answered": 5}
+      ]},
+      "expected": ["fractions"]
+    },
+    {
+      "input": {"corpus": [
+        {"topic": "Photosynthesis", "confidence": 2, "quiz_misses": 3, "quiz_answered": 4},
+        {"topic": "Cell Structure", "confidence": 5, "quiz_misses": 0, "quiz_answered": 6}
+      ]},
+      "expected": ["photosynthesis"]
+    },
+    {
+      "input": {"corpus": [
+        {"topic": "French Revolution", "confidence": 2, "quiz_misses": 2, "quiz_answered": 3},
+        {"topic": "World War II", "confidence": 5, "quiz_misses": 0, "quiz_answered": 7}
+      ]},
+      "expected": ["french revolution"]
+    }
+  ],
+  "objectives": [
+    {
+      "input": {"topic_text": "Photosynthesis converts light energy into chemical energy. Chlorophyll absorbs light in chloroplasts."},
+      "concepts": [["photosynthesis"], ["chlorophyll"], ["light energy", "sunlight"]],
+      "verbs": ["describe", "explain", "identify", "compare", "outline", "demonstrate", "analyze", "analyse"]
+    },
+    {
+      "input": {"topic_text": "An algorithm is a finite sequence of steps. Sorting algorithms arrange values in a defined order."},
+      "concepts": [["algorithm"], ["sorting"], ["order", "arrange"]],
+      "verbs": ["describe", "explain", "identify", "compare", "outline", "demonstrate", "analyze", "analyse"]
+    },
+    {
+      "input": {"topic_text": "The water cycle moves water through evaporation, condensation, and precipitation."},
+      "concepts": [["water cycle"], ["evaporation"], ["condensation", "precipitation"]],
+      "verbs": ["describe", "explain", "identify", "compare", "outline", "demonstrate", "analyze", "analyse"]
+    }
+  ]
+}

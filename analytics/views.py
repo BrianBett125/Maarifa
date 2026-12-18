@@ -54,10 +54,10 @@ def dashboard(request):
     )
     context['ai_recommendations'] = []
     if context['ai_recommendations_enabled']:
-        from services.llm.models import Recommendation
-        context['ai_recommendations'] = Recommendation.objects.filter(
-            user=request.user, dismissed_at__isnull=True,
-        )[:5]
+        from services.llm.recommendations import active_recommendations
+        context['ai_recommendations'] = active_recommendations(
+            request.user, limit=settings.get('ai.recommendation_count', default=5),
+        )
     context['needs_review_items'] = None
     if feature_enabled('streaks', user=request.user):
         context['streak'] = streak_snapshot(request.user)

@@ -83,6 +83,15 @@ The `ai_recommendations`, `ai_gap_analysis`, and `ai_objectives` flags default
 off. Configure `ai.recommendation_count` (5) and
 `ai.gap_severity_threshold` (0.6) before enabling those capabilities.
 
+The checked-in labeled cases in `evals/llm/g44_quality.json` measure
+recommendation relevance, topic-level gap agreement, and objective concept
+coverage/actionability. Run `python manage.py run_ai_quality_evals --live` to
+score these alongside the capability probes; the three `ai.eval.threshold.*`
+settings default to 0.8, 0.7, and 0.85. This sends the labeled prompts through
+the configured local model adapter. The scores have not been measured in this
+checkout because its Claude Code CLI is unavailable; the corpus and thresholds
+make that quality check reproducible when an adapter is configured.
+
 ## G4.5 evaluation, usage, and cost controls
 
 `python manage.py run_ai_quality_evals --self-test` checks the versioned
@@ -94,8 +103,10 @@ the enabled `ai.quality_eval` beat row runs it nightly. Set `ai.eval.live=True`
 to have the nightly run call each local adapter with a labeled probe and score
 grounding, source coverage, answer keys, grade agreement, objective actionability,
 and embedding order. Those live checks fail closed when an adapter is missing.
-The offline score measures contract validity only. The labeled G4.2/G4.3 evals
-and paid G4.4 quality thresholds remain separate.
+The offline score measures contract validity only. G4.4 adds labeled live
+quality metrics for recommendation relevance, gap agreement, and objective
+coverage/actionability; these run only with `--live` and the configured local
+model adapter. Their thresholds are independently configurable.
 
 `/ai/usage/` shows each learner's last 30 days of audited calls, cache rate,
 tokens, configured cost estimates, and budget state. `/ai/costs/` requires the

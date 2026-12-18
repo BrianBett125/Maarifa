@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+from datetime import datetime, time, timedelta, timezone as dt_timezone
+from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
@@ -50,10 +52,66 @@ def persist_recommendations(user, rows):
     return saved
 
 
+def active_recommendations(user, *, limit=5):
+    """Return only active recommendations whose referenced content is still live."""
+    from learning_logs.models import Entry, Topic
+    from .models import Recommendation
+
+    try:
+        limit = min(20, max(1, int(limit)))
+    except (TypeError, ValueError, OverflowError):
+        limit = 5
+    rows = list(Recommendation.objects.filter(
+        user=user, dismissed_at__isnull=True,
+    ).order_by('-created_at', '-pk')[:max(50, limit * 10)])
+    topic_ids = {
+        row.payload.get('object_id') for row in rows
+        if row.kind == 'topic' and isinstance(row.payload, dict)
+        and type(row.payload.get('object_id')) is int
+    }
+    entry_ids = {
+        row.payload.get('object_id') for row in rows
+        if row.kind == 'entry' and isinstance(row.payload, dict)
+        and type(row.payload.get('object_id')) is int
+    }
+    topics = {
+        row.pk: row.text for row in Topic.objects.filter(
+            owner=user, deleted_at__isnull=True, pk__in=topic_ids,
+        )
+    }
+    entries = {
+        row.pk: row for row in Entry.objects.filter(
+            topic__owner=user, topic__deleted_at__isnull=True,
+            deleted_at__isnull=True, pk__in=entry_ids,
+        ).select_related('topic')
+    }
+    active = []
+    for row in rows:
+        payload = row.payload if isinstance(row.payload, dict) else {}
+        object_id = payload.get('object_id')
+        if row.kind == 'topic' and payload.get('content_type') == 'topic' and type(object_id) is int and object_id in topics:
+            payload = {**payload, 'title': topics[object_id]}
+        elif row.kind == 'entry' and payload.get('content_type') == 'entry' and type(object_id) is int and object_id in entries:
+            entry = entries[object_id]
+            payload = {
+                **payload, 'title': entry.title.strip() or 'Untitled entry',
+                'topic_id': entry.topic_id,
+            }
+        else:
+            continue
+        row.payload = payload
+        active.append(row)
+        if len(active) >= limit:
+            break
+    return active
+
+
 def refresh_knowledge_gaps(user, *, threshold=0.6):
     """Persist deterministic needs-review evidence above the configured floor."""
     from assessment.needs_review import needs_review_items
-    from assessment.models import QuizAttempt, ReviewLog
+    from assessment.models import Card, QuizAttempt, ReviewLog
+    from core.preferences import preferences_for
+    from django.db.models import Q
     from django.urls import reverse
     from learning_logs.models import Topic
     from .models import KnowledgeGap
@@ -72,8 +130,24 @@ def refresh_knowledge_gaps(user, *, threshold=0.6):
             user=user, quiz__owner=user, source_topic_id=topic.pk,
             finished_at__isnull=False, missed_count__gt=0,
         ).order_by('-finished_at', '-pk').first()
+        from analytics.retention import retention_window_days
+
+        zone = ZoneInfo(preferences_for(user)['timezone'])
+        local_today = timezone.now().astimezone(zone).date()
+        window_days = retention_window_days(user)
+        window_start = datetime.combine(
+            local_today - timedelta(days=window_days - 1), time.min, tzinfo=zone,
+        ).astimezone(dt_timezone.utc)
+        window_end = datetime.combine(
+            local_today + timedelta(days=1), time.min, tzinfo=zone,
+        ).astimezone(dt_timezone.utc)
         review_log = ReviewLog.objects.filter(
-            session__user=user, scope_topic_id=topic.pk, undone_at__isnull=True,
+            session__owner=user, state_before=Card.State.REVIEW,
+            undone_at__isnull=True, reviewed_at__gte=window_start,
+            reviewed_at__lt=window_end,
+        ).filter(
+            Q(scope_topic_id=topic.pk)
+            | Q(scope_topic_id__isnull=True, card__deck__owner=user, card__deck__topic_id=topic.pk)
         ).order_by('-reviewed_at', '-pk').first()
         for reason in evidence:
             if reason['family'] == 'quiz_misses' and missed_attempt:
@@ -83,7 +157,7 @@ def refresh_knowledge_gaps(user, *, threshold=0.6):
             elif reason['family'] == 'retention' and review_log:
                 reason['evidence_url'] = reverse('assessment:review_summary', args=[review_log.session_id])
             elif reason['family'] == 'confidence':
-                reason['evidence_url'] = reverse('assess', args=['topic', topic.pk])
+                reason['evidence_url'] = f"{reverse('learning_logs:topic', args=[topic.pk])}#topic-confidence"
         fingerprint = _fingerprint(topic.pk, evidence)
         gap, _ = KnowledgeGap.objects.get_or_create(
             user=user, fingerprint=fingerprint,

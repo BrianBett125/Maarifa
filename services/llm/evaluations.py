@@ -1,6 +1,7 @@
 """Offline golden-contract evaluator used as the AI release gate."""
 
 import json
+import re
 from pathlib import Path
 from jsonschema import ValidationError as SchemaValidationError
 
@@ -8,6 +9,7 @@ from .inputs import validate_input
 from .schemas import CAPABILITIES, output_schema_for_payload, validate_output
 
 FIXTURE = Path(__file__).resolve().parents[2] / 'contracts' / 'llm' / 'v1' / 'fixtures' / 'valid.json'
+G44_CORPUS = Path(__file__).resolve().parents[2] / 'evals' / 'llm' / 'g44_quality.json'
 
 
 def evaluate_contract_fixtures():
@@ -48,11 +50,8 @@ def evaluate_live_capabilities():
         'summarize': {'text': 'Gravity attracts objects with mass. More mass increases force. Greater distance weakens it. Earth pulls objects toward its center.', 'max_words': 60},
         'explain': {'concept': 'gravity', 'context': 'Gravity is a pull between objects with mass. More mass creates a stronger pull.', 'level': 'beginner'},
         'categorize': {'text': 'Plant cell biology: cellulose walls and chlorophyll photosynthesis.'},
-        'recommend': {'profile': {'goal': 'learn plant biology'}, 'recent': [{'content_type': 'topic', 'object_id': 8101, 'title': 'Plant cells'}, {'content_type': 'entry', 'object_id': 8102, 'title': 'Photosynthesis', 'topic': 'Plant cells'}]},
         'quiz': {'source': 'Chlorophyll absorbs light energy for photosynthesis. Cellulose forms plant cell walls.', 'count': 3, 'types': ['mc', 'open'], 'difficulty': 'easy'},
         'cards': {'source': 'Chlorophyll absorbs light energy for photosynthesis. Cellulose forms plant cell walls.', 'count': 2},
-        'gaps': {'corpus': [{'topic': 'Plant cells', 'confidence': 2, 'quiz_misses': 4}, {'topic': 'Photosynthesis', 'confidence': 5, 'quiz_misses': 0}]},
-        'objectives': {'topic_text': 'Photosynthesis converts light energy into chemical energy. Chlorophyll absorbs light in chloroplasts.'},
         'embed': {'texts': ['Chlorophyll absorbs light for photosynthesis.', 'Plants use chlorophyll to capture sunlight.', 'Medieval trade routes connected cities.']},
         'grade': {'items': [{'prompt': 'What absorbs light for photosynthesis?', 'rubric': 'Correct: identifies chlorophyll as the light-absorbing pigment.', 'answer': 'Chlorophyll captures the light.'}]},
     }
@@ -61,6 +60,8 @@ def evaluate_live_capabilities():
     }
     results = {}
     for capability in CAPABILITIES:
+        if capability in {'recommend', 'gaps', 'objectives'}:
+            continue
         payload = probes[capability]
         validate_input(capability, payload)
         adapter = providers.get(capability) or ClaudeCodeAdapter()
@@ -74,6 +75,108 @@ def evaluate_live_capabilities():
         except Exception as exc:
             results[capability] = {'score': 0.0, 'error': type(exc).__name__,
                                    'details': {'rubric': 'provider_or_contract_failure'}}
+    results.update(evaluate_live_g44_quality())
+    return results
+
+
+def _f1(expected, predicted):
+    expected, predicted = set(expected), set(predicted)
+    true_positive = len(expected & predicted)
+    if not expected and not predicted:
+        return 1.0
+    precision = true_positive / len(predicted) if predicted else 0.0
+    recall = true_positive / len(expected) if expected else 0.0
+    return 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+
+
+def _normal_topic(value):
+    return ' '.join(re.findall(r'[a-z0-9]+', value.casefold()))
+
+
+def evaluate_live_g44_quality():
+    """Score G4.4 against held-out labels using the plan's three quality metrics."""
+    from .adapter import ClaudeCodeAdapter
+
+    corpus = json.loads(G44_CORPUS.read_text(encoding='utf-8'))
+    adapter = ClaudeCodeAdapter()
+    results = {}
+
+    expected_recommendations, predicted_recommendations = set(), set()
+    recommendation_errors = []
+    for case in corpus['recommendations']:
+        payload = case['input']
+        try:
+            validate_input('recommend', payload)
+            generated = adapter.generate('recommend', payload, output_schema_for_payload('recommend', payload))
+            output = generated['output']
+            validate_output('recommend', output)
+            expected_recommendations.update(tuple(row) for row in case['relevant'])
+            predicted_recommendations.update(
+                (row['content_type'], row['object_id']) for row in output['recommendations']
+            )
+        except Exception as exc:
+            recommendation_errors.append(type(exc).__name__)
+    recommendation_score = _f1(expected_recommendations, predicted_recommendations)
+    results['recommendation_relevance'] = {
+        'score': 0.0 if recommendation_errors else recommendation_score,
+        'error': ','.join(recommendation_errors) or None,
+        'details': {'metric': 'recommendation_relevance_f1', 'cases': len(corpus['recommendations'])},
+    }
+
+    gap_matches = gap_fp = gap_fn = 0
+    gap_errors = []
+    for case in corpus['gaps']:
+        payload = case['input']
+        try:
+            validate_input('gaps', payload)
+            generated = adapter.generate('gaps', payload, output_schema_for_payload('gaps', payload))
+            output = generated['output']
+            validate_output('gaps', output)
+            expected = {_normal_topic(topic) for topic in case['expected']}
+            predicted = {_normal_topic(row['topic']) for row in output['gaps']}
+            matched = {
+                topic for topic in expected
+                if any(all(word in candidate.split() for word in topic.split()) for candidate in predicted)
+            }
+            gap_matches += len(matched)
+            gap_fp += sum(
+                not any(all(word in candidate.split() for word in target.split()) for target in expected)
+                for candidate in predicted
+            )
+            gap_fn += len(expected) - len(matched)
+        except Exception as exc:
+            gap_errors.append(type(exc).__name__)
+    gap_score = (2 * gap_matches / (2 * gap_matches + gap_fp + gap_fn)) if 2 * gap_matches + gap_fp + gap_fn else 1.0
+    results['gap_agreement'] = {
+        'score': 0.0 if gap_errors else gap_score,
+        'error': ','.join(gap_errors) or None,
+        'details': {'metric': 'labeled_topic_f1', 'cases': len(corpus['gaps'])},
+    }
+
+    objective_scores, objective_errors = [], []
+    for case in corpus['objectives']:
+        payload = case['input']
+        try:
+            validate_input('objectives', payload)
+            generated = adapter.generate('objectives', payload, output_schema_for_payload('objectives', payload))
+            output = generated['output']
+            validate_output('objectives', output)
+            text = ' '.join(output['objectives']).casefold()
+            coverage = sum(
+                any(option.casefold() in text for option in concept_group)
+                for concept_group in case['concepts']
+            ) / len(case['concepts'])
+            verb_pattern = re.compile(r'^(?:' + '|'.join(re.escape(verb) for verb in case['verbs']) + r')\b', re.I)
+            actionable = sum(bool(verb_pattern.search(objective.strip())) for objective in output['objectives']) / len(output['objectives'])
+            objective_scores.append(min(coverage, actionable))
+        except Exception as exc:
+            objective_errors.append(type(exc).__name__)
+            objective_scores.append(0.0)
+    results['objectives_quality'] = {
+        'score': 0.0 if objective_errors else sum(objective_scores) / len(objective_scores),
+        'error': ','.join(objective_errors) or None,
+        'details': {'metric': 'minimum_concept_coverage_actionability', 'cases': len(corpus['objectives'])},
+    }
     return results
 
 

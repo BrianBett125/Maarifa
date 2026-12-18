@@ -72,7 +72,9 @@ def recommendations(request):
     from core.config import settings as app_settings
     from learning_logs.models import Entry, Topic
     from .models import Embedding, Recommendation
-    from .recommendations import dismiss_recommendation, persist_recommendations
+    from .recommendations import (
+        active_recommendations, dismiss_recommendation, persist_recommendations,
+    )
 
     if not _enabled(request.user, 'ai_recommendations'):
         return HttpResponse(status=404)
@@ -90,13 +92,41 @@ def recommendations(request):
         from datetime import timedelta
         from django.db.models import Count
         from django.utils import timezone
+        from django.contrib.contenttypes.models import ContentType
         from analytics.models import LearningEvent
-        recent_counts = {row['kind']: row['total'] for row in LearningEvent.objects.filter(
+        recent_events = LearningEvent.objects.filter(
             user=request.user, occurred_at__gte=timezone.now() - timedelta(days=14),
-        ).values('kind').annotate(total=Count('pk'))}
+        ).order_by('-occurred_at', '-pk')
+        recent_counts = {row['kind']: row['total'] for row in recent_events.values('kind').annotate(total=Count('pk'))}
         # Event rows contain no entry text; only the recent activity counts cross
         # the model boundary as profile context.
-        profile = {'topics': len(topics), 'entries': len(entries), 'activity_14d': recent_counts}
+        topic_type = ContentType.objects.get_for_model(Topic)
+        entry_type = ContentType.objects.get_for_model(Entry)
+        activity_rows = list(recent_events.filter(
+            content_type_id__in=(topic_type.pk, entry_type.pk),
+        ).values('kind', 'content_type_id', 'object_id', 'occurred_at')[:50])
+        activity_topic_ids = {row['object_id'] for row in activity_rows if row['content_type_id'] == topic_type.pk}
+        activity_entry_ids = {row['object_id'] for row in activity_rows if row['content_type_id'] == entry_type.pk}
+        live_activity_topics = set(Topic.objects.filter(
+            owner=request.user, deleted_at__isnull=True, pk__in=activity_topic_ids,
+        ).values_list('pk', flat=True))
+        live_activity_entries = set(Entry.objects.filter(
+            topic__owner=request.user, topic__deleted_at__isnull=True,
+            deleted_at__isnull=True, pk__in=activity_entry_ids,
+        ).values_list('pk', flat=True))
+        activity_events = []
+        for event in activity_rows:
+            kind = 'topic' if event['content_type_id'] == topic_type.pk else 'entry'
+            if event['object_id'] not in (live_activity_topics if kind == 'topic' else live_activity_entries):
+                continue
+            activity_events.append({
+                'kind': event['kind'], 'content_type': kind,
+                'object_id': event['object_id'], 'date': event['occurred_at'].date().isoformat(),
+            })
+        profile = {
+            'topics': len(topics), 'entries': len(entries),
+            'activity_14d': recent_counts, 'recent_events': activity_events,
+        }
         embedded = list(Embedding.objects.filter(user=request.user).order_by('-updated_at')[:30])
         if embedded:
             dimension = len(embedded[0].vector)
@@ -127,7 +157,7 @@ def recommendations(request):
         count = min(20, max(1, int(app_settings.get('ai.recommendation_count', default=5))))
     except (TypeError, ValueError, OverflowError):
         count = 5
-    rows = Recommendation.objects.filter(user=request.user, dismissed_at__isnull=True)[:count]
+    rows = active_recommendations(request.user, limit=count)
     return render(request, 'llm/recommendations.html', {'recommendations': rows})
 
 

@@ -5,7 +5,6 @@ from services.llm.evaluations import (
     evaluate_contract_fixtures, evaluate_live_capabilities, regression_self_test,
 )
 from services.llm.models import AIQualityRun
-from services.llm.schemas import CAPABILITIES
 
 
 class Command(BaseCommand):
@@ -20,9 +19,16 @@ class Command(BaseCommand):
             raise CommandError('AI evaluation regression self-test did not detect invalid output.')
         results = evaluate_live_capabilities() if options['live'] else evaluate_contract_fixtures()
         failures = []
-        for capability in CAPABILITIES:
-            result = results[capability]
-            raw_threshold = app_settings.get(f'ai.eval.threshold.{capability}', default=1.0)
+        quality_defaults = {
+            'recommendation_relevance': 0.8,
+            'gap_agreement': 0.7,
+            'objectives_quality': 0.85,
+        }
+        for capability, result in results.items():
+            raw_threshold = app_settings.get(
+                f'ai.eval.threshold.{capability}',
+                default=quality_defaults.get(capability, 1.0),
+            )
             try:
                 threshold = min(1.0, max(0.0, float(raw_threshold)))
             except (TypeError, ValueError, OverflowError):
@@ -44,4 +50,5 @@ class Command(BaseCommand):
                 failures.append(capability)
         if failures:
             raise CommandError('Capabilities below their configured threshold: ' + ', '.join(failures))
-        self.stdout.write(self.style.SUCCESS('All AI capability contract fixtures pass.'))
+        label = 'AI live quality probes' if options['live'] else 'AI capability contract fixtures'
+        self.stdout.write(self.style.SUCCESS(f'All {label} pass.'))
