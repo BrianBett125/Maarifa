@@ -14,6 +14,7 @@ def llm_cache(monkeypatch):
     monkeypatch.setattr('core.config.cache', cache)
     monkeypatch.setattr('core.models.cache', cache)
     monkeypatch.setattr('services.llm.gateway.cache', cache)
+    monkeypatch.setattr('services.llm.tasks.cache', cache)
     monkeypatch.setattr('services.llm.views.cache', cache)
     return cache
 

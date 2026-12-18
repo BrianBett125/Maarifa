@@ -430,9 +430,12 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
         page_size=page_size,
         page_size_max=page_size_max,
     )
+    ai_summaries_enabled = feature_enabled('ai', user=request.user) and feature_enabled('ai_summaries', user=request.user)
     entries = topic.entry_set.select_related('workflow_state').order_by(
         '-date_added', '-pk'
     )
+    if ai_summaries_enabled:
+        entries = entries.prefetch_related('ai_summary')
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     topic_tags = (
         tagging_service.tags_for_object(request.user, topic)
@@ -443,6 +446,13 @@ def _topic_context(topic, request, *, attachment_form=None, attachment_form_entr
     entries_page, paginator = page_queryset(entries, query.page, query.per_page)
     internal_links_enabled = feature_enabled('internal_links', user=request.user)
     page_entries = list(entries_page.object_list)
+    if ai_summaries_enabled:
+        for entry in page_entries:
+            try:
+                entry.ai_summary.entry = entry
+            except AttributeError:
+                # Entries without a generated summary render the initial action.
+                pass
     backlinks = {}
     link_resolvers = {}
     if internal_links_enabled and page_entries:

@@ -1,0 +1,14 @@
+{
+  "summary": {
+    "source": "Gravity is the attraction between objects with mass. Greater mass increases gravitational force, while greater distance reduces it. Earth’s gravity pulls objects toward its center.",
+    "required_facts": [["gravity attracts", "gravity is a pull"], ["mass increases", "mass creates a stronger"], ["distance weakens", "distance reduces"], ["earth pulls", "earth's gravity pulls"]],
+    "unsupported_terms": ["electricity", "temperature", "orbit"],
+    "output": "Gravity attracts objects with mass. More mass increases its force, while greater distance weakens it. Earth pulls objects toward its center.",
+    "max_words": 150
+  },
+  "explanation": {
+    "source_facts": [["gravity is a pull between objects", "gravity acts between objects with mass"], ["larger mass creates a stronger pull", "more mass increases gravitational force"]],
+    "output": "Gravity is a pull between objects that have mass. A larger mass creates a stronger pull.",
+    "plain_language_tokens": ["pull", "mass", "stronger"]
+  }
+}

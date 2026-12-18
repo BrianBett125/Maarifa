@@ -542,7 +542,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Todo | | |
 | G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
-| G4.2 | Summaries and explanations | Todo | | |
+| G4.2 | Summaries and explanations | Done with concerns | 2026-12-18 | Async hash-checked summaries, bounded and audited gateway outputs, owner-scoped explain routes, polling/no-JS status pages, copy control, and flags/settings shipped. Full suite: 1,731 passed, 95.15% coverage; browser, responsive, eval, lint, migration, contrast, and asset gates pass. Paid model-quality eval remains unrun because the local Claude Code CLI is unavailable here. |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |
 | G4.4 | Recommendations, gaps, objectives | Todo | | |
 | G4.5 | AI eval harness, cost dashboard, hardening | Todo | | |
@@ -775,7 +775,7 @@ Run it whenever the tests change and commit the result with them.
 The design system has its own deterministic gates, all run by the pytest lane:
 
 ```bash
-python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 44 KiB
+python bin/check_theme_budgets.py    # authored CSS <= 90 KiB, authored JS <= 45 KiB
 python bin/check_theme_contrast.py   # every WCAG contrast pair, light and dark
 ```
 

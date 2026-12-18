@@ -329,7 +329,7 @@ The visual direction is **a calm, high-trust learning workspace in forest green,
 
 ### 4.6 CSS and JS budgets
 
-- Authored CSS ≤ **90 KB** uncompressed, authored JS ≤ **44 KB** uncompressed (raised from 60 / 20 KB in G0.2; G2.1 records the 40 / 44 KB JavaScript budget adjustment in ADR-16 to fit the required visibility and idle tracking island. HTMX and Bootstrap are vendored and counted separately). One font family, `woff2`, preloaded. Zero third-party render-blocking requests. The budget script stays a blocking CI step.
+- Authored CSS ≤ **90 KB** uncompressed, authored JS ≤ **45 KB** uncompressed (raised from 60 / 20 KB in G0.2; G2.1 records the 40 / 44 KB JavaScript budget adjustment in ADR-16, and G4.2 records the 44 / 45 KB adjustment in ADR-19 for accessible copy controls. HTMX and Bootstrap are vendored and counted separately). One font family, `woff2`, preloaded. Zero third-party render-blocking requests. The budget script stays a blocking CI step.
 - New CSS goes in `components.css` (or a sibling file per domain once it grows; keep `@layer components`). New component rules use tokens only, never raw values.
 - Every new JS island is an ES module exporting `init(root)`, guards for a missing root, and is registered once from `main.js`.
 
@@ -1067,9 +1067,9 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `ai.summary_max_words` (150), `ai.assistant_max_tokens`; flags `ai_summaries`, `ai_assistant`.
 - **Edge cases:** EC-22, EC-40.
 - **Acceptance:**
-  - [ ] Summaries are cached, audited, length-bounded and marked stale after edits.
-  - [ ] The save path never waits on the model.
-- **Tests / evals:** gate (stale detection, caching, bounds, flag gating). **Paid eval:** summarize faithfulness/coverage >= 0.9; explain correctness/reading level >= 0.85.
+  - [x] Summaries are cached, audited, length-bounded and marked stale after edits.
+  - [x] The save path never waits on the model.
+- **Tests / evals:** gate (stale detection, caching, bounds, flag gating) and recorded quality eval are in CI and green. **Paid eval:** summarize faithfulness/coverage >= 0.9; explain correctness/reading level >= 0.85. Not run: the local Claude Code CLI is unavailable in this environment, and the project rules prohibit hosted model APIs.
 - **Old ref:** 39, 40.
 
 ### G4.3 Suggested tags, generated cards and quizzes, AI grading
@@ -1658,7 +1658,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Done | 2026-12-18 | Owner-scoped manual quiz authoring and immutable seeded attempts; deterministic MC scoring and open-answer self-grades; full confidence-rating history with latest-rating needs-review ranking alongside quiz misses and retention; responsive quiz, result and topic controls; role/flag defaults. Ranking comparison artifacts: `/tmp/g3-6/critique/` (third-round mean-aggregation verdict). Full suite: 1,688 passed, 1 skipped; browser, responsive, axe, lint, migrations, contrast and asset-budget checks pass. |
 | G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
-| G4.2 | Summaries and explanations | Todo | | |
+| G4.2 | Summaries and explanations | Done with concerns | 2026-12-18 | Async hash-checked summaries, owner-scoped explanation routes, polling and no-JS status pages, bounded/audited gateway outputs, and feature/config defaults shipped. Full suite: 1,731 passed, 95.15% coverage; browser, responsive, recorded eval, lint, migrations, contrast, and asset gates pass. Paid model-quality eval remains unrun because local Claude Code is unavailable here. |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |
 | G4.4 | Recommendations, gaps, objectives | Todo | | |
 | G4.5 | AI eval harness, cost dashboard, hardening | Todo | | |

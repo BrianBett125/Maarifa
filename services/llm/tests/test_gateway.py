@@ -105,6 +105,18 @@ def test_provider_failure_is_typed_and_does_not_write_private_content_to_audit(u
 
 
 @pytest.mark.django_db
+def test_summary_output_cannot_exceed_requested_word_limit(user, llm_cache):
+    _enable(user)
+    adapter = StubAdapter(result={'summary': 'one two three', 'key_points': []})
+    result = gateway.call(
+        user, 'summarize', {'text': 'Source text', 'max_words': 2}, adapter=adapter,
+    )
+    assert result['error']['code'] == 'invalid_output'
+    assert adapter.calls == 1
+    assert LLMAudit.objects.get().error_code == 'invalid_output'
+
+
+@pytest.mark.django_db
 def test_status_and_consent_endpoints_are_login_protected_and_revoke(user, ai_enabled, llm_cache):
     client = Client()
     assert client.get(reverse('llm:status')).status_code == 302

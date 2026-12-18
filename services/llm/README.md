@@ -16,6 +16,32 @@ Uncached requests consume one per-user daily call and burst slot; cache hits do 
 
 Embedding rows are keyed by content type, object ID, and model. Background tasks skip unchanged content hashes. Nearest-neighbor queries constrain both owner and live topic/entry rows in SQL before vector ordering.
 
+## G4.2 summaries and explanations
+
+`POST /ai/entries/<id>/summarize/` checks the learner's ownership and the
+`ai`/`ai_summaries` flags, then stores one pending `Summary` and dispatches
+`services.llm.tasks.generate_entry_summary` after commit. A source hash over the
+entry title and Markdown body makes unchanged requests idempotent. The task
+checks the owner, live state, request ID, and source hash before and after the
+gateway call; a changed note is left stale and must be regenerated explicitly.
+The gateway caches and audits the model call, validates the summary contract,
+and rejects output over `ai.summary_max_words`.
+
+The note list polls `GET /ai/entries/<id>/summary/` every two seconds while a
+summary is pending. Non-HTMX requests render a complete status page with a
+manual refresh link. `POST /ai/entries/<id>/explain/` accepts one concept and a
+reading level, scopes context to the selected owned note or topic, truncates it
+to `ai.context_max_chars`, and does not save chat history. Both routes stay
+hidden while their feature flags are off; the global `ai` flag remains the kill
+switch. Explanations are cached by owner, prompt version, context, concept,
+level, locale, and configured token bound. The disclosure appears beside each
+action before the learner submits it.
+
+The `ai_summaries` and `ai_assistant` flags and the `ai.summary_max_words`
+(150) and `ai.assistant_max_tokens` (800) settings are seeded disabled/defaulted
+by migration. To enable the feature, an operator must deliberately enable the
+global and capability flags and configure consent as usual.
+
 ## Checks
 
 The service tests validate the nine JSON Schema pairs against recorded fixtures; cover prompt-injection boundaries, isolation, consent, quota, cache, audit, failure envelopes, owner-scoped pgvector queries, and after-save enqueueing; and enforce the AST rule that provider clients stay in this package.

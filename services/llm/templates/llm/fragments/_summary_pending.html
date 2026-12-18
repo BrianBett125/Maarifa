@@ -1,0 +1,27 @@
+{% load i18n %}
+<section id="ai-summary-{{ entry.pk }}" class="mf-ai-summary" aria-live="polite">
+    {% if summary.status == "pending" and not summary.stale %}
+        <p role="status" hx-get="{{ status_url }}" hx-trigger="every 2s" hx-target="#ai-summary-{{ entry.pk }}" hx-swap="outerHTML">{% trans "Preparing your summary…" %}</p>
+        <div class="mf-skeleton" aria-hidden="true"></div>
+        <a href="{{ status_url }}">{% trans "Refresh summary status" %}</a>
+    {% elif summary.status == "ready" and not summary.stale %}
+        <details open>
+            <summary>{% trans "AI summary" %}</summary>
+            <p>{{ summary.text }}</p>
+            {% if summary.key_points %}<ul>{% for point in summary.key_points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+        </details>
+    {% elif summary.status == "failed" and not summary.stale %}
+        <p class="mf-alert mf-alert--warning" role="status">{% trans "AI is unavailable, try again." %}</p>
+        {% if summary.error_code == "invalid_input" %}<p>{% trans "AI features require your consent before note text is sent." %} <a href="{% url 'llm:consent' %}">{% trans "Review AI consent" %}</a></p>{% endif %}
+    {% else %}
+        <p class="mf-alert mf-alert--warning" role="status">{% trans "Out of date" %}</p>
+    {% endif %}
+    {% if summary.status == "failed" or summary.stale %}
+        {% include "llm/fragments/_ai_disclosure.html" %}
+        <form method="post" action="{% url 'llm:summarize_entry' entry.pk %}" hx-post="{% url 'llm:summarize_entry' entry.pk %}" hx-target="#ai-summary-{{ entry.pk }}" hx-swap="outerHTML">
+            {% csrf_token %}
+            {% if summary.status == "failed" and not summary.stale %}<input type="hidden" name="retry" value="1">{% endif %}
+            <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Regenerate" %}</button>
+        </form>
+    {% endif %}
+</section>

@@ -11,6 +11,12 @@ class InvalidInput(LLMError):
     code = 'invalid_input'
 
 
+class InvalidOutput(LLMError):
+    """The provider returned a contract-shaped but out-of-bounds result."""
+
+    code = 'invalid_output'
+
+
 class QuotaExceeded(LLMError):
     code = 'quota_exceeded'
 

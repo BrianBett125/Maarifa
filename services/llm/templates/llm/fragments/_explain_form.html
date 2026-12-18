@@ -1,0 +1,27 @@
+{% load i18n %}
+<details class="mf-ai-drawer">
+    <summary>{% trans "Ask about this note" %}</summary>
+    {% include "llm/fragments/_ai_disclosure.html" %}
+    <form method="post" action="{{ action_url }}"
+          hx-post="{{ action_url }}"
+          hx-target="#ai-explanation-{{ kind }}-{{ object_id }}"
+          hx-swap="innerHTML"
+          hx-disabled-elt="this">
+        {% csrf_token %}
+        <div class="mf-field">
+            <label for="ai-concept-{{ kind }}-{{ object_id }}">{% trans "What would you like explained?" %}</label>
+            <input class="mf-field__control" id="ai-concept-{{ kind }}-{{ object_id }}"
+                   type="text" name="concept" maxlength="1000" required autocomplete="off">
+        </div>
+        <div class="mf-field">
+            <label for="ai-level-{{ kind }}-{{ object_id }}">{% trans "Explanation level" %}</label>
+            <select class="mf-field__control" id="ai-level-{{ kind }}-{{ object_id }}" name="level">
+                <option value="beginner">{% trans "Beginner" %}</option>
+                <option value="intermediate">{% trans "Intermediate" %}</option>
+                <option value="advanced">{% trans "Advanced" %}</option>
+            </select>
+        </div>
+        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Explain" %}</button>
+    </form>
+    <div id="ai-explanation-{{ kind }}-{{ object_id }}" aria-live="polite"></div>
+</details>

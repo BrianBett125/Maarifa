@@ -1,0 +1,22 @@
+{% load i18n %}
+<section class="mf-ai-result" aria-live="polite">
+    {% if error %}
+        <p class="mf-alert mf-alert--warning" role="status">{{ error }}</p>
+        {% if consent_required %}<p>{% trans "AI features require your consent before note text is sent." %} <a href="{{ consent_url }}">{% trans "Review AI consent" %}</a></p>{% endif %}
+    {% elif result %}
+        <div id="ai-explanation-copy-{{ kind }}-{{ object.pk }}">
+            <h3>{% trans "Explanation" %}</h3>
+            <p>{{ result.explanation }}</p>
+            {% if result.examples %}
+                <h4>{% trans "Examples" %}</h4>
+                <ul>{% for example in result.examples %}<li>{{ example }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        <button class="mf-btn mf-btn--secondary mf-btn--sm" type="button"
+                data-ai-copy="#ai-explanation-copy-{{ kind }}-{{ object.pk }}"
+                data-copy-label="{% trans 'Copy explanation' %}"
+                data-copied-label="{% trans 'Copied' %}"
+                data-copy-unavailable="{% trans 'Copy is unavailable in this browser.' %}">{% trans "Copy explanation" %}</button>
+        <span class="visually-hidden" role="status" data-ai-copy-status></span>
+    {% endif %}
+</section>

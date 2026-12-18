@@ -26,6 +26,27 @@ class AIConsent(models.Model):
         )
 
 
+class Summary(models.Model):
+    """Latest generated summary; freshness is derived from its source hash."""
+
+    entry = models.OneToOneField('learning_logs.Entry', on_delete=models.CASCADE, related_name='ai_summary')
+    text = models.TextField()
+    key_points = models.JSONField(default=list)
+    prompt_version = models.CharField(max_length=24, default='1')
+    model = models.CharField(max_length=120, blank=True)
+    content_hash = models.CharField(max_length=64)
+    request_id = models.UUIDField(null=True, blank=True, unique=True)
+    status = models.CharField(max_length=12, choices=(('pending', 'Pending'), ('ready', 'Ready'), ('failed', 'Failed')), default='pending')
+    error_code = models.CharField(max_length=32, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def stale(self):
+        from .summary_service import entry_content_hash
+        return self.content_hash != entry_content_hash(self.entry)
+
+
 class LLMAudit(models.Model):
     """One row per request; prompts and generated content are never persisted."""
 

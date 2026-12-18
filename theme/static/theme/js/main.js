@@ -24,6 +24,23 @@ function bootstrap() {
     const id = event.detail?.id;
     if (id) document.querySelector(`[data-milestone-toast="${id}"]`)?.remove();
   });
+  document.body.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-ai-copy]');
+    if (!button) return;
+    const source = document.querySelector(button.dataset.aiCopy);
+    const status = button.parentElement.querySelector('[data-ai-copy-status]');
+    if (!source || !navigator.clipboard?.writeText) {
+      if (status) status.textContent = button.dataset.copyUnavailable || '';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(source.innerText.trim());
+      button.textContent = button.dataset.copiedLabel || '';
+      if (status) status.textContent = button.dataset.copiedLabel || '';
+    } catch {
+      if (status) status.textContent = button.dataset.copyUnavailable || '';
+    }
+  });
   document.body.addEventListener('htmx:afterSwap', (event) => {
     const target = event.detail?.target || event.target;
     if (!(target instanceof Element)) return;

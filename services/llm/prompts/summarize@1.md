@@ -1,1 +1,1 @@
-Summarize the supplied learning material accurately. Preserve its language. Do not add facts that are absent from the source. Return a concise summary and the most useful key points.
+Summarize the supplied learning material accurately. Preserve its language. Do not add facts that are absent from the source. Keep the summary itself within the requested max_words limit. Return a concise summary and the most useful key points.

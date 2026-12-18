@@ -13,10 +13,10 @@ from core.config import feature_enabled, settings as app_settings
 
 from .adapter import ClaudeCodeAdapter
 from .embeddings import FastEmbedAdapter
-from .errors import InvalidInput, LLMError, ModelUnavailable, QuotaExceeded
+from .errors import InvalidInput, InvalidOutput, LLMError, ModelUnavailable, QuotaExceeded
 from .inputs import validate_input
 from .models import AIConsent, LLMAudit
-from .schemas import CAPABILITIES, validate_output
+from .schemas import CAPABILITIES, output_schema_for_payload, validate_output
 
 PROMPT_VERSION = '1'
 DEFAULT_DAILY_BUDGET = 50
@@ -79,6 +79,15 @@ def _cache_key(capability, payload, user_id):
     return f'llm:v1:{user_id}:{capability}:{PROMPT_VERSION}:{digest}'
 
 
+def _validated_output(capability, result, payload, schema):
+    output = validate_output(capability, result, schema=schema)
+    if capability == 'summarize':
+        limit = payload.get('max_words', 150)
+        if type(limit) is int and len(output['summary'].split()) > limit:
+            raise InvalidOutput('The generated summary exceeded its configured length limit.')
+    return output
+
+
 def _audit(user, request_id, capability, *, cached=False, model='', usage=None, error=''):
     usage = usage or {}
     LLMAudit.objects.create(
@@ -107,13 +116,14 @@ def call(user, capability, payload, *, adapter=None):
         _check_enabled(user, capability)
         maximum = _effective_setting('ai.context_max_chars', user, DEFAULT_CONTEXT_MAX_CHARS)
         validate_input(capability, payload, max_chars=maximum)
+        response_schema = output_schema_for_payload(capability, payload)
         key = _cache_key(capability, payload, user.pk)
         try:
             cached_result = cache.get(key)
         except Exception as exc:
             raise ModelUnavailable('AI cache is unavailable.') from exc
         if cached_result is not None:
-            output = validate_output(capability, cached_result['result'])
+            output = _validated_output(capability, cached_result['result'], payload, response_schema)
             audit_args.update(cached=True, model=cached_result['model'])
             response = {
                 'ok': True, 'result': output, 'model': cached_result['model'],
@@ -124,8 +134,6 @@ def call(user, capability, payload, *, adapter=None):
             daily_limit = _effective_setting('ai.daily_call_budget', user, DEFAULT_DAILY_BUDGET)
             burst_limit = _effective_setting('ai.burst_per_min', user, DEFAULT_BURST_PER_MINUTE)
             _claim_quota(user, daily_limit=daily_limit, burst_limit=burst_limit)
-            from .schemas import output_schema
-
             provider_adapter = adapter or (
                 FastEmbedAdapter() if capability == 'embed' else ClaudeCodeAdapter(
                     model=_effective_setting(
@@ -133,8 +141,8 @@ def call(user, capability, payload, *, adapter=None):
                     ),
                 )
             )
-            provider = provider_adapter.generate(capability, payload, output_schema(capability))
-            output = validate_output(capability, provider['output'])
+            provider = provider_adapter.generate(capability, payload, response_schema)
+            output = _validated_output(capability, provider['output'], payload, response_schema)
             model_name = provider['model']
             usage = {
                 'input_tokens': provider.get('input_tokens', 0),

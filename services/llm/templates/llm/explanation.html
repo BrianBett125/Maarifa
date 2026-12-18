@@ -1,0 +1,27 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "AI explanation" %} | Maarifa{% endblock %}
+{% block page_header %}
+    {% trans "AI explanation" as title %}
+    {% trans "A single-turn explanation grounded in your learning material." as subtitle %}
+    {% include "theme/components/page_header.html" with title=title subtitle=subtitle only %}
+{% endblock %}
+{% block content %}
+    <section class="mf-card mf-ai-panel" aria-labelledby="ai-explanation-heading">
+        <h2 id="ai-explanation-heading">{% trans "Ask about this material" %}</h2>
+        <p class="mf-field-hint" role="note">{% trans "When you submit, the selected concept and a limited amount of this material are sent to the configured model. No chat history is stored." %}</p>
+        <form method="post" action="{{ form_action }}">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mf-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<p class="mf-field__error">{{ field.errors|join:", " }}</p>{% endif %}
+                </div>
+            {% endfor %}
+            <button class="mf-btn mf-btn--primary" type="submit">{% trans "Explain" %}</button>
+            <a class="mf-btn mf-btn--ghost" href="{{ return_url }}">{% trans "Back to material" %}</a>
+        </form>
+        {% include "llm/fragments/_explanation.html" %}
+    </section>
+{% endblock %}

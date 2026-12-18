@@ -1,4 +1,7 @@
 {% load i18n maarifa %}
+{% feature_enabled "ai" as ai_enabled %}
+{% feature_enabled "ai_assistant" as ai_assistant_enabled %}
+{% feature_enabled "ai_summaries" as ai_summaries_enabled %}
 <div class="mf-toolbar">
     <p class="mf-toolbar__summary" data-autofocus tabindex="-1">
         {% blocktrans count total=entries_page.paginator.count %}{{ total }} note{% plural %}{{ total }} notes{% endblocktrans %}
@@ -67,6 +70,22 @@
                 </div>
             </header>
             <div class="mf-entry__body mf-markdown-content">{% if internal_links_enabled %}{% linked_markdown entry user %}{% else %}{{ entry.body_html|safe }}{% endif %}</div>
+            {% if ai_enabled and ai_summaries_enabled %}
+                {% if entry.ai_summary %}
+                    {% url 'llm:summary_status' entry.id as ai_summary_status_url %}
+                    {% include "llm/fragments/_summary_pending.html" with summary=entry.ai_summary status_url=ai_summary_status_url entry=entry max_words=150 only %}
+                {% else %}
+                    {% include "llm/fragments/_ai_disclosure.html" %}
+                    <form method="post" action="{% url 'llm:summarize_entry' entry.id %}" hx-post="{% url 'llm:summarize_entry' entry.id %}" hx-target="#ai-summary-{{ entry.id }}" hx-swap="outerHTML">
+                        {% csrf_token %}<button class="mf-btn mf-btn--secondary mf-btn--sm" type="submit">{% trans "Summarize" %}</button>
+                    </form>
+                    <div id="ai-summary-{{ entry.id }}" aria-live="polite"></div>
+                {% endif %}
+            {% endif %}
+            {% if ai_enabled and ai_assistant_enabled %}
+                {% url 'llm:explain_entry' entry.id as ai_explain_url %}
+                {% include "llm/fragments/_explain_form.html" with action_url=ai_explain_url kind="entry" object_id=entry.id only %}
+            {% endif %}
             {% if confidence_enabled %}{% include "assessment/fragments/_confidence_control.html" with kind="entry" object_id=entry.pk token=entry.confidence_token current_rating=entry.confidence_value action_url=entry.confidence_url %}{% endif %}
             {% if flashcards_enabled and flashcard_decks %}
                 <details class="mf-card-maker" data-card-maker>

@@ -1,1 +1,1 @@
-Explain the supplied concept using only the provided context. Match the requested level and locale. If context is insufficient, say so plainly. Give concrete examples without inventing source details.
+Explain the supplied concept using only the provided context. Match the requested level and locale. If context is insufficient, say so plainly. Give concrete examples without inventing source details. When `max_tokens` is provided, keep the complete response within that approximate token budget.
