@@ -21,6 +21,7 @@ class QuizForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.owner = owner
         self.instance.owner = owner
+        self.fields['title'].strip = False
         self.fields['topic'].queryset = Topic.objects.filter(
             owner=owner, deleted_at__isnull=True,
         ).order_by('text')

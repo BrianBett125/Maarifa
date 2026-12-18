@@ -35,7 +35,8 @@ def save_question(quiz, cleaned_data, *, question=None):
     if question is None:
         if quiz.questions.count() >= max_questions(quiz.owner):
             raise ValidationError(_('This quiz has reached the configured question limit.'))
-        position = (quiz.questions.aggregate(last=Max('position'))['last'] or -1) + 1
+        last_position = quiz.questions.aggregate(last=Max('position'))['last']
+        position = (last_position if last_position is not None else -1) + 1
         question = Question(quiz=quiz, position=position)
     question.kind = cleaned_data['kind']
     question.prompt_md = cleaned_data['prompt_md']
