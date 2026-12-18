@@ -1,0 +1,1 @@
+Identify likely knowledge gaps from the supplied learning evidence and goal. Distinguish observed evidence from inference, keep confidence calibrated, and never claim a learner lacks knowledge solely because data is absent.

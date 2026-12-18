@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"count":{"maximum":5000,"minimum":1,"type":"integer"},"source":{"maxLength":12000,"minLength":1,"type":"string"}},"required":["source","count"],"type":"object"}

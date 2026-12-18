@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"properties":{"vectors":{"type":"array","minItems":1,"maxItems":128,"items":{"type":"array","minItems":384,"maxItems":384,"items":{"type":"number"}}},"dim":{"const":384}},"required":["vectors","dim"]}

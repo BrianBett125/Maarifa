@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     'analytics',
     'paths.apps.PathsConfig',
     'assessment.apps.AssessmentConfig',
+    'services.llm.apps.LLMConfig',
     'notifications.apps.NotificationsConfig',
     'learning_logs',
     'search',
@@ -202,6 +203,21 @@ CELERY_TASK_ALWAYS_EAGER = (
     in {'true', '1', 'yes', 'on'}
 )
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# Model inference remains unavailable unless the global `ai` feature flag is
+# enabled. The text adapter invokes a locally installed Claude Code CLI only;
+# all embedding inference uses local ONNX model weights.
+LLM_CLAUDE_EXECUTABLE = os.environ.get('LLM_CLAUDE_EXECUTABLE', 'claude')
+LLM_CLAUDE_MODEL = os.environ.get('LLM_CLAUDE_MODEL', 'opus')
+LLM_CLAUDE_TIMEOUT_SECONDS = int(os.environ.get('LLM_CLAUDE_TIMEOUT_SECONDS', '60'))
+LLM_EMBEDDING_MODEL = os.environ.get(
+    'LLM_EMBEDDING_MODEL',
+    'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
+)
+LLM_EMBEDDING_CACHE_DIR = os.environ.get('LLM_EMBEDDING_CACHE_DIR')
+LLM_EMBEDDING_LOCAL_FILES_ONLY = os.environ.get(
+    'LLM_EMBEDDING_LOCAL_FILES_ONLY', 'False',
+).strip().lower() in {'true', '1', 'yes', 'on'}
 
 
 # Password validation

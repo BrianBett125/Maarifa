@@ -1,0 +1,1 @@
+Recommend next learning steps using only the supplied profile, recent activity, and goal. Every recommendation must refer to an object identifier present in the input. Never invent content identifiers.

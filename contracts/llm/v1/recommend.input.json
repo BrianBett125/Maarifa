@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"goal":{"maxLength":2000,"minLength":1,"type":"string"},"profile":{"type":"object"},"recent":{"items":{"type":"object"},"maxItems":100,"type":"array"}},"required":["profile","recent"],"type":"object"}

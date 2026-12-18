@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"topic_text":{"maxLength":12000,"minLength":1,"type":"string"}},"required":["topic_text"],"type":"object"}
