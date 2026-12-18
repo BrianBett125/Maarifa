@@ -32,6 +32,7 @@ urlpatterns = [
     path('health/ready/', analytics_views.health_ready, name='health_ready'),
     path('metrics/', analytics_views.metrics, name='metrics'),
     path('notifications/', include('notifications.urls')),
+    path('', include('services.llm.urls')),
     path('dashboard/', include('analytics.dashboard_urls')),
     path('', include('core.urls')),
     path('', include('learning_logs.urls')),

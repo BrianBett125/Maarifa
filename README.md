@@ -379,6 +379,12 @@ deployment. See [.env.example](.env.example) for the template.
 | `NOTIFICATIONS_FROM_EMAIL` | Notification sender | none | Verified sender address configured in Postmark. |
 | `POSTMARK_MESSAGE_STREAM` | No | `outbound` | Postmark message stream used for transactional mail. |
 | `POSTMARK_WEBHOOK_USERNAME` / `POSTMARK_WEBHOOK_PASSWORD` | Bounce webhook | none | Basic authentication credentials for Postmark bounce callbacks. |
+| `LLM_CLAUDE_EXECUTABLE` | No | `claude` | Local Claude Code CLI executable used by the G4.1 LLM gateway. The CLI must be installed and authenticated on the worker host; no hosted model API is configured. |
+| `LLM_CLAUDE_MODEL` | No | `opus` | Model alias passed to the local Claude Code CLI. |
+| `LLM_CLAUDE_TIMEOUT_SECONDS` | No | `60` | Maximum runtime for one local text-generation request. |
+| `LLM_EMBEDDING_MODEL` | No | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | FastEmbed model used for local 384-dimensional multilingual embeddings. |
+| `LLM_EMBEDDING_CACHE_DIR` | No | FastEmbed default cache | Directory for downloaded ONNX model files; use persistent storage on workers. |
+| `LLM_EMBEDDING_LOCAL_FILES_ONLY` | No | `False` | Set to `True` to prevent FastEmbed from downloading model files at runtime. |
 | `S3_BUCKET_NAME` | No | none | Enables S3-compatible upload storage; requires the access key and secret below. |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | none | Credentials for the media bucket. |
 | `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
@@ -535,7 +541,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G3.4 | Spaced-repetition scheduler and review session | Done | 2026-12-18 | Configurable deterministic scheduler, owner-scoped timezone-aware queues, daily caps and oldest-first catch-up, idempotent grading with exact-state undo, append-only review events, accessible keyboard review flow, and frozen one-year eval. Full suite: 1,635 passed, 1 skipped, 95.24% coverage; eval, browser, responsive, lint, migration, contrast, and asset-budget checks passed. |
 | G3.5 | Retention tracking and revision reminders | Done | 2026-12-18 | Deterministic owner-scoped rolling retention snapshots from ReviewLog, rebuild command and nightly task, accessible dashboard/deck SVG chart and weak-topic links, topic-scoped review queues, and DST-safe opt-in due-review reminders using existing email preferences and idempotency. Full suite: 1,660 passed, 1 skipped; retention eval, browser, responsive, visual, lint, migration, and system checks pass. |
 | G3.6 | Manual quizzes and self-assessment | Todo | | |
-| G4.1 | Gateway, contract, embeddings, isolation guard | Blocked (OD-1) | | |
+| G4.1 | Gateway, contract, embeddings, isolation guard | In progress | 2026-12-18 | OD-1 decided as local Claude Code CLI plus local FastEmbed; implementation and verification in progress. |
 | G4.2 | Summaries and explanations | Todo | | |
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Todo | | |
 | G4.4 | Recommendations, gaps, objectives | Todo | | |

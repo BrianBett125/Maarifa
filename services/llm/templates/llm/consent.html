@@ -1,0 +1,21 @@
+{% extends "theme/base.html" %}
+{% block title %}AI privacy preferences{% endblock %}
+{% block content %}
+    <main class="container mf-page-shell">
+        <section class="mf-ai-note alert alert-info"
+                 role="dialog"
+                 aria-labelledby="ai-consent-title"
+                 aria-describedby="ai-consent-description">
+            <p><span class="mf-ai-badge badge text-bg-primary">AI</span></p>
+            <h1 id="ai-consent-title">Choose whether to use AI</h1>
+            <p id="ai-consent-description">When you use an AI feature, the learning text needed for that request is sent through the local Claude Code runtime to its configured model provider. Prompts and generated text are not stored in the usage audit. You can change this choice any time.</p>
+            <p>Daily AI actions: {{ daily_remaining }} of {{ daily_budget }} remaining.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button class="btn btn-primary" type="submit" name="consent" value="yes">Allow AI features</button>
+                <button class="btn btn-secondary" type="submit" name="consent" value="no">Keep AI off</button>
+            </form>
+            {% if consented %}<p>AI consent is currently enabled.</p>{% else %}<p>AI consent is off until you allow it.</p>{% endif %}
+        </section>
+    </main>
+{% endblock %}
