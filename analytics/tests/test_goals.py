@@ -3,8 +3,8 @@ from datetime import date, datetime, timezone
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client
-from django.utils import timezone as django_timezone
 from django.urls import reverse
+from django.utils import timezone as django_timezone
 
 from analytics.goals import configured_milestones, streak_snapshot
 from analytics.models import DailyAggregate, Goal, Milestone

@@ -65,7 +65,9 @@ def test_schedule_generation_calendar_mobile_agenda_and_accessibility(live_serve
         result = axe.run(page)
         assert result.violations_count == 0, result.generate_report()
         page.evaluate("document.documentElement.dataset.theme = 'dark'")
-        page.wait_for_timeout(250)
+        page.wait_for_function(
+            "document.getAnimations({subtree: true}).every(animation => animation.playState !== 'running')"
+        )
         dark_result = axe.run(page)
         assert dark_result.violations_count == 0, dark_result.generate_report()
         page.evaluate("document.documentElement.dataset.theme = 'light'")

@@ -84,7 +84,11 @@ def test_dashboard_period_switch_is_accessible_and_responsive(live_server):
             page.set_viewport_size({'width': width, 'height': 900})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         page.locator('html').evaluate("el => el.dataset.theme = 'dark'")
-        page.wait_for_timeout(250)
+        active_nav = page.locator('.mf-sidebar__link[aria-current="page"]')
+        assert active_nav.is_visible()
+        page.wait_for_function(
+            "document.getAnimations({subtree: true}).every(animation => animation.playState !== 'running')"
+        )
         result = axe.run(page)
         assert result.violations_count == 0, result.generate_report()
         if os.environ.get('DASHBOARD_REVIEW_SCREENSHOTS') == '1':
