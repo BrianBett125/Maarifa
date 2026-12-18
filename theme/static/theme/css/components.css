@@ -2025,3 +2025,19 @@
   [data-theme="dark"] .mf-public-hero .mf-public-eyebrow,
   [data-theme="dark"] .mf-public-cta .mf-public-eyebrow { color: var(--color-surface-inverse); }
 }
+
+@layer components {
+  [data-theme="dark"] .mf-nav__link[aria-current="page"],
+  [data-theme="dark"] .mf-sidebar__link[aria-current="page"] { color: var(--color-ink); }
+  [data-theme="dark"] .mf-btn:disabled,
+  [data-theme="dark"] .mf-btn[aria-disabled="true"] {
+    opacity: 1;
+    border-color: var(--color-charcoal);
+    background: var(--color-surface-alt);
+    color: var(--color-charcoal);
+  }
+  [data-theme="dark"] .mf-schedule .mf-schedule-action {
+    border-color: var(--color-primary-light) !important;
+    color: var(--color-primary-light) !important;
+  }
+}

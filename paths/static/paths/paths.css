@@ -36,4 +36,4 @@
   .schedule-week-grid { display: none; }
   .schedule-agenda { display: block; }
 }
-[data-theme="dark"] .mf-schedule .mf-schedule-action { color: #a6c8ff !important; border-color: #a6c8ff !important; }
+[data-theme="dark"] .mf-schedule .mf-schedule-action { color: var(--color-primary-light) !important; border-color: var(--color-primary-light) !important; }

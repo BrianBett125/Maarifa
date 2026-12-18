@@ -88,15 +88,19 @@ def test_tracker_caps_a_suspended_timer_to_the_idle_grace(live_server):
         page.wait_for_timeout(250)
         page.evaluate("document.body.dispatchEvent(new Event('htmx:afterSwap'))")
         page.wait_for_timeout(100)
-        page.evaluate("""
-          (() => {
-            let now = performance.now();
-            Object.defineProperty(performance, 'now', {value: () => now});
-            now += 60 * 60 * 1000;
-            document.dispatchEvent(new Event('pointerdown'));
-          })();
-        """)
-        page.wait_for_timeout(100)
+        with page.expect_response(
+            lambda response: response.url.endswith('/analytics/beacon/')
+            and 'kind=study.time' in (response.request.post_data or '')
+        ) as study_response:
+            page.evaluate("""
+              (() => {
+                let now = performance.now();
+                Object.defineProperty(performance, 'now', {value: () => now});
+                now += 60 * 60 * 1000;
+                document.dispatchEvent(new Event('pointerdown'));
+              })();
+            """)
+        assert study_response.value.status == 204
         assert any('kind=entry.opened' in body for body in observed)
         assert any('kind=study.time' in body for body in observed), observed
         context.close()
