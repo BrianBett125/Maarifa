@@ -44,6 +44,8 @@ def schedule(grade, card_state, settings):
             ease = Decimal(str(settings['srs.starting_ease']))
     else:
         state = str(card_state)
+    if state not in SUPPORTED_STATES:
+        raise ValueError('Unknown card state.')
     learning = state in {'new', 'learning'}
     relearning = state == 'relearning' or bool(
         isinstance(card_state, dict) and card_state.get('relearning')
@@ -90,3 +92,5 @@ SRS_DEFAULTS = {
     'srs.daily_review_cap': 200,
     'srs.catchup_threshold': 150,
 }
+
+SUPPORTED_STATES = frozenset({'new', 'learning', 'review', 'relearning'})

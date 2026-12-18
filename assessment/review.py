@@ -67,16 +67,25 @@ def queue_for(user, *, now=None, config=None):
     zone = preferences_for(user)['timezone']
     local_day = now.astimezone(ZoneInfo(zone)).date()
     start, end = day_bounds(local_day, zone)
-    used = ReviewLog.objects.filter(session__owner=user, reviewed_at__gte=day_bounds(local_day, zone)[0]).count()
+    today_logs = ReviewLog.objects.filter(
+        session__owner=user,
+        reviewed_at__gte=start,
+        reviewed_at__lt=end,
+        reviewed_at__lte=now,
+        undone_at__isnull=True,
+    )
+    used = today_logs.count()
     remaining = max(0, int(config['srs.daily_review_cap']) - used)
     if not remaining:
         return [], False
     due_query = Card.objects.filter(deck__owner=user, state__in=[Card.State.LEARNING, Card.State.REVIEW], due_at__lt=end).filter(models_q_buried(local_day)).order_by('due_at', 'pk')
     catch_up = due_query.filter(due_at__lt=start).count() > int(config['srs.catchup_threshold'])
     if catch_up:
+        # Grading advances served cards' due_at. The remaining oldest overdue
+        # cards therefore form the next day's capped catch-up chunk.
         return list(due_query[:remaining]), True
     due = list(due_query[:remaining])
-    new_used = ReviewLog.objects.filter(session__owner=user, state_before=Card.State.NEW, reviewed_at__gte=day_bounds(local_day, zone)[0]).values('card_id').distinct().count()
+    new_used = today_logs.filter(state_before=Card.State.NEW).values('card_id').distinct().count()
     new_limit = max(0, int(config['srs.daily_new_cards']) - new_used)
     due = due[:remaining]
     slots = max(0, remaining - len(due))

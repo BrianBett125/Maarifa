@@ -51,6 +51,28 @@ def test_grade_retry_is_idempotent_and_undo_restores_snapshot(user):
     assert LearningEvent.objects.filter(user=user, kind=LearningEvent.REVIEW_GRADED).count() == 1
 
 
+def test_grade_rolls_back_card_and_log_when_event_write_fails(user, monkeypatch):
+    from assessment import review
+
+    card = make_card(user)
+    session = start_session(user)
+    before = (card.state, card.interval_days, card.ease, card.learning_step,
+              card.lapses, card.reps, card.due_at, card.last_reviewed_at)
+
+    def fail_event(*args, **kwargs):
+        raise RuntimeError('event store unavailable')
+
+    monkeypatch.setattr(review, 'record_event', fail_event)
+    with pytest.raises(RuntimeError, match='event store unavailable'):
+        grade_card(user=user, session_id=session.pk, card_id=card.pk,
+                   grade='good', token=uuid4())
+
+    card.refresh_from_db()
+    assert (card.state, card.interval_days, card.ease, card.learning_step,
+            card.lapses, card.reps, card.due_at, card.last_reviewed_at) == before
+    assert not ReviewLog.objects.filter(session=session).exists()
+
+
 def test_owner_cannot_grade_foreign_card(client, user, other_user):
     card = make_card(other_user)
     session = ReviewSession.objects.create(owner=user)
@@ -93,6 +115,88 @@ def test_two_week_break_uses_bounded_oldest_first_catchup(user):
     assert catch_up is True
     assert len(queue) == 200
     assert queue[0].due_at == due
+
+
+def test_catchup_serves_oldest_chunks_over_following_days(user):
+    now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
+    deck = Deck.objects.create(owner=user, name='Multi-day backlog')
+    due = now - timedelta(days=14)
+    cards = Card.objects.bulk_create([
+        Card(deck=deck, front_md=f'Q{i}', back_md='A', state=Card.State.REVIEW,
+             interval_days=10, due_at=due + timedelta(seconds=i))
+        for i in range(5)
+    ])
+    config = {
+        'srs.daily_new_cards': 20,
+        'srs.daily_review_cap': 2,
+        'srs.catchup_threshold': 1,
+    }
+
+    first_queue, catch_up = queue_for(user, now=now, config=config)
+    assert catch_up is True
+    assert [card.pk for card in first_queue] == [card.pk for card in cards[:2]]
+
+    session = ReviewSession.objects.create(
+        owner=user, started_at=now, initial_count=len(first_queue),
+        catch_up=True, queue_card_ids=[card.pk for card in first_queue],
+    )
+    for card in first_queue:
+        grade_card(user=user, session_id=session.pk, card_id=card.pk,
+                   grade='good', token=uuid4(), now=now)
+
+    next_queue, still_catching_up = queue_for(
+        user, now=now + timedelta(days=1), config=config
+    )
+    assert still_catching_up is True
+    assert [card.pk for card in next_queue] == [card.pk for card in cards[2:4]]
+
+    next_session = ReviewSession.objects.create(
+        owner=user, started_at=now + timedelta(days=1),
+        initial_count=len(next_queue), catch_up=True,
+        queue_card_ids=[card.pk for card in next_queue],
+    )
+    for card in next_queue:
+        grade_card(user=user, session_id=next_session.pk, card_id=card.pk,
+                   grade='good', token=uuid4(), now=now + timedelta(days=1))
+
+    final_queue, catch_up_finished = queue_for(
+        user, now=now + timedelta(days=2), config=config
+    )
+    assert catch_up_finished is False
+    assert [card.pk for card in final_queue] == [cards[4].pk]
+
+
+def test_future_or_undone_logs_do_not_consume_local_daily_caps(user):
+    now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
+    cards = [make_card(user), make_card(user)]
+    future_session = ReviewSession.objects.create(
+        owner=user, started_at=now, finished_at=now
+    )
+    undone_session = ReviewSession.objects.create(
+        owner=user, started_at=now, finished_at=now
+    )
+    shared = {
+        'ease_before': Decimal('2.50'), 'ease_after': Decimal('2.50'),
+        'state_before': Card.State.NEW, 'state_after': Card.State.LEARNING,
+    }
+    ReviewLog.objects.create(
+        session=future_session, card=cards[0], token=uuid4(), grade='good',
+        reviewed_at=now + timedelta(hours=2), **shared,
+    )
+    ReviewLog.objects.create(
+        session=undone_session, card=cards[1], token=uuid4(), grade='good',
+        reviewed_at=now - timedelta(hours=1), undone_at=now, **shared,
+    )
+    config = {
+        'srs.daily_new_cards': 1,
+        'srs.daily_review_cap': 1,
+        'srs.catchup_threshold': 150,
+    }
+
+    queue, catch_up = queue_for(user, now=now, config=config)
+
+    assert catch_up is False
+    assert [card.pk for card in queue] == [cards[0].pk]
 
 
 def test_review_history_prevents_card_deletion(client, user, flashcards_enabled):

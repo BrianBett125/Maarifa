@@ -19,7 +19,22 @@
                    value="{{ token }}"><input type="hidden"
                                               name="expected_reps"
                                               value="{{ card.reps }}">
-            <button type="submit" class="mf-btn" name="grade" value="again">{% trans "Again" %} · 1 · {{ previews.again }}</button><button type="submit" class="mf-btn" name="grade" value="hard">{% trans "Hard" %} · 2 · {{ previews.hard }}</button><button type="submit" class="mf-btn mf-btn--primary" name="grade" value="good">{% trans "Good" %} · 3 · {{ previews.good }}</button><button type="submit" class="mf-btn" name="grade" value="easy">{% trans "Easy" %} · 4 · {{ previews.easy }}</button>
+            <button type="submit"
+                    class="mf-btn"
+                    name="grade"
+                    value="again">{% trans "Again" %} · 1 · {% trans "Next" %} {{ previews.again }}</button>
+            <button type="submit"
+                    class="mf-btn"
+                    name="grade"
+                    value="hard">{% trans "Hard" %} · 2 · {% trans "Next" %} {{ previews.hard }}</button>
+            <button type="submit"
+                    class="mf-btn mf-btn--primary"
+                    name="grade"
+                    value="good">{% trans "Good" %} · 3 · {% trans "Next" %} {{ previews.good }}</button>
+            <button type="submit"
+                    class="mf-btn"
+                    name="grade"
+                    value="easy">{% trans "Easy" %} · 4 · {% trans "Next" %} {{ previews.easy }}</button>
         </form>
     {% else %}
         <form method="get"

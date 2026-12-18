@@ -1,4 +1,5 @@
 """Frozen reference evaluation for deterministic year-long SRS behavior."""
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,7 +24,8 @@ def run_simulation(case):
     while due < horizon:
         if reviews and due > now:
             now = due
-        result = schedule(case['grade'], state, settings)
+        grades = case.get('grades', [case.get('grade', 'good')])
+        result = schedule(grades[reviews % len(grades)], state, settings)
         intervals.append(result.interval_days)
         delays.append(result.delay_minutes)
         reviews += 1
@@ -51,6 +53,39 @@ def test_one_year_reference_simulation_matches_frozen_corpus():
 @pytest.mark.eval
 def test_learning_step_setting_changes_the_reference_schedule():
     case = json.loads(CORPUS.read_text())
-    baseline = run_simulation(case)
-    changed = {**case, 'settings': {**case['settings'], 'srs.intervals': [3, 30]}}
-    assert run_simulation(changed)[2][0] != baseline[2][0]
+    changed = {
+        **case,
+        'settings': {
+            **case['settings'],
+            'srs.intervals': case['changed_intervals'],
+        },
+    }
+    result = run_simulation(changed)
+    expected = case['expected_changed']
+    assert result[0] == expected['reviews']
+    assert result[1][:8] == expected['first_intervals_days']
+    assert result[2][:8] == expected['first_delays_minutes']
+    assert result[3] == expected['final_due']
+    signature = hashlib.sha256(
+        json.dumps(list(result), separators=(',', ':')).encode()
+    ).hexdigest()
+    assert signature == expected['schedule_sha256']
+
+
+@pytest.mark.eval
+def test_every_scheduler_setting_has_a_frozen_yearly_outcome():
+    case = json.loads(CORPUS.read_text())
+    for variant in case['additional_setting_variants'].values():
+        changed = {
+            **case,
+            'settings': {**case['settings'], **variant['settings']},
+        }
+        result = run_simulation(changed)
+        expected = variant['expected']
+        assert result[0] == expected['reviews']
+        assert result[1][:8] == expected['first_intervals_days']
+        assert result[3] == expected['final_due']
+        signature = hashlib.sha256(
+            json.dumps(list(result), separators=(',', ':')).encode()
+        ).hexdigest()
+        assert signature == expected['schedule_sha256']
