@@ -1,0 +1,14 @@
+{% load i18n %}
+<div id="export-status"{% if job.status == "queued" or job.status == "running" %}
+     hx-get="{% url 'portability:export_status' job.pk %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+    {% if download_url %}
+        <p role="status">{% trans "Your export is ready." %}</p>
+        <a class="mf-btn mf-btn--primary" href="{{ download_url }}">{% trans "Download export" %}</a>
+    {% elif job.status == "failed" %}
+        <p role="alert">{% trans "Export failed. Please try again." %}</p>
+    {% elif job.status == "expired" %}
+        <p role="status">{% trans "This export has expired." %}</p>
+    {% else %}
+        <p role="status">{% trans "Export is being prepared. This page checks again automatically." %}</p>
+    {% endif %}
+</div>
