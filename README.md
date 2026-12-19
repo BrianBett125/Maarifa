@@ -94,7 +94,15 @@ another user's data.
   editor keeps recoverable local drafts and clears them on logout.
 - **Account preferences.** G0.6 adds user-scoped theme, language,
   time-zone, and density settings, with request-time locale and time-zone
-  activation.
+  activation. G5.5 adds a public language selector, signed-in language
+  preference, translated settings/footer strings, and locale-specific system
+  entry and notification templates. The checked Swahili set is still partial:
+  29 of 896 extracted application messages are translated, so most screens
+  continue to render in English.
+- **OAuth and multi-factor authentication.** G5.4 supports deployment-wide
+  Google and GitHub credentials, verified-email account linking, TOTP with
+  single-use recovery codes, role-based MFA requirements, and per-session
+  revocation. Provider credentials are optional environment secrets.
 - **Learning dashboard.** G2.2 adds private, owner-scoped study totals from
   daily aggregates, a 53-week activity heatmap with table access, workflow-based
   topic progress, weekly bars, recent entries, and a continue-studying card.
@@ -131,6 +139,12 @@ another user's data.
   `templates.max_per_user` (default 50).
 - **Attachments.** Upload a file to an entry, download it, and delete it, with
   owner-scoped storage and a content-type allowlist.
+- **Privacy and backups.** G5.6 adds a live account data inventory, delayed and
+  re-authenticated account deletion, login cancellation during the grace
+  period, and scheduled AES-256-GCM encrypted PostgreSQL and private-media
+  backups. Backups use the configured S3-compatible storage in production and
+  expire according to `backups.retain_days`. Deletion does not immediately
+  remove encrypted backups; those expire on that retention schedule.
 - **Configuration engine.** Typed settings resolved with precedence
   `user > space > global`, cached in Redis, and editable in the admin with no
   deploy (`core.config`).
@@ -400,6 +414,7 @@ deployment. See [.env.example](.env.example) for the template.
 | --- | --- | --- | --- |
 | `DJANGO_SECRET_KEY` | Yes | none | Django secret key. The app raises `ImproperlyConfigured` if it is missing. |
 | `SETTINGS_ENCRYPTION_KEY` | For secret settings | none | Fernet key that encrypts `is_secret` setting rows. Infrastructure, so it is an env var, never a setting. Required only once a secret row exists; a read or write of one without it fails loudly. |
+| `BACKUP_ENCRYPTION_KEYS` | Backup worker | none | Comma-separated Fernet-format keys for AES-256-GCM encrypted database/media backups. The first key encrypts new archives; keep older keys after it until their backups expire. |
 | `DJANGO_DEBUG` | No | `True` | Set to `False` in production. Turns on HTTPS redirect, HSTS, and secure cookies. |
 | `DJANGO_ALLOWED_HOSTS` | When `DEBUG=False` | empty | Comma-separated hostnames the app will serve. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | For a custom domain | empty | Comma-separated https origins (scheme included) allowed to send POST requests. The Vercel and Scalingo hostnames are added automatically; set this only for a custom domain. |
@@ -425,11 +440,21 @@ deployment. See [.env.example](.env.example) for the template.
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | With S3 bucket | none | Credentials for the media bucket. |
 | `S3_ENDPOINT_URL` | No | provider default | Endpoint for an S3-compatible provider. |
 | `S3_REGION_NAME` / `S3_CUSTOM_DOMAIN` | No | provider default | Optional bucket region and public media domain. |
+| `DJANGO_MEDIA_ROOT` | No | `<repo>/media` | Local media directory; optionally set for isolated backup/restore verification. |
+| `PRIVATE_BACKUP_ROOT` | No | `<repo>/private_backups` | Local encrypted backup directory when S3 storage is not configured. Production backups require S3-compatible storage. |
 | `VERCEL` | Vercel only | none | Set to `1` by the Vercel runtime. Its presence turns off debug, allows and trusts the deployment hostnames, and requires TLS (`sslmode=require`) to the Neon database. |
 | `STACK` | Scalingo only | none | Set by Scalingo's buildpack. Its presence activates the Scalingo static-file configuration and requires TLS (`sslmode=require`) to the database. |
 
 Partial S3 configuration stops startup instead of silently falling back to local
 storage.
+
+G5.6 scheduled backups also need PostgreSQL 17's `pg_dump` and `pg_restore`
+binaries on the worker host. Scalingo installs them through the repository's
+[Aptfile](Aptfile). Run `python bin/verify_backup_restore.py` against a
+disposable local PostgreSQL server to create temporary databases, perform an
+encrypted snapshot and restore, compare table counts and media bytes, then drop
+the scratch databases. See the [backup runbook](docs/backups.md) for rotation
+and restore instructions.
 
 ### Runtime settings
 
@@ -544,7 +569,7 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates; G2.2, Dashboard, heatmap and progress; G2.3, Streaks, milestones and goals; G2.4, Notifications service and study reminders; G2.5, Weekly reports and observability; G3.1, Roadmaps and prerequisites; G3.2, Study schedules; G3.3, Decks and cards; G3.4, Spaced-repetition scheduler and review sessions; G3.5, Retention and revision reminders; G3.6, Manual quizzes and self-assessment; G4.1, AI gateway and embeddings; G4.2, AI summaries and explanations; G4.3, Learner-reviewed AI tags, cards, quizzes and grading; G4.4, Recommendations, knowledge gaps and objectives; G4.5, AI contract evaluation, usage reporting and cost controls; G5.1, REST API, tokens and rate limiting; G5.2, Import and export; G5.4, OAuth sign-in and multi-factor authentication.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates; G2.2, Dashboard, heatmap and progress; G2.3, Streaks, milestones and goals; G2.4, Notifications service and study reminders; G2.5, Weekly reports and observability; G3.1, Roadmaps and prerequisites; G3.2, Study schedules; G3.3, Decks and cards; G3.4, Spaced-repetition scheduler and review sessions; G3.5, Retention and revision reminders; G3.6, Manual quizzes and self-assessment; G4.1, AI gateway and embeddings; G4.2, AI summaries and explanations; G4.3, Learner-reviewed AI tags, cards, quizzes and grading; G4.4, Recommendations, knowledge gaps and objectives; G4.5, AI contract evaluation, usage reporting and cost controls; G5.1, REST API, tokens and rate limiting; G5.2, Import and export; G5.4, OAuth sign-in and multi-factor authentication; G5.5, language selection and locale-specific data templates (partial translation; see concerns). G5.6, encrypted backups, privacy inventory and account deletion (complete with deployment and policy-text concerns).
 
 G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nightly rebuild, and an opt-out tracking control in Settings. Entry text and search terms are not included in event data. Its search follow-up also brings the 10k-entry palette eval under the 150 ms p95 budget.
 
@@ -552,7 +577,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 
 **G5.2 implementation:** with `exports` and `imports` enabled, Settings links to private data export and import pages. Exports are built by Celery in JSON, Markdown ZIP, or PDF, stored in the configured private media backend, and downloaded through signed links that expire after `exports.link_ttl_minutes`. Imports accept Maarifa JSON, Markdown/Obsidian ZIP, and card CSV/TSV. They validate a dry-run preview before explicit confirmation, support skip/merge/rename duplicate strategies, sanitize Markdown, remap internal links, and reject unsafe archives. Daily beat cleanup deletes expired export files and abandoned import uploads. Settings rows control offered formats, size and archive-count limits; both flags ship off. Focused service, route and browser checks pass (74 tests). The full suite reports 1,788 passed and three unrelated existing failures: the flashcard review return-navigation browser check and two topic mobile visual baselines. WeasyPrint PDF rendering requires Pango 1.44 or newer on web/worker hosts; see the [WeasyPrint install guide](https://doc.courtbouillon.org/weasyprint/latest/first_steps.html#installation).
 
-**Next:** G5.3, PWA, offline and sync. G5.1’s two-user ownership route-walk, token lifecycle, rate-limit, and OpenAPI response-conformance acceptance checks pass in the focused API suite.
+**Next:** G5.7, Calendar, tasks, and the Pomodoro timer. G5.5’s language selection and locale data paths are implemented, but its Swahili catalog is partial: 29 of 896 extracted messages are translated. G5.1’s two-user ownership route-walk, token lifecycle, rate-limit, and OpenAPI response-conformance acceptance checks pass in the focused API suite.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -590,8 +615,8 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G5.2 | Import and export | Done with concerns | 2026-12-19 | Owner-scoped async JSON/Markdown/PDF exports with private storage, expiring signed download links, daily cleanup, safe CSV card export, and JSON/Markdown/Obsidian/CSV imports with read-only previews and atomic duplicate strategies. Archive paths, compression ratios, expanded/member sizes, UTF-8, Markdown and YAML are validated before writes; internal links remap to destination IDs. Focused service, route, and browser tests pass; the full repository gate is being checked. PDF hosts need Pango 1.44+. |
 | G5.3 | PWA, offline and sync | Done with concerns | 2026-12-19 | Root-scoped manifest/worker and offline shell; per-user IndexedDB snapshots/queue; idempotent POST sync with conflict copies; logout/account-switch cleanup; install prompt, conflict review, data-light setting, gate/browser tests, and conflict corpus. Full suite: 1,804 passed, 14 warnings; the additional live worker/offline-shell test and all 10 DB sync/corpus tests pass. Django, migration, template, JS syntax, Ruff, and 58 KiB asset-budget checks pass. The browser install prompt itself is not exercised in headless Chromium. |
 | G5.4 | OAuth and MFA | Done | 2026-12-19 | Google and GitHub sign-in with deployment-wide environment credentials, state and PKCE; verified-email linking policy; role-based TOTP and one-time recovery codes; active-session list with immediate per-session revoke. 65 account/security tests and evals pass, including axe across 10 auth/security screens. The full suite passed: 1,816 tests before the final axe eval was added; the final focused run passed 69 tests. See [ADR-21](docs/adr/adr-21-oauth-mfa-library.md). |
-| G5.5 | Swahili and English interface | Todo | | |
-| G5.6 | Backups, privacy, account deletion | Todo | | |
+| G5.5 | Swahili and English interface | Done with concerns | 2026-12-19 | Language preference/cookie selection, locale-specific notification and system entry templates, selected marked Swahili strings, catalog compile gate, and 320px pseudo-locale check. 58 focused tests pass. 29 of 896 extracted application messages are translated; most screens remain English. The accepted implementation does not yet provide whole-product Swahili. |
+| G5.6 | Backups, privacy, account deletion | Done with concerns | 2026-12-19 | Encrypted PostgreSQL and media snapshots, nightly ScheduleConfig job, retention cleanup, strict scratch restore command, live data inventory, re-authenticated 14-day deletion grace/cancel, media retry queue, audit anonymization, and Kenya DPA engineering map. 66 focused tests pass; disposable PostgreSQL end-to-end restore restored 84 tables and verified media bytes. OD-7 owner-written privacy policy/terms remain intentionally unpublished; production secrets and S3-compatible storage must be configured. |
 | G5.7 | Calendar, tasks, Pomodoro | Todo | | |
 | G5.8 | Final hardening and scalable deployment | Todo | | |
 | G6.1 | Spaces and sharing | Todo | | |

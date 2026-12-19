@@ -2,3 +2,5 @@
 # packages into the slug used by web, worker, and beat processes.
 libpango-1.0-0
 libpangoft2-1.0-0
+# G5.6 backup worker uses pg_dump and pg_restore against PostgreSQL 17.
+postgresql-client-17

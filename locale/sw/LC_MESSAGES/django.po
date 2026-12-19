@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Maarifa\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 14:17+0000\n"
+"POT-Creation-Date: 2026-12-19 15:20+0000\n"
 "PO-Revision-Date: 2026-12-19 14:17+0000\n"
 "Last-Translator: Maarifa maintainers\n"
 "Language-Team: Swahili\n"
@@ -18,15 +18,14 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: accounts/adapters.py:48
-#. sw-required
 msgid "Sign-in is temporarily locked after repeated failures."
 msgstr "Kuingia kumezuiwa kwa muda baada ya majaribio mengi yaliyoshindwa."
 
 #: accounts/adapters.py:96
-#. sw-required
 msgid ""
 "Add a password or another connected account before disconnecting this one."
-msgstr "Weka nenosiri au uunganishe akaunti nyingine kabla ya kutenganisha hii."
+msgstr ""
+"Weka nenosiri au uunganishe akaunti nyingine kabla ya kutenganisha hii."
 
 #: analytics/models.py:153
 msgid "All cards"
@@ -645,7 +644,6 @@ msgstr ""
 #: assessment/templates/assessment/review_start.html:3
 #: assessment/templates/assessment/review_start.html:8
 #: theme/templates/theme/components/nav.html:25
-#. sw-required
 msgid "Review"
 msgstr "Rudia"
 
@@ -1170,7 +1168,6 @@ msgstr ""
 #: assessment/templates/assessment/decks.html:4
 #: assessment/templates/assessment/decks.html:9
 #: theme/templates/theme/components/nav.html:25
-#. sw-required
 msgid "Flashcards"
 msgstr "Kadi za kujifunzia"
 
@@ -1929,28 +1926,23 @@ msgid "%(value)s d"
 msgstr ""
 
 #: core/preferences.py:17
-#. sw-required
 msgid "English"
 msgstr "Kiingereza"
 
 #: core/preferences.py:17
-#. sw-required
 msgid "Kiswahili"
 msgstr "Kiswahili"
 
 #: core/templates/core/settings.html:4 core/templates/core/settings.html:7
-#. sw-required
 msgid "Settings"
 msgstr "Mipangilio"
 
 #: core/templates/core/settings.html:7
-#. sw-required
 msgid "Make Maarifa work the way you do."
 msgstr "Panga Maarifa kulingana na jinsi unavyojifunza."
 
 #: core/templates/core/settings.html:26
 #: theme/templates/theme/components/footer.html:25
-#. sw-required
 msgid "Language"
 msgstr "Lugha"
 
@@ -1978,52 +1970,66 @@ msgid "View AI usage"
 msgstr ""
 
 #: core/templates/core/settings.html:48
+#: privacy/templates/privacy/privacy.html:25
 msgid "Manage AI consent"
 msgstr ""
 
 #: core/templates/core/settings.html:58
-#. sw-required
+#: privacy/templates/privacy/privacy.html:4
+#: privacy/templates/privacy/privacy.html:7
+msgid "Privacy and data"
+msgstr ""
+
+#: core/templates/core/settings.html:59
+msgid "Review your data, download an export, or schedule account deletion."
+msgstr ""
+
+#: core/templates/core/settings.html:60
+msgid "Privacy and data settings"
+msgstr ""
+
+#: core/templates/core/settings.html:64
 msgid "Save preferences"
 msgstr "Hifadhi mapendeleo"
 
-#: core/templates/core/settings.html:65
+#: core/templates/core/settings.html:71
 msgid "Learning activity"
 msgstr ""
 
-#: core/templates/core/settings.html:66
+#: core/templates/core/settings.html:72
 msgid ""
 "Maarifa records entry opens, note edits, searches, and active reading time "
 "to calculate learning activity. Search terms and note text are never stored "
 "in these events."
 msgstr ""
 
-#: core/templates/core/settings.html:70
+#: core/templates/core/settings.html:76
 msgid "Track my learning activity"
 msgstr ""
 
-#: core/templates/core/settings.html:72
+#: core/templates/core/settings.html:78
 msgid "Save tracking preference"
 msgstr ""
 
-#: core/templates/core/settings.html:79
+#: core/templates/core/settings.html:85
 msgid "Study reminders"
 msgstr ""
 
-#: core/templates/core/settings.html:80
+#: core/templates/core/settings.html:86
 msgid "Verify your email before reminders can be delivered."
 msgstr ""
 
-#: core/templates/core/settings.html:81
+#: core/templates/core/settings.html:87
 msgid ""
 "Email delivery is paused because this address bounced. Update your address "
 "to verify again."
 msgstr ""
 
-#: core/templates/core/settings.html:86
+#: core/templates/core/settings.html:92
 msgid "Quiet hours"
 msgstr ""
 
-#: core/templates/core/settings.html:87
+#: core/templates/core/settings.html:93
 msgid "Save reminder preferences"
 msgstr ""
 
@@ -2145,7 +2151,6 @@ msgstr ""
 #: learning_logs/templates/learning_logs/bookmarks.html:3
 #: learning_logs/templates/learning_logs/bookmarks.html:5
 #: theme/templates/theme/components/nav.html:56
-#. sw-required
 msgid "Bookmarks"
 msgstr "Alamisho"
 
@@ -2160,7 +2165,6 @@ msgstr ""
 #: learning_logs/templates/learning_logs/collections.html:3
 #: learning_logs/templates/learning_logs/collections.html:5
 #: theme/templates/theme/components/nav.html:55
-#. sw-required
 msgid "Collections"
 msgstr "Makusanyo"
 
@@ -2454,7 +2458,6 @@ msgstr ""
 #: learning_logs/templates/learning_logs/fragments/_topics_list.html:80
 #: learning_logs/templates/learning_logs/topic.html:15
 #: theme/templates/theme/components/nav.html:51
-#. sw-required
 msgid "Tags"
 msgstr "Lebo"
 
@@ -2893,7 +2896,6 @@ msgstr ""
 #: learning_logs/templates/learning_logs/topics.html:4
 #: learning_logs/templates/learning_logs/topics.html:8
 #: theme/templates/theme/components/footer.html:11
-#. sw-required
 msgid "Topics"
 msgstr "Mada"
 
@@ -2904,7 +2906,6 @@ msgstr ""
 #: learning_logs/templates/learning_logs/trash.html:4
 #: learning_logs/templates/learning_logs/trash.html:9
 #: theme/templates/theme/components/nav.html:41
-#. sw-required
 msgid "Trash"
 msgstr "Taka"
 
@@ -3440,6 +3441,112 @@ msgstr ""
 msgid "Import completed."
 msgstr ""
 
+#: privacy/forms.py:6
+msgid "Type DELETE MY ACCOUNT to confirm"
+msgstr ""
+
+#: privacy/forms.py:8
+msgid "Current password"
+msgstr ""
+
+#: privacy/forms.py:12
+msgid "Authenticator code"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:8
+msgid ""
+"Review the information linked to your account, export it, or schedule "
+"account deletion."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:15
+msgid "Data linked to your account"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:16
+msgid ""
+"These counts are generated from records currently associated with your "
+"account. Counts describe rows, not file sizes."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:23
+msgid "Download a copy of my data"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:24
+msgid "Manage account settings"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:26
+msgid "View learning activity"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:31
+msgid "Delete my account"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:34
+#, python-format
+msgid ""
+"Your account is scheduled for permanent deletion on %(date)s. Your account "
+"and data remain available during this grace period. Signing in again cancels "
+"the request."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:38
+msgid "Cancel account deletion"
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:42
+msgid ""
+"The grace period has ended and account deletion is awaiting processing. Sign-"
+"in will no longer cancel it."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:45
+#, python-format
+msgid ""
+"Deletion is delayed for %(days)s days. This permanently removes your login "
+"methods, learning content and files, preferences, activity history, AI usage "
+"records, reminders, API tokens, and export or import artifacts. Existing "
+"backups expire on their configured retention schedule."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:46
+msgid ""
+"You can cancel during the grace period. Signing in again also cancels the "
+"request. A backup copy may remain until its retention period ends."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:59
+msgid ""
+"For an account without a password, sign in again within the last 10 minutes "
+"before scheduling deletion."
+msgstr ""
+
+#: privacy/templates/privacy/privacy.html:67
+msgid "Schedule permanent deletion"
+msgstr ""
+
+#: privacy/views.py:45
+msgid "Check the account deletion confirmation fields."
+msgstr ""
+
+#: privacy/views.py:48
+msgid "Type DELETE MY ACCOUNT exactly to confirm."
+msgstr ""
+
+#: privacy/views.py:63
+#, python-format
+msgid ""
+"Account deletion is scheduled for %(date)s. Sign in again or cancel it "
+"before then to keep your account."
+msgstr ""
+
+#: privacy/views.py:76
+msgid "Your account deletion request was cancelled."
+msgstr ""
+
 #: search/templates/search/_palette_results.html:3
 msgid "No matching notes"
 msgstr ""
@@ -3882,12 +3989,10 @@ msgstr ""
 
 #: theme/templates/theme/components/footer.html:10
 #: theme/templates/theme/components/footer.html:13
-#. sw-required
 msgid "Learn. Reflect. Understand. Grow."
 msgstr "Jifunze. Tafakari. Elewa. Kua."
 
 #: theme/templates/theme/components/footer.html:11
-#. sw-required
 msgid "Home"
 msgstr "Mwanzo"
 
@@ -3896,62 +4001,50 @@ msgid "Footer"
 msgstr ""
 
 #: theme/templates/theme/components/footer.html:15
-#. sw-required
 msgid "Product"
 msgstr "Bidhaa"
 
 #: theme/templates/theme/components/footer.html:16
-#. sw-required
 msgid "Features"
 msgstr "Vipengele"
 
 #: theme/templates/theme/components/footer.html:16
-#. sw-required
 msgid "How it works"
 msgstr "Jinsi inavyofanya kazi"
 
 #: theme/templates/theme/components/footer.html:17
-#. sw-required
 msgid "Learn"
 msgstr "Jifunze"
 
 #: theme/templates/theme/components/footer.html:18
-#. sw-required
 msgid "Getting started"
 msgstr "Anza hapa"
 
 #: theme/templates/theme/components/footer.html:19
-#. sw-required
 msgid "Account"
 msgstr "Akaunti"
 
 #: theme/templates/theme/components/footer.html:20
-#. sw-required
 msgid "Create an account"
 msgstr "Fungua akaunti"
 
 #: theme/templates/theme/components/footer.html:20
-#. sw-required
 msgid "Log in"
 msgstr "Ingia"
 
 #: theme/templates/theme/components/footer.html:30
-#. sw-required
 msgid "Change language"
 msgstr "Badili lugha"
 
 #: theme/templates/theme/components/footer.html:32
-#. sw-required
 msgid "A personal space for learning"
 msgstr "Nafasi binafsi ya kujifunza"
 
 #: theme/templates/theme/components/nav.html:21
-#. sw-required
 msgid "Dashboard"
 msgstr "Dashibodi"
 
 #: theme/templates/theme/components/nav.html:23
-#. sw-required
 msgid "Roadmaps"
 msgstr "Mipango ya kujifunza"
 

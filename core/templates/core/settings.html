@@ -54,6 +54,12 @@
         <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:security' %}">Security settings</a>
       </section>
 
+      <section aria-labelledby="settings-privacy-heading">
+        <h2 id="settings-privacy-heading">{% trans "Privacy and data" %}</h2>
+        <p>{% trans "Review your data, download an export, or schedule account deletion." %}</p>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'privacy:privacy' %}">{% trans "Privacy and data settings" %}</a>
+      </section>
+
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary">{% trans "Save preferences" %}</button>
       </div>

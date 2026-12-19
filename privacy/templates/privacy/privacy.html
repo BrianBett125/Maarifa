@@ -1,0 +1,72 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Privacy and data" %} | Maarifa{% endblock title %}
+
+{% block page_header %}
+  {% trans "Privacy and data" as privacy_title %}
+  {% trans "Review the information linked to your account, export it, or schedule account deletion." as privacy_subtitle %}
+  {% include "theme/components/page_header.html" with title=privacy_title subtitle=privacy_subtitle only %}
+{% endblock page_header %}
+
+{% block content %}
+  <div class="mf-stack mf-stack--lg">
+    <section class="mf-card mf-form-card" aria-labelledby="data-inventory-heading">
+      <h2 id="data-inventory-heading">{% trans "Data linked to your account" %}</h2>
+      <p>{% trans "These counts are generated from records currently associated with your account. Counts describe rows, not file sizes." %}</p>
+      <dl class="mf-definition-list">
+        {% for item in inventory %}
+          <div><dt>{{ item.name }}</dt><dd>{{ item.count }}</dd></div>
+        {% endfor %}
+      </dl>
+      <div class="mf-form__actions">
+        {% if exports_enabled %}<a class="mf-btn mf-btn--primary" href="{% url 'portability:exports' %}">{% trans "Download a copy of my data" %}</a>{% endif %}
+        <a class="mf-btn mf-btn--secondary" href="{% url 'core:settings' %}">{% trans "Manage account settings" %}</a>
+        <a class="mf-btn mf-btn--secondary" href="{% url 'llm:consent' %}">{% trans "Manage AI consent" %}</a>
+        <a class="mf-btn mf-btn--secondary" href="{% url 'analytics:reports' %}">{% trans "View learning activity" %}</a>
+      </div>
+    </section>
+
+    <section class="mf-card mf-form-card" aria-labelledby="deletion-heading">
+      <h2 id="deletion-heading">{% trans "Delete my account" %}</h2>
+      {% if deletion and deletion_is_cancellable %}
+        <div class="mf-alert mf-alert--warning" role="status">
+          <p>{% blocktrans with date=deletion.scheduled_for|date:"DATETIME_FORMAT" %}Your account is scheduled for permanent deletion on {{ date }}. Your account and data remain available during this grace period. Signing in again cancels the request.{% endblocktrans %}</p>
+        </div>
+        <form method="post" action="{% url 'privacy:delete_account_cancel' %}">
+          {% csrf_token %}
+          <button class="mf-btn mf-btn--secondary" type="submit">{% trans "Cancel account deletion" %}</button>
+        </form>
+      {% elif deletion %}
+        <div class="mf-alert mf-alert--warning" role="status">
+          <p>{% trans "The grace period has ended and account deletion is awaiting processing. Sign-in will no longer cancel it." %}</p>
+        </div>
+      {% else %}
+        <p>{% blocktrans with days=grace_days %}Deletion is delayed for {{ days }} days. This permanently removes your login methods, learning content and files, preferences, activity history, AI usage records, reminders, API tokens, and export or import artifacts. Existing backups expire on their configured retention schedule.{% endblocktrans %}</p>
+        <p>{% trans "You can cancel during the grace period. Signing in again also cancels the request. A backup copy may remain until its retention period ends." %}</p>
+        <form class="mf-form-card" method="post" action="{% url 'privacy:delete_account_request' %}">
+          {% csrf_token %}
+          <div class="mf-field">
+            <label for="id_confirmation">{{ deletion_form.confirmation.label }}</label>
+            {{ deletion_form.confirmation }}
+          </div>
+          {% if request.user.has_usable_password %}
+            <div class="mf-field">
+              <label for="id_password">{{ deletion_form.password.label }}</label>
+              {{ deletion_form.password }}
+            </div>
+          {% else %}
+            <p>{% trans "For an account without a password, sign in again within the last 10 minutes before scheduling deletion." %}</p>
+          {% endif %}
+          {% if has_totp %}
+            <div class="mf-field">
+              <label for="id_code">{{ deletion_form.code.label }}</label>
+              {{ deletion_form.code }}
+            </div>
+          {% endif %}
+          <button class="mf-btn mf-btn--danger" type="submit">{% trans "Schedule permanent deletion" %}</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock content %}

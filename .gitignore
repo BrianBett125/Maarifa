@@ -40,6 +40,7 @@ db.sqlite3-journal
 *.mo
 /staticfiles/
 /media/
+/private_backups/
 
 # --- Celery ---
 # `celery beat` writes its schedule state next to the working directory. It is

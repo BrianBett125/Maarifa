@@ -1226,6 +1226,17 @@ class AuditRecordQuerySet(models.QuerySet):
     """
 
     def update(self, **kwargs):
+        if (
+            audit.privacy_anonymization_allowed()
+            and set(kwargs) == {
+                'actor', 'target', 'before', 'after', 'request_id'
+            }
+            and kwargs == {
+                'actor': None, 'target': '', 'before': None, 'after': None,
+                'request_id': '',
+            }
+        ):
+            return super().update(**kwargs)
         raise AuditRecordImmutable(
             'AuditRecord rows are append-only; bulk update is forbidden.'
         )

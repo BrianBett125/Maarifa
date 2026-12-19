@@ -24,6 +24,7 @@ sink.
 """
 
 import logging
+from contextlib import contextmanager
 from contextvars import ContextVar
 from uuid import uuid4
 
@@ -35,6 +36,9 @@ _hook = None
 
 _request_id: ContextVar[str] = ContextVar('audit_request_id', default='')
 _request: ContextVar[object] = ContextVar('audit_request', default=None)
+_privacy_anonymization: ContextVar[bool] = ContextVar(
+    'audit_privacy_anonymization', default=False
+)
 
 # A target is named by the first of these fields the event carries, so
 # ``setting.write`` records the key and ``role.delete`` the name, with no
@@ -154,6 +158,34 @@ def record_event(action, fields):
     else:
         before, after = None, data
     return record(action=action, target=target, before=before, after=after)
+
+
+@contextmanager
+def _allow_privacy_anonymization():
+    """Allow only the privacy service to scrub identifiers in audit rows."""
+    token = _privacy_anonymization.set(True)
+    try:
+        yield
+    finally:
+        _privacy_anonymization.reset(token)
+
+
+def privacy_anonymization_allowed():
+    return _privacy_anonymization.get()
+
+
+def anonymize_user_records(user):
+    """Strip personal fields while retaining audit action and timestamp."""
+    from .models import AuditRecord
+
+    records = AuditRecord.objects.filter(actor_id=user.pk)
+    count = records.count()
+    if count:
+        with _allow_privacy_anonymization():
+            records.update(
+                actor=None, target='', before=None, after=None, request_id=''
+            )
+    return count
 
 
 def _target_of(data):

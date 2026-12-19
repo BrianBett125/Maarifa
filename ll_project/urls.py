@@ -25,6 +25,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("api.urls")),
     path("data/", include("portability.urls")),
+    path("", include("privacy.urls")),
     path("", include("offline.urls")),
     # Allauth must be mounted outside the app namespace because its internal
     # views reverse global names such as ``account_login`` and ``mfa_index``.

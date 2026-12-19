@@ -18,7 +18,9 @@ def parse_entry(block: str) -> tuple[str, str, bool] | None:
     section: list[str] | None = None
     fuzzy = False
     for line in block.splitlines():
-        if line.startswith("#, ") and "fuzzy" in line.split(","):
+        if line.startswith("#,") and "fuzzy" in {
+            item.strip() for item in line[2:].split(",")
+        }:
             fuzzy = True
         if line.startswith("msgid "):
             section = msgid_parts
@@ -41,18 +43,16 @@ def parse_entry(block: str) -> tuple[str, str, bool] | None:
 
 def main() -> int:
     required: dict[str, str] = json.loads(REQUIRED_FILE.read_text(encoding="utf-8"))
-    found: dict[str, tuple[str, bool]] = {}
+    catalog: dict[str, tuple[str, bool]] = {}
     for block in PO_FILE.read_text(encoding="utf-8").split("\n\n"):
-        if "#. sw-required" not in block:
-            continue
         parsed = parse_entry(block)
         if parsed is not None:
             msgid, msgstr, fuzzy = parsed
-            found[msgid] = (msgstr, fuzzy)
+            catalog[msgid] = (msgstr, fuzzy)
 
     errors: list[str] = []
     for msgid, expected in required.items():
-        translated = found.get(msgid)
+        translated = catalog.get(msgid)
         if translated is None:
             errors.append(f"missing required catalog entry: {msgid}")
         elif translated[1]:
@@ -61,8 +61,6 @@ def main() -> int:
             errors.append(f"empty required catalog entry: {msgid}")
         elif translated[0] != expected:
             errors.append(f"required catalog text differs from reviewed baseline: {msgid}")
-    for msgid in found.keys() - required.keys():
-        errors.append(f"marked entry missing from required baseline: {msgid}")
     if errors:
         print("Swahili catalog check failed:")
         print("\n".join(f"- {error}" for error in errors))

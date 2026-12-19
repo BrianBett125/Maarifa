@@ -69,6 +69,8 @@ CSRF_TRUSTED_ORIGINS = [
 # than falling back to plaintext. Generate one with:
 #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 SETTINGS_ENCRYPTION_KEY = os.environ.get("SETTINGS_ENCRYPTION_KEY")
+BACKUP_ENCRYPTION_KEY = os.environ.get("BACKUP_ENCRYPTION_KEY")
+BACKUP_ENCRYPTION_KEYS = os.environ.get("BACKUP_ENCRYPTION_KEYS", "")
 
 
 # Application definition
@@ -94,6 +96,7 @@ INSTALLED_APPS = [
     "theme",
     "api.apps.ApiConfig",
     "portability.apps.PortabilityConfig",
+    "privacy.apps.PrivacyConfig",
     "offline.apps.OfflineConfig",
     # third party apps.
     "django_bootstrap5",
@@ -309,7 +312,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # switches only after all required S3 configuration is supplied, so a typo in a
 # production secret cannot quietly send uploads to an ephemeral local volume.
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media")).resolve()
 
 _S3_REQUIRED_ENV_VARS = (
     "S3_BUCKET_NAME",
@@ -352,6 +355,25 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+_backup_storage = {
+    "BACKEND": _default_storage["BACKEND"],
+    "OPTIONS": {**_default_storage.get("OPTIONS", {})},
+}
+if _backup_storage["BACKEND"] == "storages.backends.s3.S3Storage":
+    _backup_storage["OPTIONS"].update({
+        "location": "backups",
+        "default_acl": "private",
+        "querystring_auth": True,
+        "object_parameters": {"ServerSideEncryption": "AES256"},
+    })
+else:
+    _backup_storage["OPTIONS"].update({
+        "location": Path(os.environ.get(
+            "PRIVATE_BACKUP_ROOT", BASE_DIR / "private_backups"
+        )).resolve(),
+        "base_url": "/private-backups/",
+    })
+STORAGES["backups"] = _backup_storage
 
 # Self-hosted Bootstrap (frontend.md Decision D2).
 #

@@ -260,6 +260,8 @@ def test_initial_schedules_have_expected_activation_state():
         'platform.backup',
         'trash.purge',
         'attachments.sweep',
+        'privacy.backup',
+        'privacy.sweep',
     }
     for row in seeded.values():
         if row.name in {
@@ -268,6 +270,7 @@ def test_initial_schedules_have_expected_activation_state():
             'analytics.retention_compute',
             'ai.quality_eval',
             'portability.cleanup',
+            'privacy.backup', 'privacy.sweep',
         }:
             assert row.enabled is True
             continue
@@ -281,6 +284,7 @@ def test_initial_schedules_have_expected_activation_state():
         'analytics.retention_compute',
         'ai.quality_eval',
         'portability.cleanup',
+        'privacy.backup', 'privacy.sweep',
     }
     assert seeded['notifications.reminder_sweep'].task == 'notifications.tasks.sweep_due_reviews'
     assert seeded['analytics.retention_compute'].task == 'analytics.tasks.compute_retention'
