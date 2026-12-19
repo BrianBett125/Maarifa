@@ -10,13 +10,14 @@
 
 {% block content %}
   <section class="mf-card mf-form-card" aria-label="New entry form">
-    <form class="mf-form" action="{% url 'learning_logs:new_entry' topic.id %}" method="post">
+    <form class="mf-form" action="{% url 'learning_logs:new_entry' topic.id %}" method="post" data-offline-form data-offline-kind="create" data-topic-id="{{ topic.id }}" data-queued-label="{% trans 'Saved on this device. Waiting to sync.' %}" data-queue-error-label="{% trans 'Could not save offline. Keep this page open and try again.' %}">
       {% csrf_token %}
       {{ form.version }}
       <div class="mf-field"><label for="{{ form.title.id_for_label }}">Title <span class="mf-field-hint">Optional</span></label>{{ form.title|field_control }}{% for error in form.title.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
       {% if templates_enabled %}<p><a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:template_picker' %}?topic={{ topic.id }}" hx-get="{% url 'learning_logs:template_picker' %}?topic={{ topic.id }}" hx-target="#template-picker" hx-swap="innerHTML">{% trans "Choose a writing template" %}</a></p><div id="template-picker" aria-live="polite"></div>{% endif %}
       <div data-draft-form data-draft-key="entry:{{ user.id }}:new:{{ topic.id }}" data-server-updated-at="" data-autosave-seconds="{{ autosave_seconds }}"><p role="status" data-draft-status></p><div data-draft-restore hidden><p>A local draft is available.</p><button type="button" data-draft-restore-button>Restore</button> <button type="button" data-draft-discard>Discard</button></div>
       {% include "learning_logs/_editor_tools.html" %}
+      <p role="status" data-offline-form-status hidden></p>
       <div class="mf-split" data-editor-split-root>
         {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
         {% include "learning_logs/_markdown_editor.html" %}

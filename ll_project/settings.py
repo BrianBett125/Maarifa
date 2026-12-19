@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "theme",
     "api.apps.ApiConfig",
     "portability.apps.PortabilityConfig",
+    "offline.apps.OfflineConfig",
     # third party apps.
     "django_bootstrap5",
     "django_htmx",

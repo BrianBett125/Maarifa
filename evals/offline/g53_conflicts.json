@@ -1,0 +1,6 @@
+[
+  {"id":"same-version-edit","base_version":4,"server_version":4,"expected":"applied","original_changes":1,"copies":0},
+  {"id":"stale-version-edit","base_version":3,"server_version":4,"expected":"conflict_copy","original_changes":0,"copies":1},
+  {"id":"replayed-conflict","base_version":3,"server_version":4,"same_client_op_id":true,"expected":"conflict_copy","copies_after_replay":1},
+  {"id":"foreign-entry","owner_matches":false,"expected":"rejected","original_changes":0,"copies":0}
+]

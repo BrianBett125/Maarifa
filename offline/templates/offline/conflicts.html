@@ -1,0 +1,25 @@
+{% extends "learning_logs/base.html" %}{% load i18n %}
+{% block title %}{% trans "Offline edit conflicts" %} | Maarifa{% endblock %}
+{% block content %}
+<section class="mf-card" aria-labelledby="offline-conflicts-heading">
+  <h1 id="offline-conflicts-heading">{% trans "Review offline conflicts" %}</h1>
+  <p>{% trans "Your original notes were preserved. Compare the current note with each offline copy, then edit or merge them by hand." %}</p>
+  {% for conflict in conflicts %}
+    {% if conflict.copy %}<article class="mf-card" aria-label="{% trans 'Offline conflict copy' %}">
+      <h2>{{ conflict.copy.title|default:_('Untitled note') }}</h2>
+      <p>{% trans "Saved" %} <time datetime="{{ conflict.created_at|date:'c' }}">{{ conflict.created_at }}</time></p>
+      <div class="mf-conflict-columns">
+        <section>
+          <h3>{% trans "Current server note" %}</h3>
+          <pre>{{ conflict.original.body_markdown }}</pre>
+        </section>
+        <section>
+          <h3>{% trans "Offline copy" %}</h3>
+          <pre>{{ conflict.copy.body_markdown }}</pre>
+        </section>
+      </div>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'learning_logs:edit_entry' conflict.copy.pk %}">{% trans "Edit or merge the copy" %}</a>
+    </article>{% endif %}
+  {% empty %}<p>{% trans "There are no offline conflicts to review." %}</p>{% endfor %}
+</section>
+{% endblock %}

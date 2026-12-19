@@ -24,7 +24,7 @@ def _save_preference(user, short_name, value):
         scope_id=user.pk,
         defaults={
             "value": value,
-            "value_type": ValueType.STR,
+            "value_type": ValueType.BOOL if short_name == "data_light" else ValueType.STR,
             "updated_by": user,
         },
     )

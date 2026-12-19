@@ -12,6 +12,7 @@ class PreferencesForm(forms.Form):
     language = forms.ChoiceField(choices=LANGUAGE_CHOICES)
     timezone = forms.CharField(max_length=100, help_text='Use an IANA time zone, such as Africa/Nairobi.')
     density = forms.ChoiceField(choices=DENSITY_CHOICES)
+    data_light = forms.BooleanField(required=False, label='Data-light mode')
 
     def clean_timezone(self):
         value = self.cleaned_data['timezone'].strip()

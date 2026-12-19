@@ -9,7 +9,7 @@
 
 {% block content %}
   <section class="mf-card mf-form-card" aria-label="Edit entry form">
-    <form class="mf-form" action="{% url 'learning_logs:edit_entry' entry.id %}" method="post">
+    <form class="mf-form" action="{% url 'learning_logs:edit_entry' entry.id %}" method="post" data-offline-form data-offline-kind="edit" data-entry-id="{{ entry.id }}" data-base-version="{{ entry.version }}" data-queued-label="{% trans 'Saved on this device. Waiting to sync.' %}" data-queue-error-label="{% trans 'Could not save offline. Keep this page open and try again.' %}">
       {% csrf_token %}
       {% if conflict %}<input type="hidden" name="version" value="{{ entry.version }}">{% else %}{{ form.version }}{% endif %}
       {% if form.version.errors %}<p class="mf-field-error" role="alert">This edit is missing its version check. Reload the page and try again.</p>{% endif %}
@@ -37,6 +37,7 @@
       {% endif %}
       <div data-draft-form data-draft-key="entry:{{ user.id }}:{{ entry.id }}" data-server-updated-at="{{ entry.updated_at|date:'c' }}" data-autosave-seconds="{{ autosave_seconds }}"><p role="status" data-draft-status></p><div data-draft-restore hidden><p>A newer local draft is available.</p><button type="button" data-draft-restore-button>Restore</button> <button type="button" data-draft-discard>Discard</button></div>
       {% include "learning_logs/_editor_tools.html" %}
+      <p role="status" data-offline-form-status hidden></p>
       <div class="mf-split" data-editor-split-root>
         {% include "learning_logs/_entry_field.html" with field=form.body_markdown only %}
         {% include "learning_logs/_markdown_editor.html" %}

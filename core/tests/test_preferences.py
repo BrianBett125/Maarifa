@@ -60,7 +60,7 @@ def test_preference_accessor_batches_a_cold_read_and_caches_the_rows(user):
     assert len(setting_queries) == 1
     assert result == {
         'theme': 'light', 'language': 'en',
-        'timezone': 'Africa/Nairobi', 'density': 'compact',
+        'timezone': 'Africa/Nairobi', 'density': 'compact', 'data_light': False,
     }
 
     with CaptureQueriesContext(connection) as warm:
@@ -94,12 +94,12 @@ def test_settings_post_persists_all_values_as_audited_user_rows(client, user):
     assert response.status_code == 302
     assert response['Location'] == reverse('core:settings')
     rows = Setting.objects.filter(scope_type=ScopeType.USER, scope_id=user.pk)
-    assert rows.count() == 4
+    assert rows.count() == 5
     assert {row.key: row.value for row in rows} == {
         'ui.theme': 'dark', 'ui.language': 'en',
-        'ui.timezone': 'Africa/Nairobi', 'ui.density': 'compact',
+        'ui.timezone': 'Africa/Nairobi', 'ui.density': 'compact', 'ui.data_light': False,
     }
-    assert [action for action, _ in events].count('setting.write') == 4
+    assert [action for action, _ in events].count('setting.write') == 5
 
 
 def test_theme_endpoint_validates_and_returns_htmx_trigger(client, user):
@@ -168,6 +168,7 @@ def test_invalid_stored_preferences_fall_back_and_are_audited(user):
         'language': 'en',
         'timezone': 'UTC',
         'density': 'comfortable',
+        'data_light': False,
     }
     invalid_events = [fields for action, fields in events if action == 'setting.read.invalid']
     assert {fields['key'] for fields in invalid_events} == {

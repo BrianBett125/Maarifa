@@ -31,7 +31,7 @@
 <div class="mf-entry-list">
     {% for entry in entries %}
         <article id="entry-{{ entry.id }}"
-                 class="mf-card mf-entry"{% if analytics_enabled %} data-analytics-entry="{{ entry.id }}" data-analytics-beacon-url="{{ analytics_beacon_url }}" data-analytics-min-seconds="{{ analytics_min_session_seconds }}" data-analytics-max-seconds="{{ analytics_max_event_seconds }}"{% endif %}>
+                 class="mf-card mf-entry"{% if request.offline_enabled %} data-offline-entry data-entry-id="{{ entry.id }}" data-entry-title="{{ entry.display_title|default:'Learning note' }}" data-entry-body="{{ entry.body_markdown }}" data-entry-version="{{ entry.version }}"{% endif %}{% if analytics_enabled %} data-analytics-entry="{{ entry.id }}" data-analytics-beacon-url="{{ analytics_beacon_url }}" data-analytics-min-seconds="{{ analytics_min_session_seconds }}" data-analytics-max-seconds="{{ analytics_max_event_seconds }}"{% endif %}>
             <header class="mf-card__header">
                 <div>
                     <h2 class="mf-card__title">{{ entry.display_title|default:"Learning note" }}</h2>

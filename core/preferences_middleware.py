@@ -3,6 +3,7 @@
 from django.utils import timezone, translation
 
 from .preferences import preferences_for
+from .config import feature_enabled, settings as config_settings
 
 
 class PreferencesMiddleware:
@@ -14,6 +15,12 @@ class PreferencesMiddleware:
     def __call__(self, request):
         preferences = preferences_for(getattr(request, 'user', None))
         request.ui_preferences = preferences
+        request.offline_enabled = bool(
+            getattr(request, 'user', None) and request.user.is_authenticated
+            and feature_enabled('pwa', user=request.user)
+            and feature_enabled('offline_mode', user=request.user)
+        )
+        request.pwa_offline_entries = config_settings.get('pwa.offline_entries', default=20)
         translation.activate(preferences['language'])
         timezone.activate(preferences['timezone'])
         try:

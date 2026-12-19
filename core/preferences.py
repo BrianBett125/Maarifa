@@ -10,6 +10,7 @@ PREFERENCE_DEFAULTS = {
     'ui.language': 'en',
     'ui.timezone': 'UTC',
     'ui.density': 'comfortable',
+    'ui.data_light': False,
 }
 THEME_CHOICES = (('system', 'System'), ('light', 'Light'), ('dark', 'Dark'))
 LANGUAGE_CHOICES = (('en', 'English'),)
@@ -29,6 +30,7 @@ def preferences_for(user=None):
         'language': values['ui.language'],
         'timezone': values['ui.timezone'],
         'density': values['ui.density'],
+        'data_light': values['ui.data_light'] in (True, 'True', 'true', '1', 'on'),
     }
     valid = {
         'theme': {value for value, _ in THEME_CHOICES},

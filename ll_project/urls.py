@@ -24,6 +24,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("api.urls")),
     path("data/", include("portability.urls")),
+    path("", include("offline.urls")),
     path("accounts/", include("accounts.urls")),
     path("search/", include("search.urls")),
     path("analytics/", include("analytics.urls")),

@@ -1,0 +1,21 @@
+{% load static i18n %}<!doctype html>
+<html lang="en" data-offline-enabled="true" data-data-light="false" data-offline-limit="{{ offline_limit|default:20 }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1B4332">
+  <title>{% trans "Offline workspace" %} | Maarifa</title>
+  <link rel="stylesheet" href="{% static 'theme/css/tokens.css' %}">
+</head>
+<body>
+  <main class="container" id="main-content">
+    <section class="mf-card" aria-labelledby="offline-heading">
+      <h1 id="offline-heading">{% trans "Offline workspace" %}</h1>
+      <p role="status">{% trans "Your saved notes are available offline on this device." %}</p>
+      <ul data-offline-entries aria-live="polite"></ul>
+      <p><a href="/">{% trans "Reconnect to return to Maarifa" %}</a></p>
+    </section>
+  </main>
+  <script type="module" src="{% static 'theme/js/offline.js' %}"></script>
+</body>
+</html>

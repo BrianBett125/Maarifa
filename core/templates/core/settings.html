@@ -17,6 +17,7 @@
         <h2 id="settings-appearance-heading">Appearance</h2>
         <div class="mf-field"><label for="{{ form.theme.id_for_label }}">Color theme</label>{{ form.theme|field_control }}{% for error in form.theme.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
         <div class="mf-field"><label for="{{ form.density.id_for_label }}">Interface density</label>{{ form.density|field_control }}{% for error in form.density.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <label class="mf-settings-tracking-toggle" for="{{ form.data_light.id_for_label }}">{{ form.data_light }} Reduce nonessential downloads and prefetching</label>
       </section>
 
       <section aria-labelledby="settings-region-heading">
