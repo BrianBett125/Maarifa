@@ -17,7 +17,8 @@ class HistoricalApps:
 
 def test_revision_migration_preserves_custom_template_and_custom_schedule():
     migration = import_module('core.migrations.0032_g35_revision_reminders')
-    NotificationTemplate.objects.filter(key='reminder.due_review').update(
+    NotificationTemplate.objects.filter(key='reminder.due_review', locale='sw').delete()
+    NotificationTemplate.objects.filter(key='reminder.due_review', locale='en').update(
         subject='Custom subject', body='Custom body', variables=[],
         is_active=False, description='operator edit',
     )
@@ -28,7 +29,7 @@ def test_revision_migration_preserves_custom_template_and_custom_schedule():
     migration.seed(HistoricalApps(), None)
     migration.unseed(HistoricalApps(), None)
 
-    template = NotificationTemplate.objects.get(key='reminder.due_review')
+    template = NotificationTemplate.objects.get(key='reminder.due_review', locale='en')
     schedule = ScheduleConfig.objects.get(name='notifications.reminder_sweep')
     assert (template.subject, template.body, template.is_active, template.description) == (
         'Custom subject', 'Custom body', False, 'operator edit'
@@ -46,7 +47,7 @@ def test_revision_migration_seeds_active_template_and_reverses_default_task():
     )
 
     migration.seed(HistoricalApps(), None)
-    template = NotificationTemplate.objects.get(key='reminder.due_review')
+    template = NotificationTemplate.objects.get(key='reminder.due_review', locale='en')
     schedule = ScheduleConfig.objects.get(name='notifications.reminder_sweep')
     assert template.is_active is True
     assert schedule.task == 'notifications.tasks.sweep_due_reviews'

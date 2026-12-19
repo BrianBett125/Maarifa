@@ -998,9 +998,13 @@ class NotificationTemplate(models.Model):
 
     key = models.CharField(
         max_length=200,
-        unique=True,
         validators=[validate_key],
         help_text="Namespaced slug identifying the message, for example 'reminder.due'.",
+    )
+    locale = models.CharField(
+        max_length=5,
+        choices=[("en", "English"), ("sw", "Kiswahili")],
+        default="en",
     )
     channel = models.CharField(
         max_length=16,
@@ -1044,6 +1048,11 @@ class NotificationTemplate(models.Model):
         ordering = ['key']
         verbose_name = 'notification template'
         verbose_name_plural = 'notification templates'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["key", "locale"], name="notification_template_key_locale_uniq"
+            )
+        ]
 
     def __str__(self):
         state = 'active' if self.is_active else 'inactive'
@@ -1051,6 +1060,8 @@ class NotificationTemplate(models.Model):
 
     def clean(self):
         super().clean()
+        if self.locale not in {"en", "sw"}:
+            raise ValidationError({"locale": "Choose English or Kiswahili."})
         try:
             notifications.validate_template(self.subject, self.body, self.variables)
         except ValueError as exc:
@@ -1060,7 +1071,8 @@ class NotificationTemplate(models.Model):
             raise ValidationError({'body': str(exc)})
 
     def _invalidate_cache(self):
-        cache.delete(notifications.template_cache_key(self.key))
+        for locale in ("en", "sw"):
+            cache.delete(notifications.template_cache_key(self.key, locale))
 
     def save(self, *args, **kwargs):
         # A rename would leave the old key's cached row live for the whole TTL,
@@ -1076,7 +1088,8 @@ class NotificationTemplate(models.Model):
         result = super().save(*args, **kwargs)
         self._invalidate_cache()
         if previous_key is not None and previous_key != self.key:
-            cache.delete(notifications.template_cache_key(previous_key))
+            for locale in ("en", "sw"):
+                cache.delete(notifications.template_cache_key(previous_key, locale))
         audit.emit(
             'notificationtemplate.write',
             key=self.key,
@@ -1088,7 +1101,8 @@ class NotificationTemplate(models.Model):
     def delete(self, *args, **kwargs):
         key = self.key
         result = super().delete(*args, **kwargs)
-        cache.delete(notifications.template_cache_key(key))
+        for locale in ("en", "sw"):
+            cache.delete(notifications.template_cache_key(key, locale))
         audit.emit('notificationtemplate.delete', key=key)
         return result
 

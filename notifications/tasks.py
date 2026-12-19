@@ -63,6 +63,7 @@ def send_verification(user_id, origin):
         },
         recipient=address.email,
         idempotency_key=f"verify:{address.user_id}:{address.email}:{int(now.timestamp()) // 60}",
+        user=address.user,
     )
     if message is None:
         return False
@@ -302,6 +303,7 @@ def deliver_due_review_reminder(delivery_id):
         message = rendered_email(
             "reminder.due_review", context, recipient=eligible["address"].email,
             idempotency_key=row.idempotency_key,
+            user=row.user,
         )
         if message is None:
             ReminderDelivery.objects.filter(pk=row.pk).update(
@@ -366,6 +368,7 @@ def deliver_reminder(delivery_id):
             context,
             recipient=address.email,
             idempotency_key=row.idempotency_key,
+            user=row.user,
         )
         if message is None:
             ReminderDelivery.objects.filter(pk=row.pk).update(

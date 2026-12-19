@@ -1,6 +1,7 @@
 """Validated user interface preferences read from the shared settings engine."""
 
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from django.utils.translation import gettext_lazy as _
 
 from . import audit
 from .config import settings
@@ -13,7 +14,7 @@ PREFERENCE_DEFAULTS = {
     'ui.data_light': False,
 }
 THEME_CHOICES = (('system', 'System'), ('light', 'Light'), ('dark', 'Dark'))
-LANGUAGE_CHOICES = (('en', 'English'),)
+LANGUAGE_CHOICES = (('en', _('English')), ('sw', _('Kiswahili')))
 DENSITY_CHOICES = (('comfortable', 'Comfortable'), ('compact', 'Compact'))
 
 

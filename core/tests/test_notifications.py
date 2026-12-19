@@ -342,7 +342,10 @@ def test_deleting_a_template_audits_it(events):
 
 
 def test_initial_notification_templates_have_expected_activation_state():
-    seeded = {row.key: row for row in NotificationTemplate.objects.all()}
+    seeded = {
+        row.key: row
+        for row in NotificationTemplate.objects.filter(locale='en')
+    }
     assert set(seeded) >= {'reminder.due', 'reminder.due_review', 'reminder.revision', 'report.weekly'}
     assert seeded['email.verify'].is_active is True
     assert seeded['reminder.due'].is_active is True
@@ -382,7 +385,7 @@ def test_notification_template_is_registered_in_admin():
 
 
 def test_add_and_change_pages_render(admin_client):
-    template = NotificationTemplate.objects.get(key='reminder.due')
+    template = NotificationTemplate.objects.get(key='reminder.due', locale='en')
     assert admin_client.get(add_url()).status_code == 200
     assert admin_client.get(change_url(template)).status_code == 200
 
@@ -390,6 +393,7 @@ def test_add_and_change_pages_render(admin_client):
 def _payload(**overrides):
     payload = {
         'key': 'test.template',
+        'locale': 'en',
         'channel': 'email',
         'subject': 'Hi {{ name }}',
         'body': 'Body for {{ name }}.',

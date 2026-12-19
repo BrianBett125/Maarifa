@@ -1,10 +1,11 @@
 {% extends "learning_logs/base.html" %}
 {% load i18n maarifa %}
 
-{% block title %}Settings | Maarifa{% endblock title %}
+{% block title %}{% trans "Settings" %} | Maarifa{% endblock title %}
 
 {% block page_header %}
-  {% include "theme/components/page_header.html" with title="Settings" subtitle="Make Maarifa work the way you do." only %}
+  {% trans "Settings" as settings_title %}{% trans "Make Maarifa work the way you do." as settings_subtitle %}
+  {% include "theme/components/page_header.html" with title=settings_title subtitle=settings_subtitle only %}
 {% endblock page_header %}
 
 {% block content %}
@@ -22,7 +23,7 @@
 
       <section aria-labelledby="settings-region-heading">
         <h2 id="settings-region-heading">Language and region</h2>
-        <div class="mf-field"><label for="{{ form.language.id_for_label }}">Language</label>{{ form.language|field_control }}{% for error in form.language.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
+        <div class="mf-field"><label for="{{ form.language.id_for_label }}">{% trans "Language" %}</label>{{ form.language|field_control }}{% for error in form.language.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
         <div class="mf-field"><label for="{{ form.timezone.id_for_label }}">Time zone</label>{{ form.timezone|field_control }}<p class="mf-field-hint" id="{{ form.timezone.auto_id }}-help">{{ form.timezone.help_text }}</p>{% for error in form.timezone.errors %}<p class="mf-field-error" role="alert">{{ error }}</p>{% endfor %}</div>
         <div class="mf-alert mf-alert--info" data-timezone-offer data-default-offer="{{ timezone_offer|yesno:'true,false' }}" hidden>
           <p>Use your detected time zone <strong data-detected-timezone></strong>?</p>
@@ -54,7 +55,7 @@
       </section>
 
       <div class="mf-form__actions">
-        <button type="submit" class="mf-btn mf-btn--primary">Save preferences</button>
+        <button type="submit" class="mf-btn mf-btn--primary">{% trans "Save preferences" %}</button>
       </div>
     </form>
 

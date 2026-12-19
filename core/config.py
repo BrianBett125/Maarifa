@@ -792,7 +792,7 @@ class NotificationNotConfigured(LookupError):
     """No active ``NotificationTemplate`` row exists for the key."""
 
 
-def _load_template_row(key):
+def _load_template_row(key, locale="en"):
     """The cached ``NotificationTemplate`` row as a plain dict, or ``None``.
 
     The row is cached, not a rendered message, for the same reason settings and
@@ -800,7 +800,7 @@ def _load_template_row(key):
     clears precisely this key, so an edited template renders the new wording on
     the next call with no deploy and no cache flush.
     """
-    cache_key = notifications.template_cache_key(key)
+    cache_key = notifications.template_cache_key(key, locale)
     cached = cache.get(cache_key)
     if cached == _CACHE_MISS:
         return None
@@ -808,7 +808,7 @@ def _load_template_row(key):
         return cached
 
     row = (
-        NotificationTemplate.objects.filter(key=key)
+        NotificationTemplate.objects.filter(key=key, locale=locale)
         .values('channel', 'subject', 'body', 'variables', 'is_active')
         .first()
     )
@@ -816,7 +816,7 @@ def _load_template_row(key):
     return row
 
 
-def notification_template(key):
+def notification_template(key, locale=None):
     """The active template row for ``key`` as a dict, or ``None``.
 
     The read path treats an inactive template as unconfigured, the way
@@ -824,13 +824,20 @@ def notification_template(key):
     template seeded for a later release is not resolvable until its phase turns
     it on. Returns ``None`` when no row exists or the row is inactive.
     """
-    row = _load_template_row(key)
-    if row is None or not row['is_active']:
-        return None
-    return row
+    from django.utils.translation import get_language
+
+    language = (locale or get_language() or "en").split("-")[0]
+    candidates = [language]
+    if language != "en":
+        candidates.append("en")
+    for candidate in candidates:
+        row = _load_template_row(key, candidate)
+        if row and row["is_active"]:
+            return row
+    return None
 
 
-def render_notification(key, context=None):
+def render_notification(key, context=None, *, locale=None):
     """Render the active template ``key`` against ``context`` (plan §1.4).
 
     The one read path for message wording, the counterpart to ``settings.get``
@@ -843,7 +850,7 @@ def render_notification(key, context=None):
     ``context`` -- a missing value is a fault the caller must see, not a message
     that ships with a literal placeholder in it.
     """
-    row = notification_template(key)
+    row = notification_template(key, locale=locale)
     if row is None:
         raise NotificationNotConfigured(
             f'no active notification template for key {key!r}'

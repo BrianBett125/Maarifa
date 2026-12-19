@@ -187,10 +187,31 @@ def _template_limit():
 
 
 def _visible_templates(user):
+    from django.utils.translation import get_language
+
     limit = _template_limit()
-    return list(EntryTemplate.objects.filter(
-        Q(is_system=True, owner__isnull=True) | Q(is_system=False, owner=user),
-    ).order_by('-is_system', 'name', 'pk')[:limit + 6])
+    locale = (get_language() or "en").split("-")[0]
+    system_templates = EntryTemplate.objects.filter(
+        is_system=True, owner__isnull=True, locale=locale
+    )
+    if locale == "en":
+        system = system_templates
+    else:
+        translated_keys = system_templates.exclude(translation_key="").values(
+            "translation_key"
+        )
+        system = EntryTemplate.objects.filter(
+            Q(is_system=True, owner__isnull=True, locale=locale)
+            | Q(
+                is_system=True,
+                owner__isnull=True,
+                locale="en",
+            ) & ~Q(translation_key__in=translated_keys)
+        )
+    return list(
+        (system | EntryTemplate.objects.filter(is_system=False, owner=user))
+        .order_by("-is_system", "name", "pk")[: limit + 6]
+    )
 
 
 def _template_preview_context(templates):

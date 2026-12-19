@@ -5,14 +5,20 @@ import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .config import feature_enabled, has, settings as config_settings
 from .forms import PreferencesForm
 from .models import Setting
-from .preferences import PREFERENCE_DEFAULTS, THEME_CHOICES, preferences_for
+from .preferences import (
+    LANGUAGE_CHOICES,
+    PREFERENCE_DEFAULTS,
+    THEME_CHOICES,
+    preferences_for,
+)
 from .values import ScopeType, ValueType
 
 
@@ -108,3 +114,30 @@ def set_theme(request):
         status=204,
         headers={"HX-Trigger": json.dumps({"theme-changed": {"theme": theme}})},
     )
+
+
+@require_POST
+def set_language(request):
+    """Store an authenticated user's language or set it for a public visitor."""
+    language = request.POST.get("language", "")
+    if language not in {value for value, _label in LANGUAGE_CHOICES}:
+        return HttpResponse("Invalid language.", status=422)
+    redirect_to = request.POST.get("next", "/")
+    if not url_has_allowed_host_and_scheme(
+        redirect_to, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        redirect_to = "/"
+    if request.user.is_authenticated:
+        _save_preference(request.user, "language", language)
+        response = HttpResponseRedirect(redirect_to)
+    else:
+        response = HttpResponseRedirect(redirect_to)
+        response.set_cookie(
+            "django_language",
+            language,
+            max_age=60 * 60 * 24 * 365,
+            secure=request.is_secure(),
+            httponly=False,
+            samesite="Lax",
+        )
+    return response

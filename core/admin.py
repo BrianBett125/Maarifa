@@ -313,6 +313,7 @@ class NotificationTemplateForm(forms.ModelForm):
         model = NotificationTemplate
         fields = [
             'key',
+            'locale',
             'channel',
             'subject',
             'body',
@@ -334,13 +335,14 @@ class NotificationTemplateAdmin(admin.ModelAdmin):
     form = NotificationTemplateForm
     list_display = (
         'key',
+        'locale',
         'channel',
         'is_active',
         'variables_preview',
         'updated_at',
         'updated_by',
     )
-    list_filter = ('channel', 'is_active')
+    list_filter = ('locale', 'channel', 'is_active')
     search_fields = ('key', 'subject', 'description')
     list_select_related = ('updated_by',)
     readonly_fields = ('updated_at', 'updated_by')

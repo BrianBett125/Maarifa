@@ -231,6 +231,12 @@ class EntryTemplate(models.Model):
         User, null=True, blank=True, on_delete=models.CASCADE,
         related_name='entry_templates',
     )
+    translation_key = models.CharField(max_length=100, blank=True, default="")
+    locale = models.CharField(
+        max_length=5,
+        choices=[("en", "English"), ("sw", "Kiswahili")],
+        default="en",
+    )
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=500, blank=True)
     body_markdown = models.TextField()
@@ -247,6 +253,11 @@ class EntryTemplate(models.Model):
                     | models.Q(is_system=False, owner__isnull=False)
                 ),
                 name='entry_template_system_owner_match',
+            ),
+            models.UniqueConstraint(
+                fields=["translation_key", "locale"],
+                condition=models.Q(is_system=True) & ~models.Q(translation_key=""),
+                name="system_entry_template_translation_locale_uniq",
             ),
         ]
 

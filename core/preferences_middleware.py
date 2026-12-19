@@ -1,8 +1,9 @@
 """Apply each request's language and time zone for the duration of rendering."""
 
 from django.utils import timezone, translation
+from django.conf import settings
 
-from .preferences import preferences_for
+from .preferences import LANGUAGE_CHOICES, preferences_for
 from .config import feature_enabled, settings as config_settings
 
 
@@ -14,7 +15,13 @@ class PreferencesMiddleware:
 
     def __call__(self, request):
         preferences = preferences_for(getattr(request, 'user', None))
+        user = getattr(request, 'user', None)
+        if not getattr(user, 'is_authenticated', False):
+            cookie_language = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+            if cookie_language in {code for code, _label in LANGUAGE_CHOICES}:
+                preferences['language'] = cookie_language
         request.ui_preferences = preferences
+        request.LANGUAGE_CODE = preferences['language']
         request.offline_enabled = bool(
             getattr(request, 'user', None) and request.user.is_authenticated
             and feature_enabled('pwa', user=request.user)

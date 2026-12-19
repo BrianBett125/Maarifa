@@ -7,9 +7,14 @@ from core.config import NotificationNotConfigured, render_notification
 from core.notifications import TemplateRenderError
 
 
-def rendered_email(template_key, context, *, recipient, idempotency_key):
+def rendered_email(template_key, context, *, recipient, idempotency_key, user=None):
     try:
-        message = render_notification(template_key, context)
+        locale = None
+        if user is not None:
+            from core.preferences import preferences_for
+
+            locale = preferences_for(user)["language"]
+        message = render_notification(template_key, context, locale=locale)
     except (NotificationNotConfigured, TemplateRenderError, ValueError) as exc:
         audit_emit(
             "notification.template.failed",

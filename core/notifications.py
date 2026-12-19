@@ -59,14 +59,14 @@ class TemplateRenderError(ValueError):
     """A template could not be rendered (a placeholder had no value)."""
 
 
-def template_cache_key(key):
+def template_cache_key(key, locale="en"):
     """The Redis key for one template row.
 
     Caching the *row*, not a rendered message, keeps invalidation exact: a write
     clears precisely this key (see ``NotificationTemplate.save``), so editing a
     template changes the rendered message with no deploy.
     """
-    return f'core.config.notification:{key}'
+    return f'core.config.notification:{key}:{locale}'
 
 
 def extract_variables(*texts):

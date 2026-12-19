@@ -1,0 +1,3960 @@
+# Swahili interface catalog for Maarifa.
+# Copyright (C) 2026 Maarifa contributors
+# This file is distributed under the same license as the Maarifa project.
+# Maarifa maintainers, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Maarifa\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-19 14:17+0000\n"
+"PO-Revision-Date: 2026-12-19 14:17+0000\n"
+"Last-Translator: Maarifa maintainers\n"
+"Language-Team: Swahili\n"
+"Language: sw\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: accounts/adapters.py:48
+#. sw-required
+msgid "Sign-in is temporarily locked after repeated failures."
+msgstr "Kuingia kumezuiwa kwa muda baada ya majaribio mengi yaliyoshindwa."
+
+#: accounts/adapters.py:96
+#. sw-required
+msgid ""
+"Add a password or another connected account before disconnecting this one."
+msgstr "Weka nenosiri au uunganishe akaunti nyingine kabla ya kutenganisha hii."
+
+#: analytics/models.py:153
+msgid "All cards"
+msgstr ""
+
+#: analytics/models.py:154 assessment/forms.py:122
+#: assessment/templates/assessment/fragments/_card_proposals.html:9
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:119
+msgid "Deck"
+msgstr ""
+
+#: analytics/models.py:155 assessment/templates/assessment/deck.html:29
+#: assessment/templates/assessment/decks.html:28
+#: assessment/templates/assessment/quiz_form.html:28
+#: assessment/templates/assessment/quizzes.html:30
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:59
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:21
+#: portability/forms.py:14 search/views.py:43
+msgid "Topic"
+msgstr ""
+
+#: analytics/models.py:204
+msgid "Streak days"
+msgstr ""
+
+#: analytics/models.py:204
+msgid "Study minutes"
+msgstr ""
+
+#: analytics/models.py:210
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:122
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:164
+msgid "Minutes"
+msgstr ""
+
+#: analytics/models.py:210
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:66
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:86
+msgid "Entries"
+msgstr ""
+
+#: analytics/models.py:210
+#: analytics/templates/analytics/fragments/_retention_chart.html:37
+msgid "Reviews"
+msgstr ""
+
+#: analytics/models.py:211
+msgid "Daily"
+msgstr ""
+
+#: analytics/models.py:211
+msgid "Weekly"
+msgstr ""
+
+#: analytics/templates/analytics/dashboard.html:3
+msgid "Learning dashboard"
+msgstr ""
+
+#: analytics/templates/analytics/dashboard.html:5
+msgid "Your learning dashboard"
+msgstr ""
+
+#: analytics/templates/analytics/dashboard.html:6
+msgid "A steady view of your learning time and progress."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:2
+#: assessment/needs_review.py:173 learning_logs/views.py:809
+#: learning_logs/views.py:837 learning_logs/views.py:880
+msgid "Untitled entry"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:6
+msgid "PERSONALIZED LEARNING"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:7
+#: services/llm/templates/llm/recommendations.html:5
+msgid "Study next"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:11
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:55
+#: assessment/templates/assessment/fragments/_card_proposals.html:34
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:49
+#: services/llm/templates/llm/gaps.html:11
+#: services/llm/templates/llm/recommendations.html:11
+msgid "Dismiss"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:12
+msgid "Generate study recommendations"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:14
+msgid "Review knowledge gaps"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:29
+msgid "Activity period"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:31
+msgid "7 days"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:32
+msgid "30 days"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:33
+msgid "90 days"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:35
+msgid "Update"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:38
+msgid "Learning streak"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:39
+#, python-format
+msgid "%(days)s-day streak"
+msgid_plural "%(days)s-day streak"
+msgstr[0] ""
+msgstr[1] ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:40
+msgid "Your current streak"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:47
+#, python-format
+msgid "Milestone reached: %(value)s %(kind)s"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:61
+msgid "Milestones"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:65
+msgid "Your goals"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:69
+#, python-format
+msgid "%(current)s of %(target)s completed"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:69
+msgid "Manage goals"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:70
+msgid "Study totals"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:73
+msgid "Minutes today"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:74
+msgid "this week"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:78
+msgid "Minutes this month"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:79
+msgid "Across your local calendar month"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:83
+msgid "Entries written"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:84
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:89
+#, python-format
+msgid "In the last %(days)s days"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:88
+msgid "Active days"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:96
+msgid "Your activity"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:102
+msgid "Learning activity over the past 53 weeks"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:103
+msgid "Each square represents one day. Darker squares mean more study time."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:107
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:145
+msgid "minutes"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:112
+msgid "Daily study minutes over the past 53 weeks."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:115
+msgid "View activity data as a table"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:118
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:160
+#, python-format
+msgid "Daily activity for the selected %(days)s-day period"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:121
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:163
+#: analytics/templates/analytics/fragments/_retention_chart.html:37
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:9
+msgid "Date"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:123
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:165
+msgid "Learning actions"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:139
+msgid "Weekly study minutes"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:146
+msgid "min"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:154
+msgid "Activity"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:155
+msgid ""
+"Chart views are currently unavailable. Your daily activity table remains "
+"available."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:157
+msgid "Daily activity data"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:184
+msgid "Topic progress"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:193
+msgid "progress"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:194
+#, python-format
+msgid "%(percentage)s percent complete"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:201
+#, python-format
+msgid "%(counter)s entry"
+msgid_plural "%(counter)s entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:207
+msgid "Create a topic and write an entry to see progress here."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:212
+msgid "Start your learning activity"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:213
+msgid ""
+"Your dashboard will fill in as you study, write entries, and explore your "
+"topics."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:215
+msgid "See your getting-started steps"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:220
+msgid "Continue studying"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:225
+msgid "Open topic"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:227
+msgid "There’s nothing to continue yet. Create a topic to begin."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:229
+msgid "Create a topic"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:233
+msgid "Recent activity"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_dashboard_stats.html:244
+msgid "Your recent entries will appear here."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:5
+#: services/llm/templates/llm/gaps.html:5
+msgid "LEARNING SIGNALS"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:6
+msgid "Needs review"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:8
+msgid "items"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:21
+#, python-format
+msgid "Needs review score: %(score)s%%"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:25
+#: services/llm/templates/llm/gaps.html:10
+#, python-format
+msgid "%(misses)s missed answers out of %(answered)s"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:27
+#: services/llm/templates/llm/gaps.html:10
+#, python-format
+msgid "Confidence rated %(confidence)s out of 5"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:29
+#: services/llm/templates/llm/gaps.html:10
+#, python-format
+msgid "%(retention)s%% retention from %(samples)s reviews"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_needs_review.html:38
+msgid ""
+"No review signals yet. Rate your confidence, finish a quiz, or review cards "
+"to build a personal list."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:4
+msgid "Observed review retention"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:6
+#, python-format
+msgid "Share of review cards rated Good or Easy in the last %(window)s days."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:13
+msgid "Review retention over time"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:14
+#, python-format
+msgid ""
+"Observed retention on %(count)s dates within the displayed %(window)s-day "
+"range. Blank dates have no review data."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:23
+msgid "reviews"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:29
+msgid ""
+"Each point shows the share of successful review answers. Line segments "
+"connect consecutive days only; sparse history can make values change sharply."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:31
+#, python-format
+msgid "Latest: %(percent)s%% from %(sample)s reviews on %(date)s."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:33
+msgid "View retention data as a table"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:36
+msgid "Observed review retention by date"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:37
+msgid "Retention"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:38
+msgid "No data"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_retention_chart.html:42
+#: analytics/templates/analytics/fragments/_retention_chart.html:44
+msgid ""
+"No review history in this window yet. Complete some reviews to see your "
+"retention trend."
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_weak_topics.html:3
+msgid "Weakest topics"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_weak_topics.html:10
+#, python-format
+msgid ""
+"%(retention)s%% observed retention from %(reviews)s reviews · %(cards)s cards"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_weak_topics.html:12
+msgid "Review these"
+msgstr ""
+
+#: analytics/templates/analytics/fragments/_weak_topics.html:17
+msgid "Topic retention will appear after enough review history is available."
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:3
+#: analytics/templates/analytics/goals.html:5
+msgid "Learning goals"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:6
+msgid "Choose a kind target that fits your learning rhythm."
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:13
+msgid "Create a goal"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:18
+msgid "Add goal"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:20
+#, python-format
+msgid "You can keep up to %(maximum)s goals."
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:24
+msgid "Active goals"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:34
+msgid "Pause"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:38
+#: assessment/templates/assessment/deck.html:60
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:81
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:12
+#: learning_logs/templates/learning_logs/tags.html:35
+#: services/llm/templates/llm/objectives.html:12
+msgid "Delete"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:42
+msgid "No active goals yet."
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:46
+msgid "Paused goals"
+msgstr ""
+
+#: analytics/templates/analytics/goals.html:49
+#: assessment/templates/assessment/deck.html:58
+msgid "Resume"
+msgstr ""
+
+#: analytics/views.py:130
+msgid "Measure"
+msgstr ""
+
+#: analytics/views.py:130
+msgid "Target"
+msgstr ""
+
+#: analytics/views.py:130
+msgid "Period"
+msgstr ""
+
+#: analytics/views.py:136
+msgid "Choose a target between 1 and 100000."
+msgstr ""
+
+#: analytics/views.py:148
+msgid "You have reached the maximum number of goals."
+msgstr ""
+
+#: assessment/cloze.py:21
+msgid "Enter cloze text."
+msgstr ""
+
+#: assessment/cloze.py:25
+msgid "Add at least one cloze such as {{c1::answer}}."
+msgstr ""
+
+#: assessment/cloze.py:31
+msgid "Cloze answers must contain text and cannot include hints."
+msgstr ""
+
+#: assessment/cloze.py:37
+msgid "Check the cloze markers. Use {{c1::answer}} format."
+msgstr ""
+
+#: assessment/confidence.py:20 assessment/models.py:337
+msgid "Confidence can only be recorded for a topic or entry."
+msgstr ""
+
+#: assessment/confidence.py:38
+msgid "This assessment token was already used."
+msgstr ""
+
+#: assessment/forms.py:18
+#, python-format
+msgid "%(label)s must be %(limit)s characters or fewer."
+msgstr ""
+
+#: assessment/forms.py:45
+msgid "A deck name is required."
+msgstr ""
+
+#: assessment/forms.py:51 assessment/models.py:204
+msgid "Choose a topic you own."
+msgstr ""
+
+#: assessment/forms.py:58 assessment/templates/assessment/deck.html:47
+#: assessment/templates/assessment/fragments/_card_proposals.html:21
+msgid "Front"
+msgstr ""
+
+#: assessment/forms.py:60 assessment/forms.py:73 assessment/forms.py:99
+#: assessment/forms.py:107
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:128
+msgid "Card front"
+msgstr ""
+
+#: assessment/forms.py:63 assessment/templates/assessment/deck.html:47
+msgid "Back"
+msgstr ""
+
+#: assessment/forms.py:66 assessment/forms.py:77 assessment/forms.py:100
+#: assessment/forms.py:113
+msgid "Card back"
+msgstr ""
+
+#: assessment/forms.py:72 assessment/forms.py:106
+msgid "Enter a card front."
+msgstr ""
+
+#: assessment/forms.py:85 assessment/forms.py:112
+msgid "Enter a card back."
+msgstr ""
+
+#: assessment/forms.py:124 assessment/forms.py:126 assessment/forms.py:147
+msgid "Selected text"
+msgstr ""
+
+#: assessment/forms.py:129
+#: assessment/templates/assessment/fragments/_card_proposals.html:26
+msgid "Answer"
+msgstr ""
+
+#: assessment/forms.py:131 assessment/forms.py:153
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:138
+msgid "Card answer"
+msgstr ""
+
+#: assessment/forms.py:144
+msgid "Select or enter text for the card front."
+msgstr ""
+
+#: assessment/forms.py:146
+msgid "Selected text must be 10,000 characters or fewer."
+msgstr ""
+
+#: assessment/forms.py:152
+msgid "Enter a card answer."
+msgstr ""
+
+#: assessment/models.py:38
+msgid "Basic"
+msgstr ""
+
+#: assessment/models.py:39
+msgid "Cloze"
+msgstr ""
+
+#: assessment/models.py:42
+msgid "New"
+msgstr ""
+
+#: assessment/models.py:43
+msgid "Learning"
+msgstr ""
+
+#: assessment/models.py:44 assessment/templates/assessment/review_card.html:7
+#: assessment/templates/assessment/review_start.html:3
+#: assessment/templates/assessment/review_start.html:8
+#: theme/templates/theme/components/nav.html:25
+#. sw-required
+msgid "Review"
+msgstr "Rudia"
+
+#: assessment/models.py:45
+msgid "Suspended"
+msgstr ""
+
+#: assessment/models.py:108
+msgid "Suggested"
+msgstr ""
+
+#: assessment/models.py:109
+msgid "Accepted"
+msgstr ""
+
+#: assessment/models.py:110
+msgid "Dismissed"
+msgstr ""
+
+#: assessment/models.py:139
+#: assessment/templates/assessment/_review_card.html:25
+msgid "Again"
+msgstr ""
+
+#: assessment/models.py:140
+#: assessment/templates/assessment/_review_card.html:29
+#: assessment/templates/assessment/ai_quiz_generate.html:34
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:199
+msgid "Hard"
+msgstr ""
+
+#: assessment/models.py:141
+#: assessment/templates/assessment/_review_card.html:33
+msgid "Good"
+msgstr ""
+
+#: assessment/models.py:142
+#: assessment/templates/assessment/_review_card.html:37
+#: assessment/templates/assessment/ai_quiz_generate.html:32
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:197
+msgid "Easy"
+msgstr ""
+
+#: assessment/models.py:184
+msgid "Manual"
+msgstr ""
+
+#: assessment/models.py:185
+msgid "AI generated"
+msgstr ""
+
+#: assessment/models.py:209
+#: assessment/templates/assessment/ai_quiz_generate.html:23
+#: assessment/templates/assessment/quiz_detail.html:45
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:189
+msgid "Multiple choice"
+msgstr ""
+
+#: assessment/models.py:210
+#: assessment/templates/assessment/ai_quiz_generate.html:27
+#: assessment/templates/assessment/quiz_detail.html:47
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:193
+msgid "Open ended"
+msgstr ""
+
+#: assessment/models.py:228
+msgid ""
+"Multiple-choice questions need at least two choices and exactly one correct "
+"choice."
+msgstr ""
+
+#: assessment/models.py:230
+msgid "Open-ended questions cannot have choices."
+msgstr ""
+
+#: assessment/models.py:252
+msgid "Choices belong to multiple-choice questions."
+msgstr ""
+
+#: assessment/models.py:254
+msgid "Choice text cannot be blank."
+msgstr ""
+
+#: assessment/models.py:288
+msgid "You can only attempt a quiz you own."
+msgstr ""
+
+#: assessment/models.py:296
+msgid "The quiz topic must belong to the quiz owner."
+msgstr ""
+
+#: assessment/models.py:304
+msgid "Completed quiz attempts are immutable."
+msgstr ""
+
+#: assessment/models.py:332
+msgid "Confidence must be between 1 and 5."
+msgstr ""
+
+#: assessment/models.py:334
+msgid "Choose a topic or entry."
+msgstr ""
+
+#: assessment/models.py:345
+msgid "Choose content you own."
+msgstr ""
+
+#: assessment/quiz_forms.py:32
+msgid "A quiz title is required."
+msgstr ""
+
+#: assessment/quiz_forms.py:46
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:15
+msgid "Question"
+msgstr ""
+
+#: assessment/quiz_forms.py:47
+#: assessment/templates/assessment/question_form.html:22
+msgid "Question prompt"
+msgstr ""
+
+#: assessment/quiz_forms.py:50 assessment/quiz_forms.py:51
+#: assessment/templates/assessment/question_form.html:25
+msgid "Explanation or model answer"
+msgstr ""
+
+#: assessment/quiz_forms.py:54
+msgid "Choices, one per line"
+msgstr ""
+
+#: assessment/quiz_forms.py:55
+#: assessment/templates/assessment/question_form.html:23
+msgid "Multiple-choice options"
+msgstr ""
+
+#: assessment/quiz_forms.py:56
+msgid ""
+"Enter one choice on each line. For multiple-choice questions, mark the "
+"correct choice number below."
+msgstr ""
+
+#: assessment/quiz_forms.py:59
+#: assessment/templates/assessment/question_form.html:24
+msgid "Correct choice number"
+msgstr ""
+
+#: assessment/quiz_forms.py:66
+msgid "Enter a question prompt."
+msgstr ""
+
+#: assessment/quiz_forms.py:75
+msgid "The explanation is too long."
+msgstr ""
+
+#: assessment/quiz_forms.py:84
+msgid "The choice list is too long."
+msgstr ""
+
+#: assessment/quiz_forms.py:87
+msgid "Each choice must be 500 characters or fewer."
+msgstr ""
+
+#: assessment/quiz_forms.py:89
+msgid "Choices must be distinct."
+msgstr ""
+
+#: assessment/quiz_forms.py:99
+msgid "Add at least two choices."
+msgstr ""
+
+#: assessment/quiz_forms.py:101
+msgid "Choose one of the listed choices as correct."
+msgstr ""
+
+#: assessment/quiz_forms.py:104
+msgid "Open-ended questions do not use choices."
+msgstr ""
+
+#: assessment/quiz_forms.py:106
+msgid "Add a model answer so you can self-grade this question."
+msgstr ""
+
+#: assessment/quiz_forms.py:112
+msgid "How confident are you?"
+msgstr ""
+
+#: assessment/quiz_forms.py:114
+msgid "1 — Not confident yet"
+msgstr ""
+
+#: assessment/quiz_forms.py:115
+msgid "2 — A little confident"
+msgstr ""
+
+#: assessment/quiz_forms.py:116
+msgid "3 — Somewhat confident"
+msgstr ""
+
+#: assessment/quiz_forms.py:117
+msgid "4 — Quite confident"
+msgstr ""
+
+#: assessment/quiz_forms.py:118
+msgid "5 — Very confident"
+msgstr ""
+
+#: assessment/quiz_service.py:34
+msgid "That question does not belong to this quiz."
+msgstr ""
+
+#: assessment/quiz_service.py:37
+msgid "This quiz has reached the configured question limit."
+msgstr ""
+
+#: assessment/quiz_service.py:64
+msgid "Choose a valid question and direction."
+msgstr ""
+
+#: assessment/quiz_service.py:107
+msgid "This start token was already used."
+msgstr ""
+
+#: assessment/quiz_service.py:111
+msgid "Add at least one question before starting this quiz."
+msgstr ""
+
+#: assessment/quiz_service.py:137
+msgid "This quiz attempt is complete and cannot be changed."
+msgstr ""
+
+#: assessment/quiz_service.py:143
+msgid "That question is not part of this attempt."
+msgstr ""
+
+#: assessment/quiz_service.py:148 assessment/quiz_views.py:333
+msgid "Choose one of the listed answers."
+msgstr ""
+
+#: assessment/quiz_service.py:152
+msgid "Enter an answer before continuing."
+msgstr ""
+
+#: assessment/quiz_service.py:154
+msgid "Answers must be 20,000 characters or fewer."
+msgstr ""
+
+#: assessment/quiz_service.py:157
+msgid "This question type is not supported."
+msgstr ""
+
+#: assessment/quiz_service.py:173
+msgid "Answer every question before submitting the quiz."
+msgstr ""
+
+#: assessment/quiz_service.py:177
+msgid "Self-grade every open-ended answer before submitting."
+msgstr ""
+
+#: assessment/quiz_service.py:193
+msgid "Choose Correct, Partial, or Incorrect for each open answer."
+msgstr ""
+
+#: assessment/quiz_views.py:37
+#: assessment/templates/assessment/quiz_detail.html:52
+msgid "Correct"
+msgstr ""
+
+#: assessment/quiz_views.py:37
+msgid "Partially correct"
+msgstr ""
+
+#: assessment/quiz_views.py:37
+msgid "Incorrect"
+msgstr ""
+
+#: assessment/quiz_views.py:100
+msgid "Choose a valid difficulty."
+msgstr ""
+
+#: assessment/quiz_views.py:106
+msgid "Choose a valid question count."
+msgstr ""
+
+#: assessment/quiz_views.py:111
+msgid "AI quiz created. Review the questions before you start."
+msgstr ""
+
+#: assessment/quiz_views.py:123
+msgid "Quiz created. Add your first question."
+msgstr ""
+
+#: assessment/quiz_views.py:156
+msgid "Quiz details saved."
+msgstr ""
+
+#: assessment/quiz_views.py:169
+msgid "Quizzes with attempts cannot be deleted."
+msgstr ""
+
+#: assessment/quiz_views.py:171
+msgid "Quiz deleted."
+msgstr ""
+
+#: assessment/quiz_views.py:188
+msgid "Question added."
+msgstr ""
+
+#: assessment/quiz_views.py:220
+msgid "Question saved."
+msgstr ""
+
+#: assessment/quiz_views.py:234
+msgid "Question removed."
+msgstr ""
+
+#: assessment/quiz_views.py:250
+msgid "Question order updated."
+msgstr ""
+
+#: assessment/quiz_views.py:266
+msgid "Start the quiz from its page and try again."
+msgstr ""
+
+#: assessment/quiz_views.py:329
+msgid "This answer does not match the displayed question."
+msgstr ""
+
+#: assessment/quiz_views.py:467
+msgid "AI grading is unavailable. Try again."
+msgstr ""
+
+#: assessment/quiz_views.py:516
+msgid "Choose a confidence rating from 1 to 5."
+msgstr ""
+
+#: assessment/quiz_views.py:534
+msgid "Confidence rating saved."
+msgstr ""
+
+#: assessment/services.py:35
+msgid "Choose a note you own."
+msgstr ""
+
+#: assessment/services.py:40
+msgid "Choose a note that is still available."
+msgstr ""
+
+#: assessment/services.py:55
+msgid "Choose a valid card kind."
+msgstr ""
+
+#: assessment/templates/assessment/_review_card.html:25
+#: assessment/templates/assessment/_review_card.html:29
+#: assessment/templates/assessment/_review_card.html:33
+#: assessment/templates/assessment/_review_card.html:37
+#: assessment/templates/assessment/deck.html:68
+#: assessment/templates/assessment/decks.html:62
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:317
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:319
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:113
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:50
+#: search/templates/search/results.html:20
+msgid "Next"
+msgstr ""
+
+#: assessment/templates/assessment/_review_card.html:44
+msgid "Show answer"
+msgstr ""
+
+#: assessment/templates/assessment/_review_card.html:53
+msgid "Undo last grade"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:5
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:201
+msgid "Generate quiz"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:6
+#, python-format
+msgid "Create a quiz from “%(title)s”."
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:10
+msgid "Question count"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:20
+msgid "Question types"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:30
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:195
+msgid "Difficulty"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:33
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:198
+msgid "Medium"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:36
+msgid "Try again"
+msgstr ""
+
+#: assessment/templates/assessment/ai_quiz_generate.html:38
+#: assessment/templates/assessment/card_proposals.html:7
+msgid "Return to note"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:4
+#: assessment/templates/assessment/card_form.html:7
+msgid "Edit card"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:4
+#: assessment/templates/assessment/deck.html:14
+msgid "Add card"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:7
+msgid "Back to"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:7
+#: assessment/templates/assessment/deck.html:9
+msgid "STUDY DECK"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:7
+msgid "Add a card"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:8
+msgid "Write clear prompts and answers in Markdown."
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:14
+msgid "Edit card details"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:14
+msgid "New card details"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:15
+msgid "Check the card text and try again."
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:18
+msgid "Card type"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:19
+msgid ""
+"For a cloze card, wrap each answer like {{c1::answer}}. Reuse an index to "
+"hide related answers together."
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:22
+msgid "Optional for cloze cards"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:22
+msgid ""
+"Basic cards need an answer. Cloze cards reveal the full sentence "
+"automatically."
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:24
+msgid "Save card"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:24
+#: assessment/templates/assessment/card_from_selection.html:17
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:145
+msgid "Create card"
+msgstr ""
+
+#: assessment/templates/assessment/card_form.html:24
+#: assessment/templates/assessment/card_from_selection.html:17
+#: assessment/templates/assessment/deck.html:79
+#: assessment/templates/assessment/question_form.html:35
+#: assessment/templates/assessment/quiz_form.html:38
+#: learning_logs/templates/learning_logs/template_edit.html:12
+msgid "Cancel"
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:4
+msgid "Make a card from a note"
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:6
+#: services/llm/templates/llm/summary_status.html:11
+msgid "Back to note"
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:6
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:112
+msgid "Make a card from this note"
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:7
+msgid ""
+"The note text is prefilled. Select a passage on the previous page or edit "
+"the front below."
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:12
+msgid "Card details"
+msgstr ""
+
+#: assessment/templates/assessment/card_from_selection.html:13
+msgid "Check the card details and try again."
+msgstr ""
+
+#: assessment/templates/assessment/card_proposals.html:5
+msgid "Proposed flashcards"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:4
+#: assessment/templates/assessment/decks.html:4
+#: assessment/templates/assessment/decks.html:9
+#: theme/templates/theme/components/nav.html:25
+#. sw-required
+msgid "Flashcards"
+msgstr "Kadi za kujifunzia"
+
+#: assessment/templates/assessment/deck.html:8
+msgid "All decks"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:11
+msgid "cards in this deck"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:16
+msgid "Delete this empty deck?"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:16
+msgid "Delete empty deck"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:17
+msgid "Remove all cards before deleting this deck."
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:25
+msgid "Edit deck details"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:28
+#: assessment/templates/assessment/decks.html:23
+msgid "Deck name"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:30
+msgid "Save deck"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:37
+msgid "Filter cards"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:38
+msgid "State"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:38
+msgid "All states"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:39
+msgid "Source tag"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:39
+msgid "All tags"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:40
+msgid "Apply filters"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:41
+msgid "Clear"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:47
+msgid "Kind and state"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:47
+msgid "Source"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:47
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:72
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:14
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:24
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:26
+msgid "Actions"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:53
+#, python-format
+msgid "Buried until %(date)s"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:54
+msgid "Entry unavailable"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:54
+msgid "No linked note"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:57
+#: assessment/templates/assessment/quiz_detail.html:67
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:73
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:11
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:92
+msgid "Edit"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:58
+msgid "Suspend"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:59
+msgid "Bury until tomorrow"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:60
+msgid "Delete this card?"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:68
+msgid "Card pages"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:68
+#: assessment/templates/assessment/decks.html:62
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:285
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:103
+#: search/templates/search/results.html:19
+#, python-format
+msgid "Page %(current)s of %(total)s"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:68
+#: assessment/templates/assessment/decks.html:62
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:295
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:297
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:105
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:48
+#: search/templates/search/results.html:18
+msgid "Previous"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:70
+msgid "No cards match these filters"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:70
+msgid "This deck is ready for its first card"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:71
+msgid ""
+"Add a basic question, write a cloze deletion, or make a card from one of "
+"your notes."
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:71
+msgid "Add the first card"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:74
+msgid "Delete card"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:75
+msgid "Delete deck"
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:76
+msgid "This card will be permanently removed."
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:77
+msgid "This empty deck will be permanently removed."
+msgstr ""
+
+#: assessment/templates/assessment/deck.html:78
+msgid "Confirm delete"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:8
+#: assessment/templates/assessment/quizzes.html:9
+msgid "LEARNING TOOLKIT"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:10
+msgid "Turn your notes into questions you can return to."
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:12
+msgid "Open quizzes"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:18
+msgid "Create a deck"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:19
+msgid "Check the deck details and try again."
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:28
+#: assessment/templates/assessment/quiz_form.html:28
+#: assessment/templates/assessment/quizzes.html:30
+msgid "Optional"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:32
+msgid "Create deck"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:38
+#: assessment/templates/assessment/quizzes.html:38
+msgid "YOUR LIBRARY"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:38
+msgid "Your decks"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:39
+msgid "decks"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:48
+msgid "Personal deck"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:49
+msgid "cards"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:51
+msgid "Open deck"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:58
+msgid "Your first deck starts here"
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:59
+msgid "Create a deck, then add basic questions or cloze cards from your notes."
+msgstr ""
+
+#: assessment/templates/assessment/decks.html:62
+msgid "Deck pages"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_card_proposals.html:3
+msgid "Review proposed cards"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_card_proposals.html:5
+msgid "Create a deck before accepting cards."
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_card_proposals.html:19
+msgid "Accept this card"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_card_proposals.html:39
+msgid "Accept selected cards"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_confidence_control.html:7
+msgid "How confident are you about this?"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_confidence_control.html:7
+#, python-format
+msgid "Current rating: %(rating)s of 5"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_confidence_control.html:11
+msgid "1 means not confident yet; 5 means very confident."
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_confidence_control.html:11
+msgid "Save rating"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_completed.html:5
+msgid "Quiz complete"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_completed.html:6
+#: assessment/templates/assessment/quiz_result.html:6
+#, python-format
+msgid "Your score: %(score)s%%"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:5
+msgid "Review your answers"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:17
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:18
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+msgid "Your answer:"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:17
+msgid "Selected"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:18
+#: assessment/templates/assessment/quiz_detail.html:54
+msgid "View model answer"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:18
+msgid "AI will grade this answer against the quiz rubric when you finish."
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:18
+msgid "How well did your answer match?"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_finalize.html:23
+msgid "Finish and see results"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_question.html:7
+#, python-format
+msgid "Question %(current)s of %(total)s"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_question.html:17
+msgid "Choose one answer"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_question.html:23
+msgid "Your answer"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_question.html:31
+#: learning_logs/templates/learning_logs/fragments/_deleted_notice.html:10
+msgid "Continue"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+msgid "Correct:"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+msgid "AI grade:"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+msgid "Feedback:"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+msgid "Self-rating:"
+msgstr ""
+
+#: assessment/templates/assessment/fragments/_quiz_review_answers.html:2
+#: services/llm/templates/llm/fragments/_explanation.html:8
+msgid "Explanation"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:5
+#: assessment/templates/assessment/question_form.html:8
+msgid "Edit question"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:5
+#: assessment/templates/assessment/question_form.html:10
+msgid "Add a question"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:8
+msgid "Keep the prompt focused and the answer easy to evaluate."
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:10
+msgid "Choose a format and write a clear prompt."
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:17
+msgid "Question details"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:17
+msgid "New question"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:21
+msgid "Question type"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:23
+msgid "Clear this field for open-ended questions."
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:24
+msgid "Number the non-empty options from top to bottom, starting at 1."
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:25
+msgid ""
+"Open-ended model answers are shown after you answer so you can self-grade."
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:29
+msgid "Save question"
+msgstr ""
+
+#: assessment/templates/assessment/question_form.html:31
+#: assessment/templates/assessment/quiz_detail.html:36
+#: assessment/templates/assessment/quiz_detail.html:86
+msgid "Add question"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:5
+#: assessment/templates/assessment/quiz_take.html:4
+msgid "Quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:9
+#: assessment/templates/assessment/quizzes.html:51
+msgid "PERSONAL QUIZ"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:11
+#: assessment/templates/assessment/quizzes.html:53
+#, python-format
+msgid "%(total)s question"
+msgid_plural "%(total)s questions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assessment/templates/assessment/quiz_detail.html:19
+msgid "Take quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:23
+#: assessment/templates/assessment/quiz_form.html:5
+msgid "Edit quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:32
+msgid "QUIZ BUILDER"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:33
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:181
+msgid "Questions"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:61
+msgid "Move question up"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:65
+msgid "Move question down"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:72
+#: learning_logs/templates/learning_logs/fragments/_attachment_row.html:12
+msgid "Remove"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:83
+msgid "Add the first question"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:84
+msgid ""
+"A multiple-choice question can have any number of options, with one correct "
+"answer."
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:93
+msgid "Your attempts"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:96
+#, python-format
+msgid "%(score)s%% · %(date)s"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:96
+msgid "In progress"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:98
+msgid "Completed attempts will appear here."
+msgstr ""
+
+#: assessment/templates/assessment/quiz_detail.html:101
+msgid "Back to quizzes"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:5
+#: assessment/templates/assessment/quiz_form.html:11
+#: assessment/templates/assessment/quizzes.html:14
+#: assessment/templates/assessment/quizzes.html:23
+#: assessment/templates/assessment/quizzes.html:68
+msgid "Create a quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:8
+msgid "Edit quiz details"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:8
+msgid "Name your quiz and connect it to a topic if useful."
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:11
+msgid "Start with a clear title, then add questions."
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:19
+msgid "Quiz details"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:21
+msgid "New quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:27
+#: assessment/templates/assessment/quizzes.html:29
+msgid "Quiz title"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:32
+msgid "Save details"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_form.html:34
+#: assessment/templates/assessment/quizzes.html:31
+msgid "Create quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_result.html:4
+#: assessment/templates/assessment/quiz_result.html:5
+msgid "Quiz results"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_result.html:5
+msgid "Finish your quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_result.html:7
+msgid "Back to quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quiz_take.html:5
+msgid "QUESTION"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:5
+#: assessment/templates/assessment/quizzes.html:10
+msgid "Quizzes"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:11
+msgid "Build a short check for understanding, then learn from what you miss."
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:22
+msgid "START SMALL"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:39
+msgid "Your quizzes"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:41
+msgid "quizzes"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:53
+#, python-format
+msgid "%(total)s attempt"
+msgid_plural "%(total)s attempts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assessment/templates/assessment/quizzes.html:56
+msgid "Open quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:65
+msgid "Build your first quiz"
+msgstr ""
+
+#: assessment/templates/assessment/quizzes.html:66
+msgid ""
+"Mix multiple-choice and open-ended questions to check what you remember."
+msgstr ""
+
+#: assessment/templates/assessment/review_card.html:8
+msgid "REVIEW SESSION"
+msgstr ""
+
+#: assessment/templates/assessment/review_card.html:8
+#, python-format
+msgid "Card %(position)s of %(total)s"
+msgstr ""
+
+#: assessment/templates/assessment/review_card.html:8
+msgid "Exit"
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:7
+msgid "FLASHCARDS"
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:9
+#, python-format
+msgid "A focused session for %(name)s."
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:9
+msgid "A focused session with the cards ready for today."
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:16
+msgid "Continue your session"
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:16
+#, python-format
+msgid "%(count)s card ready"
+msgid_plural "%(count)s cards ready"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assessment/templates/assessment/review_start.html:18
+msgid "Catch-up mode: oldest cards first, within your daily review limit."
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:20
+msgid "Resume review"
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:22
+msgid "Start review"
+msgstr ""
+
+#: assessment/templates/assessment/review_start.html:23
+msgid "You are all caught up for today."
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:3
+#: assessment/templates/assessment/review_summary.html:4
+msgid "Review complete"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:4
+msgid "SESSION COMPLETE"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:4
+msgid "SESSION PAUSED"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:4
+msgid "Review summary"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:5
+#, python-format
+msgid "%(count)s card reviewed"
+msgid_plural "%(count)s cards reviewed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assessment/templates/assessment/review_summary.html:5
+#, python-format
+msgid "Accuracy: %(accuracy)s%%"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:5
+#, python-format
+msgid "Review time: %(seconds)s seconds"
+msgstr ""
+
+#: assessment/templates/assessment/review_summary.html:5
+#, python-format
+msgid "%(due)s card due tomorrow"
+msgid_plural "%(due)s cards due tomorrow"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assessment/templates/assessment/review_summary.html:5
+msgid "Back to review"
+msgstr ""
+
+#: assessment/views.py:101 assessment/views.py:252 assessment/views.py:353
+msgid "This deck has reached its card limit."
+msgstr ""
+
+#: assessment/views.py:105
+msgid "Choose a valid deck and proposals."
+msgstr ""
+
+#: assessment/views.py:107 assessment/views.py:258
+#, python-format
+msgid "Created %(count)s card(s)."
+msgstr ""
+
+#: assessment/views.py:141
+msgid "Deck created."
+msgstr ""
+
+#: assessment/views.py:221
+msgid "Deck updated."
+msgstr ""
+
+#: assessment/views.py:223
+msgid "Please correct the deck details and try again."
+msgstr ""
+
+#: assessment/views.py:236
+msgid "Remove the cards before deleting this deck."
+msgstr ""
+
+#: assessment/views.py:238
+msgid "Deck deleted."
+msgstr ""
+
+#: assessment/views.py:277
+msgid "Card updated."
+msgstr ""
+
+#: assessment/views.py:294
+msgid "Card state updated."
+msgstr ""
+
+#: assessment/views.py:305
+msgid "Card buried until tomorrow."
+msgstr ""
+
+#: assessment/views.py:319
+msgid "Cards with review history cannot be deleted. Suspend the card instead."
+msgstr ""
+
+#: assessment/views.py:321
+msgid "Card deleted."
+msgstr ""
+
+#: assessment/views.py:336
+msgid "Create a deck before making your first card."
+msgstr ""
+
+#: assessment/views.py:357
+msgid "Card created from your note."
+msgstr ""
+
+#: assessment/views.py:450
+#, python-format
+msgid "%(value)s min"
+msgstr ""
+
+#: assessment/views.py:450
+#, python-format
+msgid "%(value)s d"
+msgstr ""
+
+#: core/preferences.py:17
+#. sw-required
+msgid "English"
+msgstr "Kiingereza"
+
+#: core/preferences.py:17
+#. sw-required
+msgid "Kiswahili"
+msgstr "Kiswahili"
+
+#: core/templates/core/settings.html:4 core/templates/core/settings.html:7
+#. sw-required
+msgid "Settings"
+msgstr "Mipangilio"
+
+#: core/templates/core/settings.html:7
+#. sw-required
+msgid "Make Maarifa work the way you do."
+msgstr "Panga Maarifa kulingana na jinsi unavyojifunza."
+
+#: core/templates/core/settings.html:26
+#: theme/templates/theme/components/footer.html:25
+#. sw-required
+msgid "Language"
+msgstr "Lugha"
+
+#: core/templates/core/settings.html:38
+msgid "Export my learning data"
+msgstr ""
+
+#: core/templates/core/settings.html:39
+#: portability/templates/portability/imports.html:5
+msgid "Import learning data"
+msgstr ""
+
+#: core/templates/core/settings.html:45
+msgid "AI use"
+msgstr ""
+
+#: core/templates/core/settings.html:46
+msgid ""
+"Review your recent AI requests and update whether your learning text may be "
+"sent to the configured local model runtime."
+msgstr ""
+
+#: core/templates/core/settings.html:47
+msgid "View AI usage"
+msgstr ""
+
+#: core/templates/core/settings.html:48
+msgid "Manage AI consent"
+msgstr ""
+
+#: core/templates/core/settings.html:58
+#. sw-required
+msgid "Save preferences"
+msgstr "Hifadhi mapendeleo"
+
+#: core/templates/core/settings.html:65
+msgid "Learning activity"
+msgstr ""
+
+#: core/templates/core/settings.html:66
+msgid ""
+"Maarifa records entry opens, note edits, searches, and active reading time "
+"to calculate learning activity. Search terms and note text are never stored "
+"in these events."
+msgstr ""
+
+#: core/templates/core/settings.html:70
+msgid "Track my learning activity"
+msgstr ""
+
+#: core/templates/core/settings.html:72
+msgid "Save tracking preference"
+msgstr ""
+
+#: core/templates/core/settings.html:79
+msgid "Study reminders"
+msgstr ""
+
+#: core/templates/core/settings.html:80
+msgid "Verify your email before reminders can be delivered."
+msgstr ""
+
+#: core/templates/core/settings.html:81
+msgid ""
+"Email delivery is paused because this address bounced. Update your address "
+"to verify again."
+msgstr ""
+
+#: core/templates/core/settings.html:86
+msgid "Quiet hours"
+msgstr ""
+
+#: core/templates/core/settings.html:87
+msgid "Save reminder preferences"
+msgstr ""
+
+#: core/wiki_links.py:27
+msgid "Linked note unavailable"
+msgstr ""
+
+#: core/wiki_links.py:31
+msgid " (unavailable)"
+msgstr ""
+
+#: learning_logs/forms.py:80
+#, python-format
+msgid "An entry can contain at most %(count)s unique links."
+msgstr ""
+
+#: learning_logs/forms.py:86
+#, python-format
+msgid "Link labels must be %(count)s characters or fewer."
+msgstr ""
+
+#: learning_logs/forms.py:108 learning_logs/models.py:269
+msgid "A template name is required."
+msgstr ""
+
+#: learning_logs/forms.py:119
+#, python-format
+msgid "Template text must be %(limit)s characters or fewer."
+msgstr ""
+
+#: learning_logs/models.py:271
+msgid "Template names must be 120 characters or fewer."
+msgstr ""
+
+#: learning_logs/models.py:273
+msgid "Descriptions must be 500 characters or fewer."
+msgstr ""
+
+#: learning_logs/models.py:276
+msgid "System templates must not have an owner; user templates must."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:2
+msgid "Editor tools"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:4
+msgid "Formatting"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:5
+msgid "Bold"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:5
+msgid "Bold (Ctrl+B)"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:6
+msgid "Italic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:6
+msgid "Italic (Ctrl+I)"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:7
+msgid "Code"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:8
+msgid "H2 heading"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:10
+msgid "Focus mode"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:10
+msgid "Exit focus mode"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:11
+msgid "Show preview"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:11
+msgid "Hide preview"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:12
+msgid "Shortcuts"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:13
+msgid "words"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:13
+msgid "min read"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:17
+msgid "Editor shortcuts"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:18
+msgid "bold"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:18
+msgid "italic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/_editor_tools.html:19
+msgid "Close"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/bookmarks.html:3
+#: learning_logs/templates/learning_logs/bookmarks.html:5
+#: theme/templates/theme/components/nav.html:56
+#. sw-required
+msgid "Bookmarks"
+msgstr "Alamisho"
+
+#: learning_logs/templates/learning_logs/bookmarks.html:8
+msgid "No bookmarks yet."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collection.html:7
+msgid "This collection is empty."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collections.html:3
+#: learning_logs/templates/learning_logs/collections.html:5
+#: theme/templates/theme/components/nav.html:55
+#. sw-required
+msgid "Collections"
+msgstr "Makusanyo"
+
+#: learning_logs/templates/learning_logs/collections.html:11
+msgid "New collection"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collections.html:11
+msgid "Parent"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collections.html:11
+msgid "None"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collections.html:11
+msgid "Create"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/collections.html:16
+msgid "No collections yet."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:5
+msgid "Delete entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:11
+#: learning_logs/templates/learning_logs/delete_topic.html:13
+msgid "Reversible action"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:12
+msgid "Move this learning note to Trash?"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:14
+msgid ""
+"This entry moves to Trash, where you can restore it until the retention "
+"period ends."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:18
+#: learning_logs/templates/learning_logs/delete_topic.html:19
+msgid "Move to trash"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_entry.html:19
+msgid "Keep entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_topic.html:5
+#: learning_logs/templates/learning_logs/topic.html:33
+msgid "Delete topic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_topic.html:6
+msgid "Review the impact before you continue."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_topic.html:14
+#, python-format
+msgid "Move “%(title)s” to Trash?"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_topic.html:15
+#, python-format
+msgid ""
+"This moves the topic and its %(count)s entries to Trash. You can restore "
+"them until the retention period ends."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/delete_topic.html:20
+msgid "Keep topic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:12
+#: learning_logs/templates/learning_logs/new_entry.html:13
+msgid "Saved on this device. Waiting to sync."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:12
+#: learning_logs/templates/learning_logs/new_entry.html:13
+msgid "Could not save offline. Keep this page open and try again."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:54
+msgid "Save this entry as a template"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:57
+#: learning_logs/templates/learning_logs/template_edit.html:8
+msgid "Template name"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:58
+#: learning_logs/templates/learning_logs/template_edit.html:9
+msgid "Description"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/edit_entry.html:61
+msgid "Save template"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:3
+msgid "Compare versions"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:6
+#: learning_logs/templates/learning_logs/entry_history.html:6
+#: learning_logs/templates/learning_logs/entry_version.html:6
+msgid "Entry sections"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:6
+#: learning_logs/templates/learning_logs/entry_history.html:7
+#: learning_logs/templates/learning_logs/entry_version.html:6
+msgid "Read"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:6
+#: learning_logs/templates/learning_logs/entry_history.html:8
+#: learning_logs/templates/learning_logs/entry_version.html:6
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:77
+msgid "History"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:8
+#, python-format
+msgid "Revision %(a)s compared with %(b)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:9
+msgid "Added"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:9
+msgid "Removed"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_diff.html:12
+#: learning_logs/templates/learning_logs/entry_diff.html:16
+#: learning_logs/templates/learning_logs/entry_history.html:15
+#: learning_logs/templates/learning_logs/entry_version.html:3
+#: learning_logs/templates/learning_logs/entry_version.html:7
+#, python-format
+msgid "Revision %(revision)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:3
+msgid "Version history"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:11
+msgid "Versions"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:15
+msgid "Current"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:16
+msgid "Former user"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:17
+#: learning_logs/templates/learning_logs/entry_version.html:4
+msgid "Untitled"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:17
+#, python-format
+msgid "Size change: %(delta)s characters"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:19
+msgid "Compare with current"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:20
+msgid "Unpin"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:20
+msgid "Pin"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:21
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:30
+msgid "Restore"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:21
+msgid ""
+"Restore this content as a new revision? Existing history will remain "
+"available."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:21
+msgid "Confirm restore"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_history.html:24
+msgid "No saved versions yet."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/entry_version.html:8
+msgid "Back to history"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_backlinks.html:2
+#: learning_logs/templates/learning_logs/fragments/_backlinks.html:3
+msgid "Linked from"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_backlinks.html:7
+msgid "No notes link here yet."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_bookmark_button.html:11
+msgid "Remove bookmark"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_bookmark_button.html:11
+msgid "Bookmark"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_bookmark_button.html:11
+msgid "Bookmarked"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_collection_node.html:3
+msgid "Move up"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_collection_node.html:3
+msgid "Move down"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_collection_node.html:5
+msgid "Move under collection"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_collection_node.html:5
+msgid "Choose parent"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_collection_node.html:5
+msgid "Move"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_deleted_notice.html:4
+msgid "You can undo this for a limited time from this message or from Trash."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_deleted_notice.html:8
+#: learning_logs/views.py:1118 learning_logs/views.py:1155
+msgid "Undo"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:7
+#, python-format
+msgid "%(total)s note"
+msgid_plural "%(total)s notes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:17
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:22
+msgid "Filter notes by tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:25
+msgid "Apply tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:27
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:23
+#: learning_logs/templates/learning_logs/tags.html:4
+#: learning_logs/templates/learning_logs/tags.html:6
+msgid "Manage tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:40
+#, python-format
+msgid "Updated %(date)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:44
+#: learning_logs/templates/learning_logs/fragments/_tag_input.html:3
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:80
+#: learning_logs/templates/learning_logs/topic.html:15
+#: theme/templates/theme/components/nav.html:51
+#. sw-required
+msgid "Tags"
+msgstr "Lebo"
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:45
+msgid "Suggested tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:47
+#: services/llm/templates/llm/objectives.html:11
+msgid "Accept"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:59
+#: learning_logs/templates/learning_logs/topic.html:39
+msgid "Add to collection"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:59
+msgid "Collect"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:68
+#, python-format
+msgid "%(state)s entry from %(date)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:73
+#, python-format
+msgid "Edit entry from %(date)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:77
+#, python-format
+msgid "Version history for entry from %(date)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:81
+#, python-format
+msgid "Delete entry from %(date)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:98
+msgid "Summarize"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:135
+msgid ""
+"The full note is prefilled. Select text in the note above to replace it, or "
+"edit it here."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:150
+msgid "Selected text copied to the card front."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:156
+msgid "Generate cards with AI"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:163
+msgid "Number of proposed cards"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:170
+msgid "Generate proposals"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:180
+msgid "Generate a quiz from this note"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:210
+msgid "Attachments for this entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:228
+msgid "File not attached."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:235
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:249
+msgid "Attach a file"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:239
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:257
+msgid "Image description (optional)"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:267
+msgid "Attach file"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:277
+msgid "Start with your first note"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:278
+msgid "Capture a question, an idea, or something you want to remember."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:279
+msgid "Add your first entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:284
+msgid "Entries pagination"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_entries_list.html:302
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:110
+#, python-format
+msgid "Page %(number)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_link_targets.html:4
+msgid "Link targets"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_link_targets.html:14
+msgid "No matching notes."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_link_targets.html:16
+msgid "Type at least two characters to search."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_tag_input.html:4
+msgid "Separate tags with commas. Press Enter to add a tag."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_tag_input.html:5
+msgid "Selected tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_tag_input.html:6
+#, python-format
+msgid "Remove %(name)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:2
+msgid "Available writing templates"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:8
+msgid "Preview"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:9
+msgid "Use template"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_template_picker.html:15
+msgid "No templates are available yet."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:5
+#, python-format
+msgid "%(total)s topic"
+msgid_plural "%(total)s topics"
+msgstr[0] ""
+msgstr[1] ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:6
+msgid "by name"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:6
+msgid "by status"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:6
+msgid "by last activity"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:6
+msgid "newest first"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:6
+msgid "oldest first"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:12
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:14
+msgid "Search topics"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:18
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:19
+msgid "Filter topics by tags"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:26
+msgid "Sort topics by"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:28
+msgid "Date added"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:29
+msgid "Name"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:30
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:64
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:82
+msgid "Status"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:31
+msgid "Last activity"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:36
+msgid "Sort direction"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:38
+msgid "Ascending"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:39
+msgid "Descending"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:42
+msgid "Apply"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:46
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:121
+msgid "Clear filters"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:53
+msgid "Your topics, with lifecycle status, entry count, and last activity"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:70
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:87
+msgid "Last updated"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:91
+#, python-format
+msgid "Edit %(title)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:102
+msgid "Topics pagination"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:119
+msgid "No topics match those filters"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:120
+#, python-format
+msgid "No topics matched “%(term)s”. Clear your filters to see all topics."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:124
+msgid "Create your first topic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:125
+msgid ""
+"A topic is a thread you're following. Add one to start collecting what you "
+"learn."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_topics_list.html:136
+#: learning_logs/templates/learning_logs/topics.html:10
+#: search/templates/search/_palette_results.html:6
+msgid "New topic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:3
+msgid "Deleted items"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:7
+msgid "Items in trash and available actions"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:10
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:20
+msgid "Item"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:11
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:21
+msgid "Type"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:12
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:22
+msgid "Deleted"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:13
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:23
+msgid "Days left"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:21
+#: search/views.py:45
+msgid "Entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:35
+#, python-format
+msgid "Permanently delete ‘%(title)s’? This cannot be undone."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:36
+#: learning_logs/templates/learning_logs/trash.html:23
+#: learning_logs/views.py:1247
+msgid "Delete forever"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:47
+msgid "Trash pages"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:49
+#, python-format
+msgid "Page %(page)s of %(last_page)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:56
+msgid "Trash is empty"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:57
+msgid ""
+"Deleted topics and entries will stay here until you restore or permanently "
+"delete them."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/fragments/_trash_list.html:58
+msgid "Back to topics"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/new_entry.html:17
+#: learning_logs/templates/learning_logs/template_picker.html:3
+#: learning_logs/templates/learning_logs/template_picker.html:4
+msgid "Choose a writing template"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/permanently_delete.html:12
+msgid "Permanent action"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/permanently_delete.html:18
+msgid "Keep in trash"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:7
+msgid "Rename, combine, and remove your labels."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:17
+#, python-format
+msgid "%(total)s live item"
+msgid_plural "%(total)s live items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: learning_logs/templates/learning_logs/tags.html:20
+#, python-format
+msgid "Rename %(name)s"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:22
+msgid "Rename"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:27
+msgid "Merge into tag"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:31
+msgid "Merge"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:34
+msgid "Delete this tag and remove its assignments?"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:41
+msgid "No tags yet"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/tags.html:42
+msgid "Add tags to a topic or entry and they will appear here."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/template_edit.html:3
+#: learning_logs/templates/learning_logs/template_edit.html:4
+msgid "Edit template"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/template_edit.html:10
+msgid "Template text"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/template_edit.html:12
+msgid "Save changes"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topic.html:7
+msgid "Your notes and reflections in one place."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topic.html:8
+msgid "Add entry"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topic.html:17
+#: services/llm/templates/llm/objectives.html:5
+msgid "Learning objectives"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topic.html:31
+msgid "Edit topic"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topic.html:39
+#: services/llm/templates/llm/objectives.html:7
+msgid "Add"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/topics.html:4
+#: learning_logs/templates/learning_logs/topics.html:8
+#: theme/templates/theme/components/footer.html:11
+#. sw-required
+msgid "Topics"
+msgstr "Mada"
+
+#: learning_logs/templates/learning_logs/topics.html:9
+msgid "Everything you're learning, from first note to mastered."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/trash.html:4
+#: learning_logs/templates/learning_logs/trash.html:9
+#: theme/templates/theme/components/nav.html:41
+#. sw-required
+msgid "Trash"
+msgstr "Taka"
+
+#: learning_logs/templates/learning_logs/trash.html:10
+msgid "Restore deleted learning material or remove it permanently."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/trash.html:16
+#: learning_logs/templates/learning_logs/trash.html:26
+msgid "Permanently delete everything in trash? This cannot be undone."
+msgstr ""
+
+#: learning_logs/templates/learning_logs/trash.html:16
+#: learning_logs/templates/learning_logs/trash.html:25
+#: learning_logs/views.py:1267
+msgid "Empty trash"
+msgstr ""
+
+#: learning_logs/templates/learning_logs/trash.html:24
+msgid "Permanently delete this item? This cannot be undone."
+msgstr ""
+
+#: learning_logs/views.py:630
+msgid "Tag data must be a list."
+msgstr ""
+
+#: learning_logs/views.py:737 learning_logs/views.py:820
+msgid "Links to notes owned by another learner were kept as plain text."
+msgstr ""
+
+#: learning_logs/views.py:888
+#, python-format
+msgid "You have reached the limit of %(limit)s templates."
+msgstr ""
+
+#: learning_logs/views.py:894
+msgid "Template saved."
+msgstr ""
+
+#: learning_logs/views.py:918
+msgid "Template updated."
+msgstr ""
+
+#: learning_logs/views.py:930
+msgid "Template deleted."
+msgstr ""
+
+#: learning_logs/views.py:1017
+msgid ""
+"This entry changed in another tab. Review the latest version and try again."
+msgstr ""
+
+#: learning_logs/views.py:1019
+msgid "Version restored as a new revision."
+msgstr ""
+
+#: learning_logs/views.py:1110 learning_logs/views.py:1117
+#: learning_logs/views.py:1124
+msgid "Topic moved to trash."
+msgstr ""
+
+#: learning_logs/views.py:1119 learning_logs/views.py:1156
+msgid "Dismiss notification"
+msgstr ""
+
+#: learning_logs/views.py:1120 learning_logs/views.py:1157
+msgid "Notifications"
+msgstr ""
+
+#: learning_logs/views.py:1147 learning_logs/views.py:1154
+#: learning_logs/views.py:1161
+msgid "Entry moved to trash."
+msgstr ""
+
+#: learning_logs/views.py:1203
+msgid "Topic restored."
+msgstr ""
+
+#: learning_logs/views.py:1217
+msgid "Restore the topic before restoring this entry."
+msgstr ""
+
+#: learning_logs/views.py:1218
+msgid "Restore the parent topic first."
+msgstr ""
+
+#: learning_logs/views.py:1220
+msgid "Entry restored."
+msgstr ""
+
+#: learning_logs/views.py:1244
+msgid "Delete forever?"
+msgstr ""
+
+#: learning_logs/views.py:1246
+msgid ""
+"This permanently removes the item and its attachments. This cannot be undone."
+msgstr ""
+
+#: learning_logs/views.py:1253
+msgid "Item permanently deleted."
+msgstr ""
+
+#: learning_logs/views.py:1264
+msgid "Empty trash?"
+msgstr ""
+
+#: learning_logs/views.py:1265
+msgid "Everything in Trash"
+msgstr ""
+
+#: learning_logs/views.py:1266
+msgid ""
+"This permanently removes every trashed topic, entry, and attachment. This "
+"cannot be undone."
+msgstr ""
+
+#: learning_logs/views.py:1273
+msgid "Trash emptied."
+msgstr ""
+
+#: learning_logs/views.py:1310
+msgid "Invalid tag data."
+msgstr ""
+
+#: learning_logs/views.py:1316
+msgid "Tags updated."
+msgstr ""
+
+#: learning_logs/views.py:1396
+msgid "Tag renamed."
+msgstr ""
+
+#: learning_logs/views.py:1414
+msgid "Choose a tag to merge into."
+msgstr ""
+
+#: learning_logs/views.py:1418
+msgid "Tags merged."
+msgstr ""
+
+#: learning_logs/views.py:1432
+msgid "Tag deleted."
+msgstr ""
+
+#: learning_logs/views.py:1557
+msgid "This entry has reached its attachment limit."
+msgstr ""
+
+#: learning_logs/views.py:1818
+msgid "Invalid collection request."
+msgstr ""
+
+#: learning_logs/views.py:1838
+msgid "Invalid collection move."
+msgstr ""
+
+#: notifications/forms.py:8
+msgid "Email address"
+msgstr ""
+
+#: notifications/forms.py:10
+msgid "Email me study and due-review reminders"
+msgstr ""
+
+#: notifications/forms.py:11
+msgid ""
+"Due-review reminders are sent only when enough cards are waiting and you "
+"have not reviewed today."
+msgstr ""
+
+#: notifications/forms.py:15
+msgid "Reminder time"
+msgstr ""
+
+#: notifications/forms.py:20
+msgid "Quiet hours start"
+msgstr ""
+
+#: notifications/forms.py:25
+msgid "Quiet hours end"
+msgstr ""
+
+#: notifications/forms.py:34
+msgid "Add an email address before enabling reminders."
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:3
+msgid "Unsubscribe"
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:5
+msgid "Study reminder preferences"
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:6
+msgid "Manage email reminders for this address."
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:12
+msgid ""
+"Stop study reminder emails for this address? This does not delete your "
+"account."
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:13
+msgid "Unsubscribe from reminders"
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribe.html:14
+msgid "This unsubscribe link is invalid."
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribed.html:3
+msgid "Unsubscribed"
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribed.html:5
+msgid "Reminders turned off"
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribed.html:6
+msgid "Your email preference has been updated."
+msgstr ""
+
+#: notifications/templates/notifications/unsubscribed.html:9
+msgid "You will no longer receive study reminder emails."
+msgstr ""
+
+#: notifications/templates/notifications/verify_done.html:3
+#: notifications/templates/notifications/verify_done.html:5
+msgid "Email verified"
+msgstr ""
+
+#: notifications/templates/notifications/verify_done.html:6
+msgid "Study reminders can now reach your inbox."
+msgstr ""
+
+#: notifications/templates/notifications/verify_done.html:9
+msgid "Your email address is verified."
+msgstr ""
+
+#: notifications/templates/notifications/verify_done.html:9
+msgid "Manage notification preferences"
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:3
+#: notifications/templates/notifications/verify_email.html:13
+msgid "Verify email"
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:5
+msgid "Verify your email address"
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:6
+msgid "Confirm this address to receive study reminders."
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:12
+msgid "Use the button below to confirm this email address."
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:15
+msgid ""
+"This verification link is invalid or expired. Update your email in Settings "
+"to request another link."
+msgstr ""
+
+#: notifications/templates/notifications/verify_email.html:16
+msgid "Open settings"
+msgstr ""
+
+#: notifications/views.py:107
+msgid "Check your email for a verification link before reminders can begin."
+msgstr ""
+
+#: notifications/views.py:111
+msgid "Notification preferences saved."
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:2
+msgid "Offline edit conflicts"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:5
+#: theme/templates/theme/base.html:83
+msgid "Review offline conflicts"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:6
+msgid ""
+"Your original notes were preserved. Compare the current note with each "
+"offline copy, then edit or merge them by hand."
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:8
+msgid "Offline conflict copy"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:9
+msgid "Untitled note"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:10
+msgid "Saved"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:13
+msgid "Current server note"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:17
+msgid "Offline copy"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:21
+msgid "Edit or merge the copy"
+msgstr ""
+
+#: offline/templates/offline/conflicts.html:23
+msgid "There are no offline conflicts to review."
+msgstr ""
+
+#: offline/templates/offline/shell.html:7
+#: offline/templates/offline/shell.html:13
+msgid "Offline workspace"
+msgstr ""
+
+#: offline/templates/offline/shell.html:14
+msgid "Your saved notes are available offline on this device."
+msgstr ""
+
+#: offline/templates/offline/shell.html:16
+msgid "Reconnect to return to Maarifa"
+msgstr ""
+
+#: portability/forms.py:9
+msgid "Format"
+msgstr ""
+
+#: portability/forms.py:10
+msgid "Scope"
+msgstr ""
+
+#: portability/forms.py:11
+msgid "All my active data"
+msgstr ""
+
+#: portability/forms.py:11
+msgid "One topic and its notes"
+msgstr ""
+
+#: portability/forms.py:15
+msgid "Choose a topic when exporting only one topic."
+msgstr ""
+
+#: portability/forms.py:23
+msgid "JSON"
+msgstr ""
+
+#: portability/forms.py:23
+msgid "Markdown ZIP"
+msgstr ""
+
+#: portability/forms.py:23
+msgid "PDF"
+msgstr ""
+
+#: portability/forms.py:26
+msgid "No export formats are currently enabled"
+msgstr ""
+
+#: portability/forms.py:32
+msgid "Choose a topic for this export."
+msgstr ""
+
+#: portability/forms.py:37
+msgid "Import file"
+msgstr ""
+
+#: portability/forms.py:42
+msgid "Choose a non-empty file."
+msgstr ""
+
+#: portability/forms.py:48
+msgid "When imported content already exists"
+msgstr ""
+
+#: portability/forms.py:49
+msgid "Skip duplicates"
+msgstr ""
+
+#: portability/forms.py:49
+msgid "Merge into matching items"
+msgstr ""
+
+#: portability/forms.py:50
+msgid "Import duplicates with new names"
+msgstr ""
+
+#: portability/templates/portability/exports.html:5
+msgid "Export your learning data"
+msgstr ""
+
+#: portability/templates/portability/exports.html:6
+msgid ""
+"Create a private download of your active topics, notes, tags, links, "
+"collections, bookmarks, cards, and goals."
+msgstr ""
+
+#: portability/templates/portability/exports.html:7
+msgid "Create export"
+msgstr ""
+
+#: portability/templates/portability/exports.html:8
+msgid "Recent exports"
+msgstr ""
+
+#: portability/templates/portability/exports.html:14
+msgid "Download"
+msgstr ""
+
+#: portability/templates/portability/exports.html:16
+msgid "Download expired"
+msgstr ""
+
+#: portability/templates/portability/exports.html:18
+msgid "Export failed"
+msgstr ""
+
+#: portability/templates/portability/exports.html:20
+msgid "Preparing"
+msgstr ""
+
+#: portability/templates/portability/exports.html:24
+msgid "No exports yet."
+msgstr ""
+
+#: portability/templates/portability/fragments/_export_status.html:5
+msgid "Your export is ready."
+msgstr ""
+
+#: portability/templates/portability/fragments/_export_status.html:6
+msgid "Download export"
+msgstr ""
+
+#: portability/templates/portability/fragments/_export_status.html:8
+msgid "Export failed. Please try again."
+msgstr ""
+
+#: portability/templates/portability/fragments/_export_status.html:10
+msgid "This export has expired."
+msgstr ""
+
+#: portability/templates/portability/fragments/_export_status.html:12
+msgid "Export is being prepared. This page checks again automatically."
+msgstr ""
+
+#: portability/templates/portability/fragments/export_status.html:3
+#: portability/templates/portability/fragments/export_status.html:6
+msgid "Export status"
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:5
+msgid "Import preview"
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:7
+msgid "Import complete."
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:10
+msgid ""
+"Nothing has been written yet. Review the counts and conflicts, then confirm."
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:11
+msgid "Items to import"
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:12
+msgid "No recognized data."
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:13
+msgid "Conflicts"
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:16
+msgid "No matching topics found."
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:19
+msgid "Warnings"
+msgstr ""
+
+#: portability/templates/portability/import_preview.html:22
+msgid "Confirm import"
+msgstr ""
+
+#: portability/templates/portability/imports.html:6
+msgid ""
+"Upload a Maarifa JSON export, Markdown/Obsidian ZIP, or card CSV/TSV. A "
+"preview is shown before any data is written."
+msgstr ""
+
+#: portability/templates/portability/imports.html:9
+msgid "Preview import"
+msgstr ""
+
+#: portability/templates/portability/imports.html:10
+msgid "Recent imports"
+msgstr ""
+
+#: portability/templates/portability/imports.html:17
+msgid "No imports yet."
+msgstr ""
+
+#: portability/views.py:53
+msgid "The export queue is unavailable. Please try again later."
+msgstr ""
+
+#: portability/views.py:55
+msgid "Your export has been queued."
+msgstr ""
+
+#: portability/views.py:116
+msgid "Preview is ready. No learner data has been changed."
+msgstr ""
+
+#: portability/views.py:135
+msgid "Import completed."
+msgstr ""
+
+#: search/templates/search/_palette_results.html:3
+msgid "No matching notes"
+msgstr ""
+
+#: search/templates/search/_palette_results.html:3
+msgid "Type to search your notes"
+msgstr ""
+
+#: search/templates/search/_palette_results.html:4
+msgid "Search results and actions"
+msgstr ""
+
+#: search/templates/search/_palette_results.html:6
+#: search/templates/search/_palette_results.html:7
+msgid "Action"
+msgstr ""
+
+#: search/templates/search/_palette_results.html:7
+msgid "Go to Topics"
+msgstr ""
+
+#: search/templates/search/results.html:3
+#: search/templates/search/results.html:4
+#: search/templates/search/results.html:10
+msgid "Search"
+msgstr ""
+
+#: search/templates/search/results.html:7
+msgid "Search your topics and entries"
+msgstr ""
+
+#: search/templates/search/results.html:12
+msgid "Active search filters"
+msgstr ""
+
+#: search/templates/search/results.html:13
+#, python-format
+msgid "Type at least %(minimum)s characters to search."
+msgstr ""
+
+#: search/templates/search/results.html:15
+#, python-format
+msgid "%(count)s result"
+msgid_plural "%(count)s results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: search/templates/search/results.html:17
+msgid "Search result pages"
+msgstr ""
+
+#: search/templates/search/results.html:22
+msgid "No results found"
+msgstr ""
+
+#: search/templates/search/results.html:22
+msgid "Try a shorter phrase, check the spelling, or remove a filter."
+msgstr ""
+
+#: services/llm/content_views.py:26
+#: services/llm/templates/llm/fragments/_explain_form.html:12
+msgid "What would you like explained?"
+msgstr ""
+
+#: services/llm/content_views.py:31
+#: services/llm/templates/llm/fragments/_explain_form.html:19
+msgid "Beginner"
+msgstr ""
+
+#: services/llm/content_views.py:32
+#: services/llm/templates/llm/fragments/_explain_form.html:20
+msgid "Intermediate"
+msgstr ""
+
+#: services/llm/content_views.py:33
+#: services/llm/templates/llm/fragments/_explain_form.html:21
+msgid "Advanced"
+msgstr ""
+
+#: services/llm/content_views.py:36
+#: services/llm/templates/llm/fragments/_explain_form.html:17
+msgid "Explanation level"
+msgstr ""
+
+#: services/llm/content_views.py:67
+msgid "Check the concept and explanation level, then try again."
+msgstr ""
+
+#: services/llm/templates/llm/consent.html:20
+msgid "View my AI usage"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:3
+#: services/llm/templates/llm/costs.html:4
+msgid "AI costs"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:4
+msgid "Privacy-minimized provider usage from the AI audit ledger."
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:6
+#: services/llm/templates/llm/usage.html:6
+msgid "Last 30 days"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:7
+#: services/llm/templates/llm/usage.html:9
+msgid "Requests"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/usage.html:7
+msgid "Cache hit rate"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:7
+#: services/llm/templates/llm/usage.html:9
+msgid "Input tokens"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:7
+#: services/llm/templates/llm/usage.html:9
+msgid "Output tokens"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/usage.html:7
+msgid "Estimated cost (USD)"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:7
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:7
+#: services/llm/templates/llm/usage.html:9
+msgid "Not configured"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:8
+msgid "Daily calls"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:9
+msgid "Daily AI calls over the last 30 days"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:9
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:9
+msgid "No AI requests in this period."
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:10
+msgid "Latest quality evaluations"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+#: services/llm/templates/llm/costs.html:13
+msgid "Capability"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Score"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Threshold"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Result"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Suite"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Model"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Run at"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Pass"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "Below threshold"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:11
+msgid "No quality evaluations have been recorded."
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:12
+msgid "Usage by day and capability"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:13
+msgid "User"
+msgstr ""
+
+#: services/llm/templates/llm/costs.html:13
+#: services/llm/templates/llm/usage.html:9
+msgid "Estimated USD"
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:3
+#: services/llm/templates/llm/explanation.html:5
+msgid "AI explanation"
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:6
+msgid "A single-turn explanation grounded in your learning material."
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:11
+msgid "Ask about this material"
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:12
+msgid ""
+"When you submit, the selected concept and a limited amount of this material "
+"are sent to the configured model. No chat history is stored."
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:22
+#: services/llm/templates/llm/fragments/_explain_form.html:24
+msgid "Explain"
+msgstr ""
+
+#: services/llm/templates/llm/explanation.html:23
+msgid "Back to material"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_ai_disclosure.html:2
+msgid ""
+"Submitting sends this note to the configured model. No chat history is "
+"stored."
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_ai_disclosure.html:2
+#: services/llm/templates/llm/fragments/_explanation.html:5
+#: services/llm/templates/llm/fragments/_summary_pending.html:15
+msgid "Review AI consent"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explain_form.html:3
+msgid "Ask about this note"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explanation.html:5
+#: services/llm/templates/llm/fragments/_summary_pending.html:15
+msgid "AI features require your consent before note text is sent."
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explanation.html:11
+msgid "Examples"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explanation.html:17
+#: services/llm/templates/llm/fragments/_explanation.html:19
+msgid "Copy explanation"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explanation.html:18
+msgid "Copied"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_explanation.html:19
+msgid "Copy is unavailable in this browser."
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:4
+msgid "Preparing your summary…"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:6
+msgid "Refresh summary status"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:9
+#: services/llm/templates/llm/summary_status.html:3
+#: services/llm/templates/llm/summary_status.html:5
+msgid "AI summary"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:14
+msgid "AI is unavailable, try again."
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:17
+msgid "Out of date"
+msgstr ""
+
+#: services/llm/templates/llm/fragments/_summary_pending.html:24
+msgid "Regenerate"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:5
+msgid "Knowledge gaps"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:6
+msgid ""
+"Each gap is based on quiz, confidence, or retention evidence from your own "
+"learning history."
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:9
+#, python-format
+msgid "Evidence score: %(score)s%%"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:10
+msgid "Open a contributing quiz attempt"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:10
+msgid "Open a contributing review session"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:10
+msgid "View confidence rating"
+msgstr ""
+
+#: services/llm/templates/llm/gaps.html:12
+msgid "No knowledge gaps meet the current evidence threshold."
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:6
+msgid "Suggest objectives with AI"
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:7
+msgid "Add a manual objective"
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:9
+msgid "AI suggestion"
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:10
+msgid "Objective"
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:10
+msgid "Save"
+msgstr ""
+
+#: services/llm/templates/llm/objectives.html:13
+msgid "No objectives yet. Add one yourself or ask AI for suggestions."
+msgstr ""
+
+#: services/llm/templates/llm/recommendations.html:5
+msgid "PERSONAL STUDY PLAN"
+msgstr ""
+
+#: services/llm/templates/llm/recommendations.html:6
+msgid ""
+"Recommendations use only your topics and entries. Dismissed suggestions stay "
+"dismissed."
+msgstr ""
+
+#: services/llm/templates/llm/recommendations.html:7
+msgid "Refresh recommendations"
+msgstr ""
+
+#: services/llm/templates/llm/recommendations.html:12
+msgid ""
+"No active recommendations. Refresh suggestions after you add learning "
+"material."
+msgstr ""
+
+#: services/llm/templates/llm/summary_status.html:9
+msgid "Summary status"
+msgstr ""
+
+#: services/llm/templates/llm/usage.html:3
+#: services/llm/templates/llm/usage.html:4
+msgid "AI usage"
+msgstr ""
+
+#: services/llm/templates/llm/usage.html:4
+msgid "Your recent AI requests, token usage, and cost estimates."
+msgstr ""
+
+#: services/llm/templates/llm/usage.html:6
+msgid "Your AI usage has reached the configured budget alert threshold."
+msgstr ""
+
+#: services/llm/templates/llm/usage.html:8
+msgid "Daily usage"
+msgstr ""
+
+#: services/llm/views.py:159
+msgid "Study recommendations are ready."
+msgstr ""
+
+#: services/llm/views.py:161
+msgid "There are no new study recommendations right now."
+msgstr ""
+
+#: services/llm/views.py:163
+msgid ""
+"Recommendations could not be generated. Check AI availability and consent, "
+"then try again."
+msgstr ""
+
+#: services/llm/views.py:220
+msgid "Objective suggestions are ready for review."
+msgstr ""
+
+#: services/llm/views.py:222
+msgid ""
+"Objective suggestions could not be generated. Check AI availability and "
+"consent, then try again."
+msgstr ""
+
+#: theme/templates/theme/base.html:83
+msgid "You are online."
+msgstr ""
+
+#: theme/templates/theme/base.html:83
+msgid "You are offline. Saved changes will sync when you reconnect."
+msgstr ""
+
+#: theme/templates/theme/base.html:83
+msgid "Install app"
+msgstr ""
+
+#: theme/templates/theme/components/footer.html:10
+#: theme/templates/theme/components/footer.html:13
+#. sw-required
+msgid "Learn. Reflect. Understand. Grow."
+msgstr "Jifunze. Tafakari. Elewa. Kua."
+
+#: theme/templates/theme/components/footer.html:11
+#. sw-required
+msgid "Home"
+msgstr "Mwanzo"
+
+#: theme/templates/theme/components/footer.html:14
+msgid "Footer"
+msgstr ""
+
+#: theme/templates/theme/components/footer.html:15
+#. sw-required
+msgid "Product"
+msgstr "Bidhaa"
+
+#: theme/templates/theme/components/footer.html:16
+#. sw-required
+msgid "Features"
+msgstr "Vipengele"
+
+#: theme/templates/theme/components/footer.html:16
+#. sw-required
+msgid "How it works"
+msgstr "Jinsi inavyofanya kazi"
+
+#: theme/templates/theme/components/footer.html:17
+#. sw-required
+msgid "Learn"
+msgstr "Jifunze"
+
+#: theme/templates/theme/components/footer.html:18
+#. sw-required
+msgid "Getting started"
+msgstr "Anza hapa"
+
+#: theme/templates/theme/components/footer.html:19
+#. sw-required
+msgid "Account"
+msgstr "Akaunti"
+
+#: theme/templates/theme/components/footer.html:20
+#. sw-required
+msgid "Create an account"
+msgstr "Fungua akaunti"
+
+#: theme/templates/theme/components/footer.html:20
+#. sw-required
+msgid "Log in"
+msgstr "Ingia"
+
+#: theme/templates/theme/components/footer.html:30
+#. sw-required
+msgid "Change language"
+msgstr "Badili lugha"
+
+#: theme/templates/theme/components/footer.html:32
+#. sw-required
+msgid "A personal space for learning"
+msgstr "Nafasi binafsi ya kujifunza"
+
+#: theme/templates/theme/components/nav.html:21
+#. sw-required
+msgid "Dashboard"
+msgstr "Dashibodi"
+
+#: theme/templates/theme/components/nav.html:23
+#. sw-required
+msgid "Roadmaps"
+msgstr "Mipango ya kujifunza"
+
+#: theme/templates/theme/components/nav.html:25
+msgid "Cards due today"
+msgstr ""

@@ -399,6 +399,34 @@ def test_home_hero_fits_common_viewport_widths(home_page, width):
     assert overflow <= 0, f'home page overflows by {overflow}px at {width}px'
 
 
+@pytest.mark.responsive
+def test_home_page_fits_320px_pseudo_locale(home_page):
+    """Long accented pseudo-translations must not create page-level overflow."""
+    home_page.set_viewport_size({'width': 320, 'height': 812})
+    home_page.evaluate("""() => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) {
+        if (walker.currentNode.textContent.trim()) nodes.push(walker.currentNode);
+      }
+      for (const node of nodes) {
+        const original = node.textContent.trim();
+        node.textContent = `Áá ${original} é`;
+      }
+    }""")
+    overflow = home_page.evaluate(
+        '() => document.documentElement.scrollWidth - window.innerWidth'
+    )
+    offenders = home_page.evaluate("""() => [...document.querySelectorAll('body *')]
+      .map(el => ({tag: el.tagName, className: String(el.className).slice(0, 80),
+        right: Math.round(el.getBoundingClientRect().right)}))
+      .filter(el => el.right > window.innerWidth + 2)
+      .slice(0, 8)""")
+    assert overflow <= 0, (
+        f'home page overflows by {overflow}px with pseudo-localized text: {offenders}'
+    )
+
+
 @pytest.mark.parametrize('width', [360, 768, 1024, 1280])
 @pytest.mark.responsive
 def test_topics_table_adapts_without_page_horizontal_overflow(table_page, width):
