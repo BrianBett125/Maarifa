@@ -72,6 +72,7 @@ def test_ci_runs_separate_browser_accessibility_responsive_and_visual_lanes():
 def test_ci_checks_the_privacy_backup_restore_before_the_test_suite():
     workflow = _workflow()
     assert 'postgresql-client-17' in workflow
+    assert 'gpg --batch --yes --dearmor' in workflow
     assert 'BACKUP_ENCRYPTION_KEYS:' in workflow
     assert 'python bin/verify_backup_restore.py' in workflow
     assert workflow.index('python bin/verify_backup_restore.py') < workflow.index('pytest --cov')
