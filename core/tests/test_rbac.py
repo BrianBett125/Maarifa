@@ -708,6 +708,8 @@ SEEDED_PERMISSIONS = {
     'quiz.view',
     'quiz.manage',
     'self_assessment.manage',
+    'api.token.create',
+    'deck.manage',
 }
 
 SEEDED_ROLES = {
@@ -721,11 +723,13 @@ SEEDED_ROLES = {
         'entry.delete',
         'collection.manage',
         'quiz.view', 'quiz.manage', 'self_assessment.manage',
+        'api.token.create', 'deck.manage',
     },
     'editor': {
         'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'tag.manage',
         'topic.publish', 'topic.edit', 'entry.create', 'entry.edit',
         'quiz.view', 'quiz.manage', 'self_assessment.manage',
+        'deck.manage',
     },
     'viewer': {'topic.view', 'entry.view', 'collection.view', 'bookmark.manage', 'quiz.view', 'self_assessment.manage'},
     'moderator': {
@@ -851,4 +855,6 @@ def test_admin_role_changelist_shows_grant_counts(admin_client):
     # The seeded owner role has explicit read, write, tag, collection, and
     # bookmark grants and has no assignments.
     html = response.content.decode()
-    assert 'field-permission_count">12<' in html
+    owner_permission_count = Role.objects.get(name='owner').permissions.count()
+    assert owner_permission_count == 17
+    assert f'field-permission_count">{owner_permission_count}<' in html

@@ -14,26 +14,28 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path, include
 from analytics import views as analytics_views
 from assessment.quiz_views import assess
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('accounts/', include('accounts.urls')),
-    path('search/', include('search.urls')),
-    path('analytics/', include('analytics.urls')),
-    path('roadmaps/', include('paths.urls')),
-    path('flashcards/', include('assessment.urls')),
-    path('reports/', analytics_views.reports, name='reports'),
-    path('reports/<int:report_id>/', analytics_views.report_detail, name='report'),
-    path('assess/<str:kind>/<int:object_id>/', assess, name='assess'),
-    path('health/ready/', analytics_views.health_ready, name='health_ready'),
-    path('metrics/', analytics_views.metrics, name='metrics'),
-    path('notifications/', include('notifications.urls')),
-    path('', include('services.llm.urls')),
-    path('dashboard/', include('analytics.dashboard_urls')),
-    path('', include('core.urls')),
-    path('', include('learning_logs.urls')),
+    path("admin/", admin.site.urls),
+    path("api/", include("api.urls")),
+    path("accounts/", include("accounts.urls")),
+    path("search/", include("search.urls")),
+    path("analytics/", include("analytics.urls")),
+    path("roadmaps/", include("paths.urls")),
+    path("flashcards/", include("assessment.urls")),
+    path("reports/", analytics_views.reports, name="reports"),
+    path("reports/<int:report_id>/", analytics_views.report_detail, name="report"),
+    path("assess/<str:kind>/<int:object_id>/", assess, name="assess"),
+    path("health/ready/", analytics_views.health_ready, name="health_ready"),
+    path("metrics/", analytics_views.metrics, name="metrics"),
+    path("notifications/", include("notifications.urls")),
+    path("", include("services.llm.urls")),
+    path("dashboard/", include("analytics.dashboard_urls")),
+    path("", include("core.urls")),
+    path("", include("learning_logs.urls")),
 ]

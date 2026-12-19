@@ -1,0 +1,55 @@
+{% extends "learning_logs/base.html" %}
+{% block title %}API tokens | Maarifa{% endblock title %}
+{% block content %}
+<div class="container py-4">
+  <h1>API tokens</h1>
+  <p><a href="{% url 'api-docs' %}">API documentation</a></p>
+  {% if issued_token %}
+    <div class="mf-alert mf-alert--warning" role="status">
+      <strong>Copy this token now. It will not be shown again.</strong>
+      <pre>{{ issued_token }}</pre>
+    </div>
+  {% endif %}
+  {% if error %}<div class="mf-alert mf-alert--danger" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" class="mf-card mf-form-card mb-4">
+    {% csrf_token %}
+    <input type="hidden" name="creation_key" value="{{ creation_key }}">
+    <div class="mf-field">
+      <label for="name">Name</label>
+      <input class="mf-input" id="name" name="name" maxlength="120" required>
+    </div>
+    <div class="mf-field">
+      <label for="scopes">Scope</label>
+      <select class="mf-input" id="scopes" name="scopes">
+        <option value="read">Read</option>
+        <option value="write">Read and write</option>
+      </select>
+    </div>
+    <div class="mf-field">
+      <label for="expires_days">Expires in days (optional)</label>
+      <input class="mf-input" id="expires_days" name="expires_days" type="number" min="1">
+    </div>
+    <button class="mf-btn mf-btn--primary" type="submit">Create token</button>
+  </form>
+  <h2>Existing tokens</h2>
+  <ul class="list-group">
+    {% for token in tokens %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span>
+          {{ token.name }} · {{ token.prefix }}… · {{ token.scopes }} · last used {{ token.last_used_at|default:"never" }}
+          {% if token.revoked_at %} · revoked{% endif %}
+          {% if token.expires_at %} · expires {{ token.expires_at }}{% endif %}
+        </span>
+        {% if not token.revoked_at %}
+          <form method="post" action="{% url 'api-token-revoke' token.pk %}">
+            {% csrf_token %}
+            <button class="mf-btn mf-btn--ghost mf-btn--sm" type="submit">Revoke</button>
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item">No API tokens.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock content %}

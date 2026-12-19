@@ -32,6 +32,7 @@
 
       <section aria-labelledby="settings-account-heading">
         <h2 id="settings-account-heading">Account</h2>
+        {% if api_tokens_enabled %}<p><a href="{% url 'api-tokens' %}">Manage API tokens</a></p>{% endif %}
         <p>Manage your sign-in credentials.</p>
         <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:password_change' %}">Change password</a>
       </section>

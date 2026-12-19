@@ -22,25 +22,30 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables from a local .env file. The file is git-ignored;
 # see .env.example for the expected keys.
-load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured(
-        'DJANGO_SECRET_KEY is not set. Copy .env.example to .env and set it.'
+        "DJANGO_SECRET_KEY is not set. Copy .env.example to .env and set it."
     )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').strip().lower() in {'true', '1', 'yes', 'on'}
+DEBUG = os.environ.get("DJANGO_DEBUG", "True").strip().lower() in {
+    "true",
+    "1",
+    "yes",
+    "on",
+}
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
 
@@ -50,7 +55,7 @@ ALLOWED_HOSTS = [
 # it Django rejects the login, register, and topic forms as CSRF failures.
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
 
@@ -63,72 +68,96 @@ CSRF_TRUSTED_ORIGINS = [
 # secret row exists; the first attempt to read or write one fails loudly rather
 # than falling back to plaintext. Generate one with:
 #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-SETTINGS_ENCRYPTION_KEY = os.environ.get('SETTINGS_ENCRYPTION_KEY')
+SETTINGS_ENCRYPTION_KEY = os.environ.get("SETTINGS_ENCRYPTION_KEY")
 
 
 # Application definition
 
 INSTALLED_APPS = [
     # my apps.
-    'core',
-    'analytics',
-    'paths.apps.PathsConfig',
-    'assessment.apps.AssessmentConfig',
-    'services.llm.apps.LLMConfig',
-    'notifications.apps.NotificationsConfig',
-    'learning_logs',
-    'search',
-    'accounts',
-    'theme',
-
+    "core",
+    "analytics",
+    "paths.apps.PathsConfig",
+    "assessment.apps.AssessmentConfig",
+    "services.llm.apps.LLMConfig",
+    "notifications.apps.NotificationsConfig",
+    "learning_logs",
+    "search",
+    "accounts",
+    "theme",
+    "api.apps.ApiConfig",
     # third party apps.
-    'django_bootstrap5',
-    'django_htmx',
-
+    "django_bootstrap5",
+    "django_htmx",
+    "rest_framework",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",
     # default django apps.
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django_htmx.middleware.HtmxMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'core.preferences_middleware.PreferencesMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django_htmx.middleware.HtmxMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.preferences_middleware.PreferencesMiddleware",
     # Binds a request id and the request to core.audit, so a config write made
     # while handling a request records who did it and under which request id
     # (Phase 12). After AuthenticationMiddleware so request.user is resolved.
-    'core.middleware.RequestIDMiddleware',
-    'core.observability_middleware.RequestMetricsMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "core.middleware.RequestIDMiddleware",
+    "core.observability_middleware.RequestMetricsMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'll_project.urls'
+ROOT_URLCONF = "ll_project.urls"
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "api.authentication.ApiTokenAuthentication",
+        "api.authentication.ApiSessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PAGINATION_CLASS": "api.pagination.ApiCursorPagination",
+    "PAGE_SIZE": 50,
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Maarifa API",
+    "DESCRIPTION": "Versioned API for learner-owned Maarifa content.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+}
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'll_project.wsgi.application'
+WSGI_APPLICATION = "ll_project.wsgi.application"
 
 
 # Database
@@ -140,8 +169,8 @@ WSGI_APPLICATION = 'll_project.wsgi.application'
 # is unset, the default targets the docker-compose service (see
 # docker-compose.yml), so a fresh checkout runs after `docker compose up -d db`.
 DATABASES = {
-    'default': dj_database_url.config(
-        default='postgres://maarifa:maarifa@127.0.0.1:5433/maarifa',
+    "default": dj_database_url.config(
+        default="postgres://maarifa:maarifa@127.0.0.1:5433/maarifa",
         conn_max_age=600,
         conn_health_checks=True,
     ),
@@ -159,17 +188,17 @@ DATABASES = {
 # `docker compose up -d`. The backend is Django's own RedisCache; the
 # third-party django-redis would add a dependency for no feature we need.
 CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': os.environ.get('REDIS_URL') or 'redis://127.0.0.1:6379/0',
-        'KEY_PREFIX': 'maarifa',
-        'TIMEOUT': 300,
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": os.environ.get("REDIS_URL") or "redis://127.0.0.1:6379/0",
+        "KEY_PREFIX": "maarifa",
+        "TIMEOUT": 300,
         # A dependency probe must fail fast. Without socket timeouts a
         # blackholed Redis (packets dropped, no RST) would block on the OS TCP
         # timeout — minutes — instead of reporting the cache down promptly.
-        'OPTIONS': {
-            'socket_connect_timeout': 2,
-            'socket_timeout': 2,
+        "OPTIONS": {
+            "socket_connect_timeout": 2,
+            "socket_timeout": 2,
         },
     },
 }
@@ -183,8 +212,8 @@ CACHES = {
 # deliberately not persisted: the tasks introduced in this phase are
 # fire-and-forget, and later phases can add durable task state only when a user
 # workflow needs it.
-CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL') or os.environ.get(
-    'REDIS_URL', 'redis://127.0.0.1:6379/0'
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL") or os.environ.get(
+    "REDIS_URL", "redis://127.0.0.1:6379/0"
 )
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
@@ -198,26 +227,26 @@ CELERY_BEAT_SCHEDULE = {}
 # Tests opt into eager execution with override_settings; production and local
 # workers always queue work out of process unless an operator explicitly sets
 # this diagnostic switch.
-CELERY_TASK_ALWAYS_EAGER = (
-    os.environ.get('CELERY_TASK_ALWAYS_EAGER', 'False').strip().lower()
-    in {'true', '1', 'yes', 'on'}
-)
+CELERY_TASK_ALWAYS_EAGER = os.environ.get(
+    "CELERY_TASK_ALWAYS_EAGER", "False"
+).strip().lower() in {"true", "1", "yes", "on"}
 CELERY_TASK_EAGER_PROPAGATES = True
 
 # Model inference remains unavailable unless the global `ai` feature flag is
 # enabled. The text adapter invokes a locally installed Claude Code CLI only;
 # all embedding inference uses local ONNX model weights.
-LLM_CLAUDE_EXECUTABLE = os.environ.get('LLM_CLAUDE_EXECUTABLE', 'claude')
-LLM_CLAUDE_MODEL = os.environ.get('LLM_CLAUDE_MODEL', 'opus')
-LLM_CLAUDE_TIMEOUT_SECONDS = int(os.environ.get('LLM_CLAUDE_TIMEOUT_SECONDS', '60'))
+LLM_CLAUDE_EXECUTABLE = os.environ.get("LLM_CLAUDE_EXECUTABLE", "claude")
+LLM_CLAUDE_MODEL = os.environ.get("LLM_CLAUDE_MODEL", "opus")
+LLM_CLAUDE_TIMEOUT_SECONDS = int(os.environ.get("LLM_CLAUDE_TIMEOUT_SECONDS", "60"))
 LLM_EMBEDDING_MODEL = os.environ.get(
-    'LLM_EMBEDDING_MODEL',
-    'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
+    "LLM_EMBEDDING_MODEL",
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
 )
-LLM_EMBEDDING_CACHE_DIR = os.environ.get('LLM_EMBEDDING_CACHE_DIR')
+LLM_EMBEDDING_CACHE_DIR = os.environ.get("LLM_EMBEDDING_CACHE_DIR")
 LLM_EMBEDDING_LOCAL_FILES_ONLY = os.environ.get(
-    'LLM_EMBEDDING_LOCAL_FILES_ONLY', 'False',
-).strip().lower() in {'true', '1', 'yes', 'on'}
+    "LLM_EMBEDDING_LOCAL_FILES_ONLY",
+    "False",
+).strip().lower() in {"true", "1", "yes", "on"}
 
 
 # Password validation
@@ -225,16 +254,16 @@ LLM_EMBEDDING_LOCAL_FILES_ONLY = os.environ.get(
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -242,9 +271,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -254,22 +283,22 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = '/static/'
+STATIC_URL = "/static/"
 
 # Where `collectstatic` gathers files for the production static handler
 # (WhiteNoise on Scalingo). Git-ignored; see .gitignore.
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # User-uploaded media stays on disk for a local checkout. A deployed instance
 # switches only after all required S3 configuration is supplied, so a typo in a
 # production secret cannot quietly send uploads to an ephemeral local volume.
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 _S3_REQUIRED_ENV_VARS = (
-    'S3_BUCKET_NAME',
-    'S3_ACCESS_KEY_ID',
-    'S3_SECRET_ACCESS_KEY',
+    "S3_BUCKET_NAME",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
 )
 _S3_CONFIGURED = any(os.environ.get(name) for name in _S3_REQUIRED_ENV_VARS)
 if _S3_CONFIGURED:
@@ -278,33 +307,33 @@ if _S3_CONFIGURED:
     ]
     if _missing_s3_vars:
         raise ImproperlyConfigured(
-            'S3 storage requires ' + ', '.join(_missing_s3_vars) + '.'
+            "S3 storage requires " + ", ".join(_missing_s3_vars) + "."
         )
 
     _default_storage = {
-        'BACKEND': 'storages.backends.s3.S3Storage',
-        'OPTIONS': {
-            'access_key': os.environ['S3_ACCESS_KEY_ID'],
-            'secret_key': os.environ['S3_SECRET_ACCESS_KEY'],
-            'bucket_name': os.environ['S3_BUCKET_NAME'],
-            'endpoint_url': os.environ.get('S3_ENDPOINT_URL') or None,
-            'region_name': os.environ.get('S3_REGION_NAME') or None,
-            'custom_domain': os.environ.get('S3_CUSTOM_DOMAIN') or None,
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": os.environ["S3_ACCESS_KEY_ID"],
+            "secret_key": os.environ["S3_SECRET_ACCESS_KEY"],
+            "bucket_name": os.environ["S3_BUCKET_NAME"],
+            "endpoint_url": os.environ.get("S3_ENDPOINT_URL") or None,
+            "region_name": os.environ.get("S3_REGION_NAME") or None,
+            "custom_domain": os.environ.get("S3_CUSTOM_DOMAIN") or None,
         },
     }
 else:
     _default_storage = {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
-        'OPTIONS': {
-            'location': MEDIA_ROOT,
-            'base_url': MEDIA_URL,
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": MEDIA_ROOT,
+            "base_url": MEDIA_URL,
         },
     }
 
 STORAGES = {
-    'default': _default_storage,
-    'staticfiles': {
-        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    "default": _default_storage,
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
 
@@ -324,23 +353,23 @@ STORAGES = {
 # Supplying only `url` also drops the CDN's `integrity`/`crossorigin` attributes,
 # which only make sense for a cross-origin copy.
 BOOTSTRAP5 = {
-    'css_url': {
-        'url': f'{STATIC_URL}theme/vendor/bootstrap/bootstrap.min.css',
+    "css_url": {
+        "url": f"{STATIC_URL}theme/vendor/bootstrap/bootstrap.min.css",
     },
-    'javascript_url': {
-        'url': f'{STATIC_URL}theme/vendor/bootstrap/bootstrap.bundle.min.js',
+    "javascript_url": {
+        "url": f"{STATIC_URL}theme/vendor/bootstrap/bootstrap.bundle.min.js",
     },
 }
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # my settings.
-LOGIN_REDIRECT_URL = 'learning_logs:index'
-LOGOUT_REDIRECT_URL ='learning_logs:index'
-LOGIN_URL = 'accounts:login'
+LOGIN_REDIRECT_URL = "learning_logs:index"
+LOGOUT_REDIRECT_URL = "learning_logs:index"
+LOGIN_URL = "accounts:login"
 
 
 # Scalingo deployment.
@@ -354,7 +383,7 @@ LOGIN_URL = 'accounts:login'
 #
 # This mirrors the configuration django-simple-deploy generates for Scalingo
 # (dsd_scalingo/templates/settings.py); see reference-inventory.md §4 and §11.
-if 'scalingo' in os.environ.get('STACK', ''):
+if "scalingo" in os.environ.get("STACK", ""):
     DEBUG = False
 
     # The Scalingo PostgreSQL addon terminates TLS and requires it. Keep this
@@ -362,18 +391,18 @@ if 'scalingo' in os.environ.get('STACK', ''):
     # docker-compose database used in development speaks no TLS, so a local
     # `DJANGO_DEBUG=False` run (e.g. to exercise `check --deploy`) must not force
     # `sslmode=require` onto a connection that cannot satisfy it.
-    DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = 'require'
+    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
 
     # WhiteNoise serves static files straight from the app process.
-    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
-    STORAGES['staticfiles'] = {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES["staticfiles"] = {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     }
 
     # Scalingo gives each app its own *.scalingo.io hostname. Honour an explicit
     # DJANGO_ALLOWED_HOSTS when the operator sets one; only fall back to the
     # platform default (any host) when none is configured.
-    ALLOWED_HOSTS = ALLOWED_HOSTS or ['*']
+    ALLOWED_HOSTS = ALLOWED_HOSTS or ["*"]
 
 
 # Vercel deployment.
@@ -387,19 +416,19 @@ if 'scalingo' in os.environ.get('STACK', ''):
 # TLS to the database. Static files are collected and served by the Vercel CDN,
 # so unlike Scalingo no WhiteNoise middleware is added here. Locally VERCEL is
 # unset, so none of this applies. (See the Vercel section of README.md.)
-if os.environ.get('VERCEL'):
+if os.environ.get("VERCEL"):
     DEBUG = False
 
     for _vercel_host in (
-        os.environ.get('VERCEL_URL'),
-        os.environ.get('VERCEL_PROJECT_PRODUCTION_URL'),
+        os.environ.get("VERCEL_URL"),
+        os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
     ):
         if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
             ALLOWED_HOSTS.append(_vercel_host)
-            CSRF_TRUSTED_ORIGINS.append(f'https://{_vercel_host}')
+            CSRF_TRUSTED_ORIGINS.append(f"https://{_vercel_host}")
 
     # Neon Postgres, provisioned through Vercel, terminates TLS and requires it.
-    DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = 'require'
+    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
 
 
 # Production hardening.
@@ -410,7 +439,7 @@ if os.environ.get('VERCEL'):
 # is unaffected, so `runserver` over plain HTTP still works.
 if not DEBUG:
     # The host's proxy terminates TLS and forwards the original scheme.
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
     # Send every plain-HTTP request to HTTPS.
     SECURE_SSL_REDIRECT = True
@@ -426,9 +455,11 @@ if not DEBUG:
 
 
 LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'formatters': {'json': {'()': 'core.json_logging.JSONFormatter'}},
-    'handlers': {'console_json': {'class': 'logging.StreamHandler', 'formatter': 'json'}},
-    'root': {'handlers': ['console_json'], 'level': 'INFO'},
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": "core.json_logging.JSONFormatter"}},
+    "handlers": {
+        "console_json": {"class": "logging.StreamHandler", "formatter": "json"}
+    },
+    "root": {"handlers": ["console_json"], "level": "INFO"},
 }

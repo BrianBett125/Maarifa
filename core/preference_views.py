@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from .config import settings as config_settings
+from .config import feature_enabled, has, settings as config_settings
 from .forms import PreferencesForm
 from .models import Setting
 from .preferences import PREFERENCE_DEFAULTS, THEME_CHOICES, preferences_for
@@ -58,6 +58,8 @@ def settings_context(user, *, preferences_form=None, notification_form=None):
     )
     return {
         "form": preferences_form or PreferencesForm(initial=preferences),
+        "api_tokens_enabled": feature_enabled("rest_api", user=user)
+        and has(user, "api.token.create"),
         "preferences": preferences,
         "timezone_offer": preferences["timezone"] == PREFERENCE_DEFAULTS["ui.timezone"],
         "analytics_enabled": config_settings.get(

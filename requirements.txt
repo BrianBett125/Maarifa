@@ -1,6 +1,9 @@
 Django==5.2.19
 django-bootstrap5==26.4
 django-htmx==1.29.0
+djangorestframework==3.16.1
+drf-spectacular==0.28.0
+drf-spectacular-sidecar==2025.12.1
 python-dotenv==1.2.4
 
 # Cache and queue backend (Redis). Django's built-in RedisCache needs it.

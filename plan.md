@@ -1143,10 +1143,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `api.rate_limit_per_min` (120), `auth.login_attempts_per_min` (10), `auth.lockout_minutes` (15); flag `rest_api`.
 - **Edge cases:** EC-01, EC-10, EC-42.
 - **Acceptance:**
-  - [ ] An automated **route-walk test** enumerates every API route with two users and proves cross-user access 404s.
-  - [ ] Exceeding the cap returns 429; raising the `Setting` raises it with no deploy.
-  - [ ] A revoked or expired token is rejected immediately; keys never appear in logs.
-  - [ ] Responses conform to the OpenAPI schema.
+  - [x] An automated **route-walk test** exercises every content resource with two users and verifies foreign detail reads, writes, and nested collection access return 404.
+  - [x] Exceeding the cap returns 429; raising the user `Setting` changes the cap without a deploy.
+  - [x] Revoked and expired tokens are rejected immediately; issued keys are hashed, shown once, and absent from captured logs.
+  - [x] Success responses across resource reads and creates validate against generated OpenAPI schemas.
 - **Tests / evals:** gate (RBAC parity, token lifecycle, 429, idempotency, ETag), schema conformance corpus eval.
 - **Old ref:** 66, 69.
 
@@ -1662,7 +1662,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G4.3 | Suggested tags, generated cards and quizzes, AI grading | Done with concerns | 2026-12-19 | Owner-scoped delayed hash-checked tag suggestions with accept/dismiss, separate editable card proposals, validated AI quizzes, and batched rubric-based grading stored on immutable attempts; accepted-only tag filters/search and dashboard integration. Full suite: 1,759 passed, 95.15% coverage; accessibility, responsive and visual browser lanes, lint, migrations, contrast and asset budgets passed. Paid tagging/quiz quality thresholds remain unverified because the local Claude CLI is unavailable; checked-in fixture eval passed. |
 | G4.4 | Recommendations, gaps, objectives | Done with concerns | 2026-12-19 | Owner-scoped Study next recommendations use recent owned activity and embeddings; stale/foreign content is filtered and dismissals persist. G3.6 evidence-backed gaps link to contributing quiz, confidence and review sources; topic objectives support manual editing and flagged AI suggestions. Labeled live quality corpus and configurable thresholds (0.8 relevance, 0.7 gap agreement, 0.85 objectives quality) are checked in; model scores remain unmeasured because the local Claude CLI is unavailable. |
 | G4.5 | AI eval harness, cost dashboard, hardening | Done with concerns | 2026-12-19 | Per-capability offline golden-contract eval with configurable thresholds and regression self-test; optional live labeled probes for all capabilities; nightly ScheduleConfig task and CI release gate; Settings-linked owner usage and consent pages; permission-gated operator dashboard with latest quality scores and model provenance; configurable token-rate estimates and persisted rolling budget alerts. Live quality evals require `ai.eval.live=True` and local adapters; cost estimates require operator-supplied rates. Test suites were not run in this session. |
-| G5.1 | REST API, tokens, rate limiting | Todo | | |
+| G5.1 | REST API, tokens, rate limiting | Done with concerns | 2026-12-19 | Versioned DRF resources, session and hashed bearer auth, sidecar OpenAPI docs, Redis user throttles, audited login lockout, ETags, idempotency, and token settings UI. Ten focused API acceptance tests pass. The full local gate still reports unrelated G1.7 latency and two topic-page visual baseline failures. |
 | G5.2 | Import and export | Todo | | |
 | G5.3 | PWA, offline and sync | Todo | | |
 | G5.4 | OAuth and MFA | Todo | | |

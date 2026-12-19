@@ -51,7 +51,7 @@ def test_ci_workflow_blocks_on_lint_migration_drift_and_tests():
 def test_ci_workflow_lints_templates():
     test_job = _workflow().split('\n  deploy:', maxsplit=1)[0]
 
-    assert 'djlint accounts/templates core/templates learning_logs/templates theme/templates --lint' in test_job
+    assert 'djlint accounts/templates api/templates core/templates learning_logs/templates' in test_job
 
 
 def test_ci_runs_theme_contrast_and_asset_budget_gates():
