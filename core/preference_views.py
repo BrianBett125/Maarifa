@@ -60,6 +60,8 @@ def settings_context(user, *, preferences_form=None, notification_form=None):
         "form": preferences_form or PreferencesForm(initial=preferences),
         "api_tokens_enabled": feature_enabled("rest_api", user=user)
         and has(user, "api.token.create"),
+        "exports_enabled": feature_enabled("exports", user=user),
+        "imports_enabled": feature_enabled("imports", user=user),
         "preferences": preferences,
         "timezone_offer": preferences["timezone"] == PREFERENCE_DEFAULTS["ui.timezone"],
         "analytics_enabled": config_settings.get(

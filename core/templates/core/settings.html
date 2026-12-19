@@ -33,6 +33,8 @@
       <section aria-labelledby="settings-account-heading">
         <h2 id="settings-account-heading">Account</h2>
         {% if api_tokens_enabled %}<p><a href="{% url 'api-tokens' %}">Manage API tokens</a></p>{% endif %}
+        {% if exports_enabled %}<p><a href="{% url 'portability:exports' %}">{% trans "Export my learning data" %}</a></p>{% endif %}
+        {% if imports_enabled %}<p><a href="{% url 'portability:imports' %}">{% trans "Import learning data" %}</a></p>{% endif %}
         <p>Manage your sign-in credentials.</p>
         <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:password_change' %}">Change password</a>
       </section>

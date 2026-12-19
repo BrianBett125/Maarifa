@@ -1,0 +1,19 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block head %}{{ block.super }}{% if job.status == "queued" or job.status == "running" %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock head %}
+{% block title %}{% trans "Export status" %} | Maarifa{% endblock %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Export status" %}</h1>
+        {% if download_url %}
+            <p role="status">{% trans "Your export is ready." %}</p>
+            <a class="mf-btn mf-btn--primary" href="{{ download_url }}">{% trans "Download export" %}</a>
+        {% elif job.status == "failed" %}
+            <p role="alert">{% trans "Export failed. Please try again." %}</p>
+        {% elif job.status == "expired" %}
+            <p role="status">{% trans "This export has expired." %}</p>
+        {% else %}
+            <p role="status">{% trans "Export is being prepared. This page checks again automatically." %}</p>
+        {% endif %}
+    </div>
+{% endblock %}

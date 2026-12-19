@@ -307,6 +307,27 @@ admin when ready. Restart the web processes after deploying; no Celery worker
 or beat restart and no backfill are required because links are extracted when
 an entry is saved.
 
+### Import and export data
+
+Enable the `exports` and/or `imports` feature flags to reveal the matching
+links under Settings. JSON exports carry topics, entries, version history,
+tags, internal links, collections, bookmarks, flashcards, and goals. Markdown
+ZIPs contain one folder per topic with note front matter; imports also accept
+Obsidian-style YAML front matter and `[[Note title]]` links. Card imports accept
+CSV and TSV. Every import starts with a read-only preview; choose whether to
+skip, merge, or rename conflicts before confirming. Archive paths are never
+extracted, and traversal, zip bombs, excessive files, invalid UTF-8, unsafe YAML
+aliases, oversized Markdown, and content beyond the editor's sanitizing limits
+are rejected before writes.
+
+Exports use the configured private media backend and signed download links that
+expire after `exports.link_ttl_minutes`. A daily Celery beat task removes
+expired exports and abandoned import previews. Runtime limits are controlled by
+`exports.formats`, `exports.max_mb`, `exports.link_ttl_minutes`,
+`imports.max_mb`, and `imports.max_entries`. PDF generation uses WeasyPrint and
+needs Pango 1.44 or newer on both web and Celery worker hosts; see the
+[WeasyPrint installation guide](https://doc.courtbouillon.org/weasyprint/latest/first_steps.html#installation).
+
 ### Change behavior without a deploy
 
 Configuration and workflows live in the database. In the admin
@@ -512,13 +533,15 @@ The dependency-ordered roadmap and the authoritative slice status are maintained
 
 **Current release:** V1.1, the shipped learning-log foundation (legacy phase numbering).
 
-**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates; G2.2, Dashboard, heatmap and progress; G2.3, Streaks, milestones and goals; G2.4, Notifications service and study reminders; G2.5, Weekly reports and observability; G3.1, Roadmaps and prerequisites; G3.2, Study schedules; G3.3, Decks and cards; G3.4, Spaced-repetition scheduler and review sessions; G3.5, Retention and revision reminders; G3.6, Manual quizzes and self-assessment; G4.1, AI gateway and embeddings; G4.2, AI summaries and explanations; G4.3, Learner-reviewed AI tags, cards, quizzes and grading; G4.4, Recommendations, knowledge gaps and objectives; G4.5, AI contract evaluation, usage reporting and cost controls; G5.1, REST API, tokens and rate limiting.
+**Completed:** G0.1, Baseline audit and consolidation; G0.2, HTMX foundation and the standard list; G0.3, Soft delete and trash; G0.4, Manual tags; G0.5, Entry titles, optimistic locking, and draft safety; G0.6, Account and preferences; G1.1, Attachment post-processing and direct uploads; G1.2, Version history and restore; G1.3, Search and the command palette; G1.4, Internal links and backlinks; G1.5, Collections and bookmarks; G1.6, Entry templates and focus-mode editor; G1.7, RBAC sweep and database optimization; G1.8, Public site v2 and onboarding; G2.1, Learning events and daily aggregates; G2.2, Dashboard, heatmap and progress; G2.3, Streaks, milestones and goals; G2.4, Notifications service and study reminders; G2.5, Weekly reports and observability; G3.1, Roadmaps and prerequisites; G3.2, Study schedules; G3.3, Decks and cards; G3.4, Spaced-repetition scheduler and review sessions; G3.5, Retention and revision reminders; G3.6, Manual quizzes and self-assessment; G4.1, AI gateway and embeddings; G4.2, AI summaries and explanations; G4.3, Learner-reviewed AI tags, cards, quizzes and grading; G4.4, Recommendations, knowledge gaps and objectives; G4.5, AI contract evaluation, usage reporting and cost controls; G5.1, REST API, tokens and rate limiting; G5.2, Import and export.
 
 G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nightly rebuild, and an opt-out tracking control in Settings. Entry text and search terms are not included in event data. Its search follow-up also brings the 10k-entry palette eval under the 150 ms p95 budget.
 
 **G5.1 implementation:** the versioned REST API is available at `/api/v1/` when the `rest_api` feature flag is enabled. OpenAPI schema and the locally served interactive docs are at `/api/schema/` and `/api/docs/`. Settings provides personal API tokens with read/write scopes, optional expiry, one-time display, immediate revocation, and last-used tracking. The API currently exposes topics, entries, tags, collections, bookmarks, search, decks, cards, and due reviews. API writes use owner-scoped querysets and the existing RBAC checks; entry updates require `If-Match` and return 412 for stale versions. Create endpoints support `Idempotency-Key`; user-scoped request limits use the `api.rate_limit_per_min` setting. Login failures are rate limited using `auth.login_attempts_per_min` and `auth.lockout_minutes`.
 
-**Next:** G5.2, import and export. G5.1’s two-user ownership route-walk, token lifecycle, rate-limit, and OpenAPI response-conformance acceptance checks are implemented and pass in the focused API suite.
+**G5.2 implementation:** with `exports` and `imports` enabled, Settings links to private data export and import pages. Exports are built by Celery in JSON, Markdown ZIP, or PDF, stored in the configured private media backend, and downloaded through signed links that expire after `exports.link_ttl_minutes`. Imports accept Maarifa JSON, Markdown/Obsidian ZIP, and card CSV/TSV. They validate a dry-run preview before explicit confirmation, support skip/merge/rename duplicate strategies, sanitize Markdown, remap internal links, and reject unsafe archives. Daily beat cleanup deletes expired export files and abandoned import uploads. Settings rows control offered formats, size and archive-count limits; both flags ship off. Focused service, route and browser checks pass (74 tests). The full suite reports 1,788 passed and three unrelated existing failures: the flashcard review return-navigation browser check and two topic mobile visual baselines. WeasyPrint PDF rendering requires Pango 1.44 or newer on web/worker hosts; see the [WeasyPrint install guide](https://doc.courtbouillon.org/weasyprint/latest/first_steps.html#installation).
+
+**Next:** G5.3, PWA, offline and sync. G5.1’s two-user ownership route-walk, token lifecycle, rate-limit, and OpenAPI response-conformance acceptance checks pass in the focused API suite.
 
 | Slice | Name | Status | Merged | Notes |
 |---|---|---|---|---|
@@ -553,7 +576,7 @@ G2.1 adds privacy-scoped learning events, local-timezone daily aggregates, a nig
 | G4.4 | Recommendations, gaps, objectives | Done with concerns | 2026-12-19 | Owner-scoped Study next recommendations use recent owned activity and embeddings; stale/foreign content is filtered and dismissals persist. G3.6 evidence-backed gaps link to contributing quiz, confidence and review sources; topic objectives support manual editing and flagged AI suggestions. A labeled live quality corpus and configurable thresholds (0.8 relevance, 0.7 gap agreement, 0.85 objectives quality) are checked in; scores remain unmeasured because the local Claude CLI is unavailable. |
 | G4.5 | AI eval harness, cost dashboard, hardening | Done with concerns | 2026-12-19 | Per-capability offline golden contract gate with configurable thresholds and regression self-test; optional live labeled probes for all capabilities; nightly beat task and CI release gate; Settings-linked owner usage and consent pages; permission-gated operator cost dashboard with latest scores and model provenance, configurable token-rate estimates and persisted budget alerts. Live probes require `ai.eval.live=True` and local adapters; price rates require operator setup. |
 | G5.1 | REST API, tokens, rate limiting | Done with concerns | 2026-12-19 | Versioned DRF endpoints, session and hashed bearer tokens, locally served OpenAPI docs, per-user Redis limits, audited login lockout, entry `If-Match`, idempotency and Settings token management. All 10 API acceptance tests pass. The full gate still reports unrelated G1.7 latency and topic-page visual baseline failures in this local environment. |
-| G5.2 | Import and export | Todo | | |
+| G5.2 | Import and export | Done with concerns | 2026-12-19 | Owner-scoped async JSON/Markdown/PDF exports with private storage, expiring signed download links, daily cleanup, safe CSV card export, and JSON/Markdown/Obsidian/CSV imports with read-only previews and atomic duplicate strategies. Archive paths, compression ratios, expanded/member sizes, UTF-8, Markdown and YAML are validated before writes; internal links remap to destination IDs. Focused service, route, and browser tests pass; the full repository gate is being checked. PDF hosts need Pango 1.44+. |
 | G5.3 | PWA, offline and sync | Todo | | |
 | G5.4 | OAuth and MFA | Todo | | |
 | G5.5 | Swahili and English interface | Todo | | |

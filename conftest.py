@@ -34,7 +34,7 @@ def restore_seeded_rbac_catalog(request):
     request.getfixturevalue(
         'transactional_db' if 'live_server' in fixture_names else 'db'
     )
-    from core.models import Permission, Role
+    from core.models import FeatureFlag, Permission, Role, ScheduleConfig, Setting
     from learning_logs.models import EntryTemplate
 
     template_migration = importlib.import_module('learning_logs.migrations.0017_entrytemplate')
@@ -54,6 +54,12 @@ def restore_seeded_rbac_catalog(request):
         and EntryTemplate.objects.filter(
             is_system=True, owner__isnull=True, name='First learning note'
         ).exists()
+        and FeatureFlag.objects.filter(key__in={'exports', 'imports'}).count() == 2
+        and Setting.objects.filter(key__in={
+            'exports.formats', 'exports.max_mb', 'exports.link_ttl_minutes',
+            'imports.max_mb', 'imports.max_entries',
+        }, scope_type='global', scope_id=None).count() == 5
+        and ScheduleConfig.objects.filter(name='portability.cleanup').exists()
     )
     if catalog_exists:
         return
@@ -72,6 +78,7 @@ def restore_seeded_rbac_catalog(request):
     importlib.import_module('core.migrations.0027_g17_domain_permissions').seed_permissions(apps)
     importlib.import_module('core.migrations.0033_g36_quiz_defaults').seed(apps, None)
     importlib.import_module('core.migrations.0042_g51_api_defaults').seed(apps, None)
+    importlib.import_module('core.migrations.0043_g52_portability_defaults').seed(apps, None)
 
     EntryTemplate = apps.get_model('learning_logs', 'EntryTemplate')
     existing = set(EntryTemplate.objects.filter(

@@ -1,0 +1,25 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Import preview" %}: {{ job.source_name }}</h1>
+        {% if job.status == "complete" %}
+            <p role="status">{% trans "Import complete." %}</p>
+            <ul>{% for name, count in job.result_report.counts.items %}<li>{{ name }}: {{ count }}</li>{% endfor %}</ul>
+        {% else %}
+            <p>{% trans "Nothing has been written yet. Review the counts and conflicts, then confirm." %}</p>
+            <h2>{% trans "Items to import" %}</h2>
+            <ul>{% for name, count in job.preview_report.counts.items %}<li>{{ name }}: {{ count }}</li>{% empty %}<li>{% trans "No recognized data." %}</li>{% endfor %}</ul>
+            <h2>{% trans "Conflicts" %}</h2>
+            {% if job.preview_report.conflicts %}<ul>{% for conflict in job.preview_report.conflicts %}<li>{{ conflict.type }}: {{ conflict.name }}</li>{% endfor %}</ul>
+        {% else %}
+            <p>{% trans "No matching topics found." %}</p>
+        {% endif %}
+        {% if job.preview_report.warnings %}
+            <h2>{% trans "Warnings" %}</h2>
+            <ul>{% for warning in job.preview_report.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+        {% endif %}
+        <form method="post" class="card card-body">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">{% trans "Confirm import" %}</button></form>
+{% endif %}
+</div>
+{% endblock %}

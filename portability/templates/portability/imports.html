@@ -1,0 +1,21 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Import learning data" %}</h1>
+        <p>{% trans "Upload a Maarifa JSON export, Markdown/Obsidian ZIP, or card CSV/TSV. A preview is shown before any data is written." %}</p>
+        <form method="post"
+              enctype="multipart/form-data"
+              class="card card-body mb-4">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">{% trans "Preview import" %}</button></form>
+        <h2>{% trans "Recent imports" %}</h2>
+        <ul class="list-group">
+            {% for job in jobs %}
+                <li class="list-group-item">
+                    <a href="{% url 'portability:import_preview' job.pk %}">{{ job.source_name }}</a> · {{ job.get_status_display }}
+                </li>
+            {% empty %}
+                <li class="list-group-item">{% trans "No imports yet." %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}

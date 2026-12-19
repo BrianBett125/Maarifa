@@ -1,0 +1,28 @@
+{% extends "learning_logs/base.html" %}
+{% load i18n %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Export your learning data" %}</h1>
+        <p>{% trans "Create a private download of your active topics, notes, tags, links, collections, bookmarks, cards, and goals." %}</p>
+        <form method="post" class="card card-body mb-4">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">{% trans "Create export" %}</button></form>
+        <h2>{% trans "Recent exports" %}</h2>
+        <ul class="list-group">
+            {% for job in jobs %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ job.get_format_display }} · {{ job.get_status_display }} · {{ job.created_at }}</span>
+                    {% if job.download_url %}
+                        <a class="mf-btn mf-btn--secondary" href="{{ job.download_url }}">{% trans "Download" %}</a>
+                    {% elif job.status == "ready" %}
+                        <span>{% trans "Download expired" %}</span>
+                    {% elif job.status == "failed" %}
+                        <span>{% trans "Export failed" %}</span>
+                    {% else %}
+                        <a href="{% url 'portability:export_status' job.pk %}">{% trans "Preparing" %}</a>
+                    {% endif %}
+                </li>
+            {% empty %}
+                <li class="list-group-item">{% trans "No exports yet." %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}

@@ -1162,10 +1162,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `exports.formats`, `exports.max_mb`, `exports.link_ttl_minutes` (30), `imports.max_mb`, `imports.max_entries`; flags `exports`, `imports`.
 - **Edge cases:** EC-43.
 - **Acceptance:**
-  - [ ] JSON export re-imports to an equivalent state (round-trip eval).
-  - [ ] Only formats listed in `exports.formats` are offered.
-  - [ ] A malicious zip is rejected with a clear message and writes nothing.
-  - [ ] Expired export links stop working.
+  - [x] JSON export re-imports to an equivalent state (round-trip eval).
+  - [x] Only formats listed in `exports.formats` are offered.
+  - [x] A malicious zip is rejected with a clear message and writes nothing.
+  - [x] Expired export links stop working and cleanup removes expired private artifacts.
 - **Tests / evals:** gate (limits, traversal, dry-run writes nothing, duplicate strategies, signed URL expiry). **Corpus eval: export/import round trip for JSON, Markdown and CSV.**
 - **Old ref:** 73.
 
@@ -1663,7 +1663,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G4.4 | Recommendations, gaps, objectives | Done with concerns | 2026-12-19 | Owner-scoped Study next recommendations use recent owned activity and embeddings; stale/foreign content is filtered and dismissals persist. G3.6 evidence-backed gaps link to contributing quiz, confidence and review sources; topic objectives support manual editing and flagged AI suggestions. Labeled live quality corpus and configurable thresholds (0.8 relevance, 0.7 gap agreement, 0.85 objectives quality) are checked in; model scores remain unmeasured because the local Claude CLI is unavailable. |
 | G4.5 | AI eval harness, cost dashboard, hardening | Done with concerns | 2026-12-19 | Per-capability offline golden-contract eval with configurable thresholds and regression self-test; optional live labeled probes for all capabilities; nightly ScheduleConfig task and CI release gate; Settings-linked owner usage and consent pages; permission-gated operator dashboard with latest quality scores and model provenance; configurable token-rate estimates and persisted rolling budget alerts. Live quality evals require `ai.eval.live=True` and local adapters; cost estimates require operator-supplied rates. Test suites were not run in this session. |
 | G5.1 | REST API, tokens, rate limiting | Done with concerns | 2026-12-19 | Versioned DRF resources, session and hashed bearer auth, sidecar OpenAPI docs, Redis user throttles, audited login lockout, ETags, idempotency, and token settings UI. Ten focused API acceptance tests pass. The full local gate still reports unrelated G1.7 latency and two topic-page visual baseline failures. |
-| G5.2 | Import and export | Todo | | |
+| G5.2 | Import and export | Done with concerns | 2026-12-19 | Owner-scoped Celery JSON/Markdown/PDF exports to private storage with expiring signed downloads and daily artifact cleanup; dry-run JSON, Markdown/Obsidian, and CSV/TSV card imports with atomic skip/merge/rename confirmation. Safe archive path, ratio, member/total size, UTF-8, safe YAML, Markdown sanitization, object remapping, and no-write preview checks. Focused service/route/browser suite: 74 passed. Full suite: 1,788 passed, 3 unrelated failures (flashcard review return-navigation timeout and two topic mobile visual baselines). Ruff, djlint, Django system and migration checks pass. PDF rendering requires Pango 1.44+ on web/worker hosts. |
 | G5.3 | PWA, offline and sync | Todo | | |
 | G5.4 | OAuth and MFA | Todo | | |
 | G5.5 | Swahili and English interface | Todo | | |

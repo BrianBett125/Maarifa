@@ -267,6 +267,7 @@ def test_initial_schedules_have_expected_activation_state():
             'notifications.reminder_sweep', 'analytics.weekly_report',
             'analytics.retention_compute',
             'ai.quality_eval',
+            'portability.cleanup',
         }:
             assert row.enabled is True
             continue
@@ -279,6 +280,7 @@ def test_initial_schedules_have_expected_activation_state():
         'notifications.reminder_sweep', 'analytics.weekly_report',
         'analytics.retention_compute',
         'ai.quality_eval',
+        'portability.cleanup',
     }
     assert seeded['notifications.reminder_sweep'].task == 'notifications.tasks.sweep_due_reviews'
     assert seeded['analytics.retention_compute'].task == 'analytics.tasks.compute_retention'
