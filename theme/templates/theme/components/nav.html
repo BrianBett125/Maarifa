@@ -6,7 +6,7 @@ plus account/logout controls. Anonymous visitors get a responsive public
 masthead. No account switcher or notification controls are shown because the
 application has no such routes or data sources.
 {% endcomment %}
-{% load i18n maarifa %}
+{% load i18n maarifa static %}
 {% if user.is_authenticated %}
   <div class="mf-workspace-nav" data-nav-root>
     <nav class="mf-sidebar" id="workspace-navigation" aria-label="Primary navigation" data-nav-sidebar>
@@ -17,6 +17,10 @@ application has no such routes or data sources.
 
       <p class="mf-sidebar__section">Learning space</p>
       <ul class="mf-sidebar__links">
+        {% feature_enabled "tasks" as show_tasks %}
+        {% if show_tasks %}<li><a class="mf-sidebar__link" href="{% url 'productivity:tasks' %}"{% if request.resolver_match.namespace == 'productivity' and request.resolver_match.url_name in 'tasks task_edit task_transition' %} aria-current="page"{% endif %}><span aria-hidden="true">☷</span><span>{% trans "Tasks" %}</span></a></li>{% endif %}
+        {% feature_enabled "calendar" as show_calendar %}
+        {% if show_calendar %}<li><a class="mf-sidebar__link" href="{% url 'productivity:calendar_settings' %}"{% if request.resolver_match.url_name == 'calendar_settings' %} aria-current="page"{% endif %}><span aria-hidden="true">▦</span><span>{% trans "Calendar" %}</span></a></li>{% endif %}
         {% feature_enabled "dashboard" as show_dashboard %}
         {% if show_dashboard %}<li><a class="mf-sidebar__link" href="{% url 'dashboard:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}><span aria-hidden="true">◷</span><span>{% trans "Dashboard" %}</span></a></li>{% endif %}
         {% feature_enabled "roadmaps" as show_roadmaps %}
@@ -95,10 +99,22 @@ application has no such routes or data sources.
               aria-expanded="false" aria-label="Open navigation" data-nav-toggle>
         {% include "theme/components/icon.html" with name="menu" extra_class="mf-icon--lg" only %}
       </button>
-      <div class="mf-topbar__context">
+      <div class="mf-topbar__context d-none d-sm-grid">
         <span class="mf-topbar__eyebrow">LEARNING WORKSPACE</span>
         <span class="mf-topbar__title">Personal knowledge base</span>
       </div>
+      {% feature_enabled "pomodoro" as show_pomodoro %}
+      {% if show_pomodoro %}
+        <details>
+          <summary class="mf-btn mf-btn--ghost mf-btn--sm" aria-label="{% trans 'Focus timer' %}"><span aria-hidden="true">◷</span></summary>
+          <div class="mf-card" id="pomodoro-popover" data-pomodoro-root hx-get="{% url 'productivity:pomodoro_state' %}?target_id=pomodoro-popover" hx-trigger="revealed once" hx-swap="innerHTML">
+            <span>{% trans "Loading focus timer" %}</span>
+          </div>
+          <a href="{% url 'productivity:focus' %}">{% trans "Open focus timer" %}</a>
+        </details>
+        {% trans "Focus session complete. Time for a break." as break_prompt %}{{ break_prompt|json_script:"pomodoro-break" }}
+        <script src="{% static 'productivity/pomodoro.js' %}" defer></script>
+      {% endif %}
       <form action="{% url 'core:set_theme' %}" method="post" hx-post="{% url 'core:set_theme' %}" hx-swap="none" data-theme-form>
         {% csrf_token %}
         <input type="hidden" name="theme" value="{{ request.ui_preferences.theme|default:'system' }}" data-theme-value>

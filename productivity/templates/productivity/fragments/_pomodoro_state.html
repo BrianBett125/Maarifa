@@ -1,0 +1,33 @@
+{% load i18n %}
+{% if session %}
+    {% if session.paused_at %}
+        <p role="status">{% trans "Focus session paused" %}</p>
+        <form method="post" action="{% url 'productivity:pomodoro_resume' %}" hx-post="{% url 'productivity:pomodoro_resume' %}" hx-target="#{{ target_id|default:'pomodoro' }}" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="target_id" value="{{ target_id|default:'pomodoro' }}">
+            <button type="submit">{% trans "Resume focus" %}</button>
+        </form>
+        <form method="post" action="{% url 'productivity:pomodoro_stop' %}" hx-post="{% url 'productivity:pomodoro_stop' %}" hx-target="#{{ target_id|default:'pomodoro' }}" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="target_id" value="{{ target_id|default:'pomodoro' }}">
+            <button name="completed" value="false" type="submit">{% trans "Stop" %}</button>
+        </form>
+    {% else %}
+        <p role="status">{% trans "Focus session in progress" %}: <time data-countdown aria-live="off"></time></p>
+        <span data-ends="{{ ends_at|date:'c' }}"></span>
+        <form method="post" action="{% url 'productivity:pomodoro_pause' %}" hx-post="{% url 'productivity:pomodoro_pause' %}" hx-target="#{{ target_id|default:'pomodoro' }}" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="target_id" value="{{ target_id|default:'pomodoro' }}">
+            <button type="submit">{% trans "Pause" %}</button>
+        </form>
+        <form data-pomodoro-stop method="post" action="{% url 'productivity:pomodoro_stop' %}" hx-post="{% url 'productivity:pomodoro_stop' %}" hx-target="#{{ target_id|default:'pomodoro' }}" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="target_id" value="{{ target_id|default:'pomodoro' }}">
+            <button name="completed" value="true" type="submit">{% trans "Finish focus" %}</button>
+            <button name="completed" value="false" type="submit">{% trans "Stop" %}</button>
+        </form>
+    {% endif %}
+{% else %}
+    {% if just_completed %}<p role="status">{% blocktrans with minutes=break_minutes %}Focus session complete. Take a {{ minutes }} minute break.{% endblocktrans %}</p>{% endif %}
+    <p>{% trans "Ready for a focus session?" %}</p>
+    <form method="post" action="{% url 'productivity:pomodoro_start' %}" hx-post="{% url 'productivity:pomodoro_start' %}" hx-target="#{{ target_id|default:'pomodoro' }}" hx-swap="innerHTML">
+        {% csrf_token %}<input type="hidden" name="target_id" value="{{ target_id|default:'pomodoro' }}">
+        <button type="submit">{% trans "Start focus" %}</button>
+    </form>
+{% endif %}

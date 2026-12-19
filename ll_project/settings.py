@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     # my apps.
     "core",
     "analytics",
+    "productivity.apps.ProductivityConfig",
     "paths.apps.PathsConfig",
     "assessment.apps.AssessmentConfig",
     "services.llm.apps.LLMConfig",

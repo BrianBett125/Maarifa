@@ -1,0 +1,30 @@
+{% load i18n %}
+<li>
+    <article>
+        <h3>{{ task.title }}</h3>
+        {% if task.notes %}<p>{{ task.notes }}</p>{% endif %}
+        {% if task.due_at %}<p><time datetime="{{ task.due_at|date:'c' }}">{{ task.due_at }}</time></p>{% endif %}
+        <p>{% trans "Status" %}: {{ task.workflow_state.name|default:_("Todo") }}</p>
+        <form method="post"
+              action="{% url 'productivity:task_transition' task.pk %}"
+              hx-post="{% url 'productivity:task_transition' task.pk %}"
+              hx-target="closest li"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            <label for="task-state-{{ task.pk }}">{% trans "Move task to" %}</label>
+            <select id="task-state-{{ task.pk }}" name="to_state">
+                {% for edge in transitions %}<option value="{{ edge.to_name }}">{{ edge.label }}</option>{% endfor %}
+            </select>
+            <button type="submit"{% if not transitions %} disabled{% endif %}>{% trans "Update status" %}</button>
+        </form>
+        <p><a href="{% url 'productivity:task_edit' task.pk %}">{% trans "Edit" %}</a></p>
+        <form method="post"
+              action="{% url 'productivity:task_delete' task.pk %}"
+              hx-post="{% url 'productivity:task_delete' task.pk %}"
+              hx-target="closest li"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            <button type="submit">{% trans "Delete" %}</button>
+        </form>
+    </article>
+</li>

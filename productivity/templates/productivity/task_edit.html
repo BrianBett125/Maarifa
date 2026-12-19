@@ -1,0 +1,2 @@
+{% extends "theme/base.html" %}{% load i18n %}{% block title %}{% trans "Edit task" %} | Maarifa{% endblock %}{% block content %}<div class="container py-4"><h1>{% trans "Edit task" %}</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">{% trans "Save task" %}</button></form><form method="post" action="{% url 'productivity:task_delete' task.pk %}">{% csrf_token %}<button type="submit">{% trans "Delete task" %}</button></form></div>{% endblock %}

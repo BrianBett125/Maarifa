@@ -48,6 +48,14 @@
         <a class="mf-btn mf-btn--ghost" href="{% url 'llm:consent' %}">{% trans "Manage AI consent" %}</a>
       </section>
 
+      {% if tasks_enabled %}<section aria-labelledby="settings-tasks-heading"><h2 id="settings-tasks-heading">{% trans "Tasks" %}</h2>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'productivity:tasks' %}">{% trans "Manage tasks" %}</a></section>{% endif %}
+      {% if pomodoro_enabled %}<section aria-labelledby="settings-pomodoro-heading"><h2 id="settings-pomodoro-heading">{% trans "Pomodoro" %}</h2>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'productivity:focus' %}">{% trans "Open focus timer" %}</a></section>{% endif %}
+      {% if calendar_enabled %}<section aria-labelledby="settings-calendar-heading"><h2 id="settings-calendar-heading">{% trans "Calendar" %}</h2>
+        <p>{% trans "Subscribe to your private learning schedule feed." %}</p>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'productivity:calendar_settings' %}">{% trans "Manage calendar feed" %}</a></section>{% endif %}
+
       <section aria-labelledby="settings-security-heading">
         <h2 id="settings-security-heading">Security</h2>
         <p>Manage your authenticator app, connected accounts, and signed-in devices.</p>

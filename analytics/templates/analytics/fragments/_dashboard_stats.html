@@ -1,6 +1,25 @@
 {% load i18n %}
 {% trans "Untitled entry" as untitled_entry %}
 <div id="dashboard-stats" class="mf-dashboard" aria-live="polite">
+    {% if upcoming_tasks is not None %}
+      <section class="mf-card mf-dashboard__panel" aria-labelledby="upcoming-tasks-heading">
+        <h2 id="upcoming-tasks-heading">{% trans "Upcoming tasks" %}</h2>
+        {% if upcoming_tasks %}
+          <ul>
+            {% for task in upcoming_tasks %}
+              <li>
+                <strong>{{ task.title }}</strong>
+                {% if task.due_at %}<span>{{ task.due_at|date:"DATETIME_FORMAT" }}</span>{% endif %}
+                <span class="mf-badge">{{ task.workflow_state.name }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>{% trans "No open tasks yet." %}</p>
+        {% endif %}
+        <a class="mf-btn mf-btn--secondary" href="{% url 'productivity:tasks' %}">{% trans "View all tasks" %}</a>
+      </section>
+    {% endif %}
     {% if ai_recommendations_enabled or ai_gaps_enabled %}
       <section class="mf-card mf-dashboard__panel" aria-labelledby="study-next-heading">
         <p class="mf-page-header__eyebrow">{% trans "PERSONALIZED LEARNING" %}</p>

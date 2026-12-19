@@ -1249,17 +1249,17 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Objective:** learning fits into the learner's day.
 - **B:**
   - **Calendar:** `CalendarLink(user, token_hash, last_fetched_at, revoked_at)`; an iCal feed at a secret per-user URL (revocable, regenerable) containing lesson deadlines, schedule items and goal windows. Google Calendar push is deferred (ADR).
-  - **Tasks:** `Task(user, title, notes, due_at, source topic|lesson null, workflow_state)` with a seeded `task` workflow (Todo, Doing, Done); owner-scoped; shown on the dashboard.
-  - **Pomodoro:** `StudySession` (created in G2.1) gains start/stop endpoints with **server-authoritative timestamps** (the client timer is display only and survives reloads); abandoned sessions are auto-closed by a sweep after `pomodoro.max_minutes`, counting only elapsed time; completion emits `LearningEvent`s.
-- **Contract (key entries):** `calendar_feed` GET `/calendar/<token>.ics`; `tasks` CRUD + `task_transition`; `pomodoro_start` POST, `pomodoro_stop` POST, `pomodoro_state` GET.
+  - **Tasks:** `Task(user, title, notes, due_at, source topic|lesson null, workflow_state)` with a seeded `task` workflow (Todo, Doing, Done); owner-scoped; the dashboard shows the five nearest open tasks when the flag is enabled.
+  - **Pomodoro:** `StudySession` (created in G2.1) gains start, pause, resume and stop endpoints with **server-authoritative timestamps** (the client timer is display only and survives reloads); paused intervals do not count; abandoned sessions are auto-closed by a sweep after `pomodoro.max_minutes`; completion emits `LearningEvent`s.
+- **Contract (key entries):** `calendar_feed` GET `/calendar/<token>.ics`; `tasks` CRUD + `task_transition`; `pomodoro_start`, `pomodoro_pause`, `pomodoro_resume`, `pomodoro_stop` POST; `pomodoro_state` GET.
 - **F:** Tasks page (quick add, HTMX status transitions); Settings -> Calendar (copy feed URL, regenerate); Pomodoro panel (header popover and focus-mode corner; start/pause/stop; break prompts; optional sound off by default; browser notification only with permission); respects reduced motion.
 - **Config:** `task` workflow; `pomodoro.default_minutes` (25), `pomodoro.break_minutes` (5), `pomodoro.long_break_minutes` (15), `pomodoro.max_minutes` (120); flags `tasks`, `pomodoro`, `calendar`.
 - **Edge cases:** EC-12, EC-29.
 - **Acceptance:**
-  - [ ] The iCal feed contains the user's deadlines; regenerating the token kills the old URL.
-  - [ ] A completed Pomodoro appears in analytics; an abandoned one is handled by the documented rule.
-  - [ ] Task state follows its workflow; tasks are owner-scoped.
-- **Tests / evals:** gate (feed contents and token lifecycle, session recording and auto-close, workflow-driven tasks, isolation).
+  - [x] The iCal feed contains the user's deadlines; regenerating the token kills the old URL.
+  - [x] A completed Pomodoro appears in analytics; an abandoned one is handled by the documented rule.
+  - [x] Task state follows its workflow; tasks are owner-scoped and shown on the dashboard behind the task flag.
+- **Tests / evals:** full suite passes (1,882 passed, 14 warnings, 95.14% coverage); browser accessibility/responsive and visual lanes pass; feed contents and token lifecycle, session recording and auto-close, workflow-driven tasks, dashboard ownership, and isolation are covered.
 - **Old ref:** 75, 76, 77.
 
 ### G5.8 Final hardening and scalable deployment
@@ -1627,6 +1627,14 @@ Each has a default the agent may proceed with unless Brian overrides it. Only OD
 
 ---
 
+### G5.7 implementation contract
+
+- `GET /tasks/` is login required and returns 404 unless `tasks` is enabled. `POST /tasks/` creates an owner-scoped task; `POST /tasks/<id>/edit/` and `/delete/` mutate only an owned task; `POST /tasks/<id>/transition/` moves only through configured `task` workflow edges. HTMX mutations return the affected list item.
+- `GET /settings/calendar/` is login required and gated by `calendar`. `POST /settings/calendar/regenerate/` revokes the previous active link, issues a high-entropy URL token, stores only SHA-256, and shows the URL once. `GET /calendar/<token>.ics` is an unauthenticated read-only feed; unknown, revoked, or disabled links return 404. Responses are private and no-store. Feed events cover owned lesson due dates, active schedule items, and the next 31 days of daily/weekly goal windows. Calendar token paths are redacted in request logs.
+- `GET /pomodoro/` returns server state; `POST /pomodoro/start/`, `/pause/`, `/resume/`, and `/stop/` require login and the `pomodoro` flag. Server timestamps define elapsed seconds, bounded by `pomodoro.max_minutes`; paused intervals do not count and focus completion requires the configured default duration. A user-row lock serializes active-session creation. Each stop emits `study.session` through the analytics event service and writes the associated `StudySession`.
+- Celery task `productivity.tasks.sweep_pomodoros` runs every five minutes and closes over-age sessions at the configured cap. Runtime defaults are 25/5/15/120 minutes. Task lifecycle seed is Todo → Doing → Done, with Pause and Reopen edges.
+- iCalendar output is RFC 5545 text with escaped values, UTF-8-safe 75-octet line folding, stable event UIDs, UTC timestamps, and local all-day dates. No calendar dependency is added.
+
 ## 18. Status tracker
 
 The agent updates this table when a slice merges (and mirrors it in the README). Statuses: `Todo`, `In progress`, `Done`, `Blocked`.
@@ -1669,7 +1677,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G5.4 | OAuth and MFA | Done | 2026-12-19 | Deployment-wide Google/GitHub credentials, PKCE and state, verified-email linking rules, one-time TOTP/recovery code validation, role-enforced MFA, and immediate single-session revocation. Account and G5.4 tests plus OAuth policy eval pass. |
 | G5.5 | Swahili and English interface | Done with concerns | 2026-12-19 | Language preference/cookie selection, locale-specific notification and system entry templates, selected marked Swahili strings, catalog compile gate, and 320px pseudo-locale check. 58 focused tests pass. 29 of 896 extracted application messages are translated; most screens remain English, and the accepted implementation does not yet provide whole-product Swahili. |
 | G5.6 | Backups, privacy, account deletion | Done with concerns | 2026-12-19 | Nightly encrypted PostgreSQL/private-media backup with 30-day retention, disposable database/media restore verification, live data inventory, re-authenticated 14-day account-deletion grace/cancel, deletion table walk, and Kenya DPA engineering map. Focused tests: 66 passed; CI-equivalent scratch restore verified 84 tables and media bytes. OD-7 owner-written policy/terms remain unpublished; production secret and private S3-compatible storage setup remains an operator step. |
-| G5.7 | Calendar, tasks, Pomodoro | Todo | | |
+| G5.7 | Calendar, tasks, Pomodoro | Done | 2026-12-19 | Owner-scoped workflow tasks with dashboard summary, hashed revocable iCalendar feed, server-timed pause/resume Pomodoro sessions, analytics events, and five-minute abandonment sweep. Full suite: 1,882 passed, 14 warnings, 95.14% coverage; browser accessibility/responsive and visual checks pass. CI lint, contrast, asset budgets, migration check, AI contract gate, and encrypted backup restore pass. |
 | G5.8 | Final hardening and scalable deployment | Todo | | |
 | G6.1 | Spaces and sharing | Todo | | |
 | G6.2 | Groups and comments | Todo | | |
