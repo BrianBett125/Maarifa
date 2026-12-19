@@ -59,7 +59,7 @@ def test_unknown_template_fails_softly_and_is_audited(monkeypatch):
 def test_non_email_template_is_refused(monkeypatch):
     monkeypatch.setattr(
         "notifications.rendering.render_notification",
-        lambda *_args: RenderedNotification("push", "", "message"),
+        lambda *_args, **_kwargs: RenderedNotification("push", "", "message"),
     )
     with pytest.raises(ValueError, match="not an email"):
         rendered_email(

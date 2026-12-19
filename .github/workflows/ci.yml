@@ -3,6 +3,13 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: Deploy the main-branch commit to Scalingo after all CI gates pass
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +48,7 @@ jobs:
       # Both are throwaway test-only values; no real secret is used here.
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-9f3c1a7e5b2d8046c9f1a3e7
       SETTINGS_ENCRYPTION_KEY: aGcmAI1nQM9RczIOB2jVt2nqf3OFfIRQHCZlSkyhst0=
+      BACKUP_ENCRYPTION_KEYS: uongEDc-zG46KPfdkSNzwhXuTkMErI4EwsQUcIGJXm4=
       DJANGO_DEBUG: "True"
       DATABASE_URL: postgres://maarifa:maarifa@127.0.0.1:5432/maarifa
       REDIS_URL: redis://127.0.0.1:6379/0
@@ -55,8 +63,18 @@ jobs:
         run: >-
           python -m pip install --upgrade pip &&
           python -m pip install -r requirements-dev.txt
-      - name: Install gettext
-        run: sudo apt-get update && sudo apt-get install -y gettext
+      - name: Install gettext and PostgreSQL 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl gettext gnupg
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo gpg --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+          pg_dump --version
       - name: Check and compile Swahili catalog
         run: >-
           python bin/check_sw_catalog.py &&
@@ -66,7 +84,7 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Lint templates
-        run: djlint accounts/templates api/templates core/templates learning_logs/templates portability/templates services/llm/templates theme/templates analytics/templates/analytics/fragments/_dashboard_stats.html --lint
+        run: djlint accounts/templates api/templates core/templates learning_logs/templates portability/templates privacy/templates services/llm/templates theme/templates analytics/templates/analytics/fragments/_dashboard_stats.html --lint
       - name: Check theme contrast
         run: python bin/check_theme_contrast.py
       - name: Check theme asset budgets
@@ -75,6 +93,8 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Run AI contract eval release gate
         run: python manage.py migrate --noinput && python manage.py run_ai_quality_evals --self-test
+      - name: Verify encrypted backup restore against scratch databases
+        run: python bin/verify_backup_restore.py
       - name: Run tests
         run: pytest --cov --cov-report=term-missing --cov-fail-under=95
 
@@ -108,6 +128,7 @@ jobs:
     env:
       DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-9f3c1a7e5b2d8046c9f1a3e7
       SETTINGS_ENCRYPTION_KEY: aGcmAI1nQM9RczIOB2jVt2nqf3OFfIRQHCZlSkyhst0=
+      BACKUP_ENCRYPTION_KEYS: uongEDc-zG46KPfdkSNzwhXuTkMErI4EwsQUcIGJXm4=
       DJANGO_DEBUG: "True"
       DATABASE_URL: postgres://maarifa:maarifa@127.0.0.1:5432/maarifa
       REDIS_URL: redis://127.0.0.1:6379/0
@@ -132,13 +153,22 @@ jobs:
         run: pytest -m "browser and visual"
 
   deploy:
-    name: Deploy template
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Deploy to Scalingo
+    needs: [test, browser]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_production
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: scalingo-production
+      cancel-in-progress: false
     environment: production
     steps:
-      - name: Deployment placeholder
-        run: >-
-          echo "Add provider deployment commands here after production credentials
-          and release approval are configured."
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Deploy the tested commit
+        env:
+          SCALINGO_API_TOKEN: ${{ secrets.SCALINGO_API_TOKEN }}
+          SCALINGO_APP_NAME: ${{ vars.SCALINGO_APP_NAME }}
+          SCALINGO_API_URL: ${{ vars.SCALINGO_API_URL }}
+        run: python bin/deploy_scalingo.py

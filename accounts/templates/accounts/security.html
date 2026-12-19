@@ -4,7 +4,8 @@
 {% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'theme/css/auth.css' %}">{% endblock head %}
 {% block content %}
   <div class="mf-narrow">
-    <header class="mf-page-header"><p class="mf-auth-card__eyebrow">ACCOUNT</p><h1>Security</h1><p>Manage sign-in methods, two-factor authentication, and devices.</p></header>
+    <header class="mf-page-header"><p class="mf-auth-card__eyebrow">ACCOUNT</p><h1>Security</h1>
+      <p>Manage sign-in methods, two-factor authentication, and devices.</p></header>
     <section class="mf-card mf-security-card" aria-labelledby="mfa-heading">
       <h2 id="mfa-heading">Two-factor authentication</h2>
       {% if mfa_required %}<p class="mf-alert mf-alert--info" role="status">Your account role requires an authenticator app.</p>{% endif %}

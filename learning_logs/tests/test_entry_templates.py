@@ -51,7 +51,9 @@ def enable_templates():
 
 
 def test_seven_system_templates_are_seeded_and_renderable():
-    templates = list(EntryTemplate.objects.filter(is_system=True, owner__isnull=True))
+    templates = list(EntryTemplate.objects.filter(
+        is_system=True, owner__isnull=True, locale='en'
+    ))
     assert len(templates) == 7
     assert {row.name for row in templates} == {
         'Cornell notes', 'Feynman technique', 'Daily learning log',
@@ -68,7 +70,7 @@ def test_seven_system_templates_are_seeded_and_renderable():
 def test_new_entry_prefills_a_visible_system_template(client, user, topic):
     enable_templates()
     client.force_login(user)
-    row = EntryTemplate.objects.get(name='Daily learning log')
+    row = EntryTemplate.objects.get(name='Daily learning log', locale='en')
     response = client.get(reverse('learning_logs:new_entry', args=[topic.pk]), {'template': row.pk})
     assert response.status_code == 200
     assert '# Today I learned' in response.content.decode()

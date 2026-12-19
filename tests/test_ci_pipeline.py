@@ -51,7 +51,7 @@ def test_ci_workflow_blocks_on_lint_migration_drift_and_tests():
 def test_ci_workflow_lints_templates():
     test_job = _workflow().split('\n  deploy:', maxsplit=1)[0]
 
-    assert 'djlint accounts/templates api/templates core/templates learning_logs/templates portability/templates' in test_job
+    assert 'djlint accounts/templates api/templates core/templates learning_logs/templates portability/templates privacy/templates' in test_job
 
 
 def test_ci_runs_theme_contrast_and_asset_budget_gates():
@@ -69,6 +69,14 @@ def test_ci_runs_separate_browser_accessibility_responsive_and_visual_lanes():
     assert 'browser and visual' in workflow
 
 
+def test_ci_checks_the_privacy_backup_restore_before_the_test_suite():
+    workflow = _workflow()
+    assert 'postgresql-client-17' in workflow
+    assert 'BACKUP_ENCRYPTION_KEYS:' in workflow
+    assert 'python bin/verify_backup_restore.py' in workflow
+    assert workflow.index('python bin/verify_backup_restore.py') < workflow.index('pytest --cov')
+
+
 def test_ci_workflow_enforces_the_coverage_floor():
     """The coverage step is the mechanism behind the README badge: the signal
     lane the badge script measures, gated so it cannot drift down unnoticed."""
@@ -78,19 +86,32 @@ def test_ci_workflow_enforces_the_coverage_floor():
     assert '--cov-fail-under=95' in test_job
 
 
-def test_deploy_template_waits_for_a_successful_main_push():
+def test_scalingo_deploy_requires_manual_main_dispatch_and_all_ci_gates():
     workflow = _workflow()
     deploy_job = workflow.split('\n  deploy:', maxsplit=1)[1]
 
-    assert 'needs: test' in deploy_job
-    assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in deploy_job
+    assert 'workflow_dispatch:' in workflow
+    assert 'deploy_production' in workflow
+    assert 'needs: [test, browser]' in deploy_job
+    assert "github.event_name == 'workflow_dispatch'" in deploy_job
+    assert "github.ref == 'refs/heads/main'" in deploy_job
     assert 'environment: production' in deploy_job
+    assert 'python bin/deploy_scalingo.py' in deploy_job
+    assert 'Deployment placeholder' not in deploy_job
 
 
 def test_requirements_pin_the_ci_linter():
     requirements = (PROJECT_ROOT / 'requirements.txt').read_text(encoding='utf-8')
 
     assert 'ruff==' in requirements
+
+
+def test_wsgi_and_asgi_deployment_entrypoints_import():
+    """Both configured web-server entrypoints must initialize successfully."""
+    from importlib import import_module
+
+    assert callable(import_module('ll_project.wsgi').application)
+    assert callable(import_module('ll_project.asgi').application)
 
 
 def test_migration_guard_fails_for_uncommitted_model_changes(tmp_path):

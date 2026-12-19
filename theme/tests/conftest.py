@@ -20,6 +20,8 @@ from datetime import datetime, timezone as dt_timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from unittest.mock import patch
+
 import pytest
 from django.conf import settings
 from django.template.loader import render_to_string
@@ -40,6 +42,15 @@ _CONTENT_TYPES = {
     '.svg': 'image/svg+xml',
     '.woff2': 'font/woff2',
 }
+
+
+def _render_theme_template(*args, **kwargs):
+    """Render synthetic browser fixtures without live feature-flag queries."""
+    with (
+        patch("core.config._load_flag_row", return_value=None),
+        patch("accounts.context_processors.oauth_providers_enabled", return_value=[]),
+    ):
+        return render_to_string(*args, **kwargs)
 
 
 @pytest.fixture
@@ -155,7 +166,7 @@ def theme_test_page(page, test_page_templates):
     lane needs no Postgres and never trips Django's sync/async guard -- which is
     exactly what a real ``live_server`` would do under Playwright's event loop.
     """
-    return _serve_theme_page(page, render_to_string('theme/test_page.html'))
+    return _serve_theme_page(page, _render_theme_template('theme/test_page.html'))
 
 
 @pytest.fixture
@@ -169,7 +180,7 @@ def styleguide_page(page):
     shipped system rather than a facsimile, and the page carries a light section
     and a dark section, so one pass covers both themes.
     """
-    return _serve_theme_page(page, render_to_string('theme/styleguide.html'))
+    return _serve_theme_page(page, _render_theme_template('theme/styleguide.html'))
 
 
 @pytest.fixture
@@ -192,7 +203,7 @@ def home_page(page):
     request = RequestFactory().get('/')
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=False, username='')
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/index.html',
         {
             'user': user,
@@ -276,7 +287,7 @@ def dashboard_page(page):
         'has_activity': True, 'progress_charts': True,
     }
     with patch('core.config.feature_enabled', side_effect=lambda key, **_kwargs: key == 'dashboard'):
-        html = render_to_string('analytics/dashboard.html', context, request=request)
+        html = _render_theme_template('analytics/dashboard.html', context, request=request)
     return _serve_theme_page(page, html)
 
 
@@ -319,7 +330,7 @@ def palette_page(page):
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=True, pk=1, id=1, username='learner')
     with patch('core.config.feature_enabled', side_effect=lambda key, **kwargs: key in {'search', 'command_palette'}):
-        html = render_to_string('theme/base.html', {
+        html = _render_theme_template('theme/base.html', {
             'user': user, 'request': request, 'messages': [], 'csrf_token': '',
         }, request=request)
     return _serve_theme_page(page, html)
@@ -360,7 +371,7 @@ def table_page(page):
     request = RequestFactory().get('/topics/')
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/topics.html',
         {
             'page_obj': paginator.get_page(1),
@@ -398,7 +409,7 @@ def trash_page(page):
             deleted_at=now, days_left=29,
         ),
     ]
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/trash.html',
         {
             'items': items,
@@ -452,7 +463,7 @@ def topic_capture_page(page, request):
             form = TopicForm()
         context = {'topic': topic, 'form': form}
 
-    html = render_to_string(
+    html = _render_theme_template(
         template_name,
         {**context, 'user': user, 'request': req, 'messages': []},
         request=req,
@@ -472,7 +483,7 @@ def tag_input_page(page):
     request = RequestFactory().get('/new_topic/')
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/new_topic.html',
         {
             'form': TopicForm(),
@@ -497,7 +508,7 @@ def tag_management_page(page):
     request = RequestFactory().get('/tags/')
     request.resolver_match = resolve(request.path_info)
     user = SimpleNamespace(is_authenticated=True, username='learner')
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/tags.html',
         {
             'tags': [
@@ -538,7 +549,7 @@ def entry_editor_page(page, request):
         'learning_logs/edit_entry.html' if request.param == 'edit'
         else 'learning_logs/new_entry.html'
     )
-    html = render_to_string(
+    html = _render_theme_template(
         template_name,
         {
             'topic': topic,
@@ -589,7 +600,7 @@ def topic_lifecycle_page(page, monkeypatch):
     entries_page = Paginator([entry], 20).get_page(1)
     request = RequestFactory().get('/topics/1/')
     request.resolver_match = resolve(request.path_info)
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/topic.html',
         {
             'topic': topic,
@@ -621,7 +632,7 @@ def entry_editor_visual_page(page):
     request.resolver_match = resolve(request.path_info)
     topic = SimpleNamespace(id=1, text='Learning systems')
     user = SimpleNamespace(is_authenticated=True, username='learner')
-    html = render_to_string(
+    html = _render_theme_template(
         'learning_logs/new_entry.html',
         {
             'topic': topic,

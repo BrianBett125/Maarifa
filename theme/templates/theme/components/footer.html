@@ -19,7 +19,7 @@ Parameters (pass with `only`): none required.
         <div><h2>{% trans "Account" %}</h2>
         <a href="{% url 'accounts:register' %}">{% trans "Create an account" %}</a><a href="{% url 'accounts:login' %}">{% trans "Log in" %}</a></div>
       </nav>
-      <form action="{% url 'core:set_language' %}" method="post" class="mf-language-switcher">
+      <form action="{% url 'core:set_language' %}" method="post" class="mf-inline-form mf-language-switcher">
         {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
         {% get_current_language as CURRENT_LANGUAGE %}
         <label for="public-language">{% trans "Language" %}</label>

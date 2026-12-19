@@ -32,7 +32,9 @@ def test_core_urls_are_mounted_under_their_prefix():
     from core import urls
 
     assert urls.app_name == 'core'
-    assert {pattern.name for pattern in urls.urlpatterns} == {'settings', 'set_theme'}
+    assert {pattern.name for pattern in urls.urlpatterns} == {
+        'settings', 'set_theme', 'set_language',
+    }
 
     namespaces = {
         pattern.namespace
