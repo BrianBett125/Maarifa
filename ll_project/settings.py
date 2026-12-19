@@ -84,6 +84,13 @@ INSTALLED_APPS = [
     "learning_logs",
     "search",
     "accounts",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.github",
+    "allauth.mfa",
+    "allauth.usersessions",
     "theme",
     "api.apps.ApiConfig",
     "portability.apps.PortabilityConfig",
@@ -101,6 +108,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
 ]
 
 MIDDLEWARE = [
@@ -110,6 +118,9 @@ MIDDLEWARE = [
     "django_htmx.middleware.HtmxMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+    "allauth.usersessions.middleware.UserSessionsMiddleware",
+    "accounts.middleware.SecurityFeatureMiddleware",
     "core.preferences_middleware.PreferencesMiddleware",
     # Binds a request id and the request to core.audit, so a config write made
     # while handling a request records who did it and under which request id
@@ -154,6 +165,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "accounts.context_processors.oauth_providers",
             ],
         },
     },
@@ -372,6 +384,57 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_REDIRECT_URL = "learning_logs:index"
 LOGOUT_REDIRECT_URL = "learning_logs:index"
 LOGIN_URL = "accounts:login"
+
+# Unified account, OAuth, MFA, and session flows (G5.4). Credentials are only
+# read from deployment environment variables. Incomplete provider configs are
+# omitted so password sign-in remains available during operator setup.
+AUTHENTICATION_BACKENDS = [
+    "allauth.account.auth_backends.AuthenticationBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+ACCOUNT_ADAPTER = "accounts.adapters.MaarifaAccountAdapter"
+SOCIALACCOUNT_ADAPTER = "accounts.adapters.MaarifaSocialAccountAdapter"
+ACCOUNT_FORMS = {"login": "accounts.forms.MaarifaLoginForm"}
+ACCOUNT_LOGIN_METHODS = {"username"}
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email", "password1*", "password2*"]
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_VERIFICATION = "none"
+SOCIALACCOUNT_EMAIL_REQUIRED = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_LOGIN_ON_GET = False
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_QUERY_EMAIL = True
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APPS": ([{
+            "client_id": os.environ["GOOGLE_OAUTH_CLIENT_ID"],
+            "secret": os.environ["GOOGLE_OAUTH_CLIENT_SECRET"],
+            "key": "",
+        }] if os.environ.get("GOOGLE_OAUTH_CLIENT_ID") and os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET") else []),
+        "SCOPE": ["profile", "email"],
+        "EMAIL_AUTHENTICATION": True,
+        "EMAIL_AUTHENTICATION_AUTO_CONNECT": False,
+        "OAUTH_PKCE_ENABLED": True,
+    },
+    "github": {
+        "APPS": ([{
+            "client_id": os.environ["GITHUB_OAUTH_CLIENT_ID"],
+            "secret": os.environ["GITHUB_OAUTH_CLIENT_SECRET"],
+            "key": "",
+        }] if os.environ.get("GITHUB_OAUTH_CLIENT_ID") and os.environ.get("GITHUB_OAUTH_CLIENT_SECRET") else []),
+        "SCOPE": ["read:user", "user:email"],
+        "EMAIL_AUTHENTICATION": True,
+        "EMAIL_AUTHENTICATION_AUTO_CONNECT": False,
+        "OAUTH_PKCE_ENABLED": True,
+    },
+}
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_RECOVERY_CODES_SHOW_ONCE = True
+MFA_REAUTHENTICATION_REQUIRED = True
+MFA_TOTP_TOLERANCE = 0
+MFA_TOTP_ISSUER = "Maarifa"
+USERSESSIONS_TRACK_ACTIVITY = True
 
 
 # Scalingo deployment.

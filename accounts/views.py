@@ -1,10 +1,13 @@
 from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.forms import UserCreationForm
 from django.db import transaction
+from django.views.decorators.http import require_POST
 
 from core.rbac import assign_owner_role
+from core.config import feature_enabled, has_role, settings as config_settings
 
 
 def register(request):
@@ -36,6 +39,14 @@ def register(request):
     # Display a blank or invalid form.
     context = {"form": form}
     return render(request, "registration/register.html", context)
+
+
+@require_POST
+def logout(request):
+    """Keep sign-out CSRF protected and unavailable to cross-site GETs."""
+    from allauth.account.views import logout as allauth_logout
+
+    return allauth_logout(request)
 
 
 class ThrottledLoginView(LoginView):
@@ -117,3 +128,51 @@ class ThrottledLoginView(LoginView):
         if key:
             cache.delete(key)
         return super().form_valid(form)
+
+
+@login_required
+def security_settings(request):
+    """Show the current account's connected logins, MFA, and sessions."""
+    from allauth.mfa.models import Authenticator
+    from allauth.mfa.utils import is_mfa_enabled
+    from allauth.socialaccount.models import SocialAccount
+
+    required_roles = config_settings.get(
+        "mfa.required_roles", default=["moderator"]
+    )
+    required = False
+    if isinstance(required_roles, (list, tuple)):
+        required = any(
+            (role == "staff" and (request.user.is_staff or request.user.is_superuser))
+            or (isinstance(role, str) and has_role(request.user, role))
+            for role in required_roles
+        )
+    return render(
+        request,
+        "accounts/security.html",
+        {
+            "oauth_enabled": feature_enabled("oauth"),
+            "mfa_enabled": feature_enabled("mfa"),
+            "mfa_required": required,
+            "totp_enabled": is_mfa_enabled(
+                request.user, [Authenticator.Type.TOTP]
+            ),
+            "connected_accounts": SocialAccount.objects.filter(user=request.user),
+        },
+    )
+
+
+@login_required
+@require_POST
+def session_revoke(request, session_id):
+    """End one of the signed-in user's other sessions immediately."""
+    from allauth.usersessions.models import UserSession
+    session = UserSession.objects.filter(
+        pk=session_id, user=request.user
+    ).first()
+    if session is None or session.is_current():
+        from django.http import Http404
+
+        raise Http404
+    session.end()
+    return redirect("accounts:sessions")

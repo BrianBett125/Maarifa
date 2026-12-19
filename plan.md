@@ -251,6 +251,7 @@ Each ADR is final unless Brian overrides it in section 17. The agent records any
 | ADR-13 | **Contracts at every boundary.** JSON Schema under `contracts/<service>/v1/` for service boundaries; a human contract block per slice for the web layer (section 5.2). | The agent builds the frontend against a spec, not by reading backend code. | Implicit coupling |
 | ADR-14 | **REST API arrives in G5.1 (DRF + OpenAPI)** and reuses the same `has()` and ownership checks as the web UI. Before then there is no public API. | Avoids building two surfaces early. | An API-first rewrite |
 | ADR-15 | **Monetization is out of scope.** If it is ever wanted (for example M-Pesa/Paystack), it is a separate plan. | Keeps the platform focused on learning outcomes. | Payments now |
+| ADR-21 | **Use django-allauth for OAuth, MFA, and user sessions.** Keep OAuth credentials deployment-wide; require verified matching emails before linking; enforce MFA by configured account roles. | One maintained library covers the shared sign-in flow and security screens, while provider credentials remain available before authentication and tenant selection. | Custom OAuth/MFA/session stack; tenant credentials without a pre-login tenant boundary. |
 
 ---
 
@@ -1195,15 +1196,15 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **B:**
   - Use one maintained library for both (default `django-allauth`, recorded in an ADR): Google and GitHub sign-in with state and PKCE validation. **Link an external account to an existing one only when the provider email is verified and matches** (EC-46). Disconnecting is blocked if it would leave no login method.
   - MFA: TOTP enrollment (QR generated server-side as SVG), single-use recovery codes, disabling requires re-authentication; `mfa.required_roles` setting lets an operator require MFA for staff and moderators. Active-sessions list with "log out other devices".
-  - Provider secrets come from env vars (deployment) or `is_secret` settings (per-tenant).
+  - Provider secrets come only from deployment-wide environment variables. Maarifa has one shared sign-in flow and no tenant boundary before OAuth authentication, so tenant-specific credential selection is not part of this rollout.
 - **Contract (key entries):** allauth URLs under `/accounts/`; `sessions` GET, `session_revoke` POST.
 - **F:** provider buttons on login/register; Settings -> Security: MFA setup wizard, recovery codes (download/print), connected accounts, active sessions. All screens restyled to the design system.
 - **Config:** `mfa.required_roles`; flags `oauth`, `mfa`.
 - **Edge cases:** EC-42, EC-46.
 - **Acceptance:**
-  - [ ] An OAuth login with an unverified provider email never links to an existing account.
-  - [ ] A user with MFA must present a valid TOTP; a recovery code works once.
-  - [ ] Revoking a session logs that device out immediately.
+  - [x] An OAuth login with an unverified provider email never links to an existing account.
+  - [x] A user with MFA must present a valid TOTP; a recovery code works once.
+  - [x] Revoking a session logs that device out immediately.
 - **Tests / evals:** gate (flow validation, linking rules, TOTP, recovery single-use, session revoke), axe on all auth screens.
 - **Old ref:** 67, 68.
 
@@ -1665,7 +1666,7 @@ The agent updates this table when a slice merges (and mirrors it in the README).
 | G5.1 | REST API, tokens, rate limiting | Done with concerns | 2026-12-19 | Versioned DRF resources, session and hashed bearer auth, sidecar OpenAPI docs, Redis user throttles, audited login lockout, ETags, idempotency, and token settings UI. Ten focused API acceptance tests pass. The full local gate still reports unrelated G1.7 latency and two topic-page visual baseline failures. |
 | G5.2 | Import and export | Done with concerns | 2026-12-19 | Owner-scoped Celery JSON/Markdown/PDF exports to private storage with expiring signed downloads and daily artifact cleanup; dry-run JSON, Markdown/Obsidian, and CSV/TSV card imports with atomic skip/merge/rename confirmation. Safe archive path, ratio, member/total size, UTF-8, safe YAML, Markdown sanitization, object remapping, and no-write preview checks. Focused service/route/browser suite: 74 passed. Full suite: 1,788 passed, 3 unrelated failures (flashcard review return-navigation timeout and two topic mobile visual baselines). Ruff, djlint, Django system and migration checks pass. PDF rendering requires Pango 1.44+ on web/worker hosts. |
 | G5.3 | PWA, offline and sync | Done with concerns | 2026-12-19 | Root manifest/worker, cached offline shell, user-partitioned snapshots/queue, idempotent sync/conflict copies, account cleanup, data-light setting, install prompt and conflict review. Full suite: 1,804 passed, 14 warnings; live worker offline-shell browser test and 10 DB sync/corpus tests pass. System, migration, template, JS syntax, Ruff, and 58 KiB authored-JS budget checks pass. Browser install prompt firing was not exercised in headless Chromium. |
-| G5.4 | OAuth and MFA | Todo | | |
+| G5.4 | OAuth and MFA | Done | 2026-12-19 | Deployment-wide Google/GitHub credentials, PKCE and state, verified-email linking rules, one-time TOTP/recovery code validation, role-enforced MFA, and immediate single-session revocation. Account and G5.4 tests plus OAuth policy eval pass. |
 | G5.5 | Swahili and English interface | Todo | | |
 | G5.6 | Backups, privacy, account deletion | Todo | | |
 | G5.7 | Calendar, tasks, Pomodoro | Todo | | |

@@ -1,0 +1,40 @@
+/* Allauth screens use the same tokens and controls as the rest of Maarifa. */
+main > .mf-narrow { width: min(100%, 44rem); margin-inline: auto; }
+main > .mf-narrow > .mf-card { margin-block: var(--space-5); }
+main > h1 { color: var(--color-ink); font-size: var(--font-size-xl); }
+main > p { max-width: 44rem; color: var(--color-charcoal); }
+main > form { max-width: 44rem; margin-block: var(--space-4); }
+main > form > p { margin-block: var(--space-3); }
+main > form input:not([type="checkbox"]):not([type="radio"]),
+main > form textarea,
+main > form select {
+  width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-ink); font: inherit;
+}
+main > form label { display: block; margin-bottom: var(--space-1); font-weight: var(--font-weight-semibold); }
+main > form button { margin-block-start: var(--space-3); }
+.mf-auth-providers { display: grid; gap: var(--space-2); }
+.mf-auth-providers form { margin: 0; }
+.mf-auth-providers .mf-btn { width: 100%; }
+.mf-auth-divider { display: flex; align-items: center; gap: var(--space-3); margin-block: var(--space-4); color: var(--color-charcoal); font-size: var(--font-size-sm); }
+.mf-auth-divider::before, .mf-auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--color-border); }
+.mf-security-card { margin-block: var(--space-4); }
+.mf-security-card h1, .mf-security-card h2 { margin-block-start: 0; }
+.mf-security-choice { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-3); }
+.mf-security-choice span { color: var(--color-charcoal); }
+.mf-session-list { display: grid; gap: var(--space-3); padding: 0; list-style: none; }
+.mf-session-list li { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.mf-session-list li span { color: var(--color-charcoal); font-size: var(--font-size-sm); }
+.mf-auth-qr { display: block; width: min(100%, 16rem); height: auto; margin: var(--space-4) auto; padding: var(--space-3); background: white; border-radius: var(--radius-sm); }
+.mf-auth-secret { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-raised); overflow-wrap: anywhere; }
+.mf-auth-secret code { color: var(--color-ink); }
+.mf-form { display: grid; gap: var(--space-3); }
+.mf-form > p { margin: 0; }
+.mf-form > p input:not([type="checkbox"]):not([type="radio"]), .mf-form > p textarea, .mf-form > p select { width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; }
+.mf-form > p label { display: block; margin-bottom: var(--space-1); font-weight: var(--font-weight-semibold); }
+.mf-form > p button { margin-top: var(--space-3); }
+@media print {
+  body > *:not(#main-content), #main-content > :not(.mf-narrow), .mf-narrow > :not(.mf-card), .mf-card > :not(.mf-recovery-codes) { display: none !important; }
+  .mf-recovery-codes { color: #000; background: #fff; }
+}

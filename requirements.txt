@@ -1,6 +1,7 @@
 Django==5.2.19
 django-bootstrap5==26.4
 django-htmx==1.29.0
+django-allauth[mfa,socialaccount]==65.23.2
 djangorestframework==3.16.1
 drf-spectacular==0.28.0
 drf-spectacular-sidecar==2025.12.1

@@ -1,0 +1,20 @@
+{% extends "mfa/totp/base.html" %}
+{% load allauth i18n %}
+{% block head_title %}Set up authenticator app{% endblock head_title %}
+{% block content %}
+  <div class="mf-narrow">
+    <section class="mf-card mf-auth-card" aria-labelledby="totp-title">
+      <div class="mf-card__header"><p class="mf-auth-card__eyebrow">ACCOUNT SECURITY</p><h1 class="mf-card__title" id="totp-title">Set up authenticator app</h1><p class="mf-card__description">Scan this QR code, then enter the six-digit code from your app to confirm setup.</p></div>
+      <img class="mf-auth-qr" src="{{ totp_svg_data_uri }}" alt="QR code for Maarifa authenticator setup">
+      <p class="mf-field-hint">If you cannot scan the QR code, enter this key manually:</p>
+      <p class="mf-auth-secret"><code>{{ form.secret }}</code></p>
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" action="{% url 'mfa_activate_totp' %}" class="mf-form">
+        {% csrf_token %}
+        {% for field in form %}{% include "registration/_field.html" %}{% endfor %}
+        <button class="mf-btn mf-btn--primary" type="submit">Confirm authenticator</button>
+      </form>
+      <p><a href="{% url 'accounts:security' %}">Cancel setup</a></p>
+    </section>
+  </div>
+{% endblock content %}

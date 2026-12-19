@@ -19,12 +19,17 @@ from django.contrib import admin
 from django.urls import path, include
 from analytics import views as analytics_views
 from assessment.quiz_views import assess
+from accounts.views import logout as accounts_logout
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("api.urls")),
     path("data/", include("portability.urls")),
     path("", include("offline.urls")),
+    # Allauth must be mounted outside the app namespace because its internal
+    # views reverse global names such as ``account_login`` and ``mfa_index``.
+    path("accounts/logout/", accounts_logout, name="accounts_logout_contract"),
+    path("accounts/", include("allauth.urls")),
     path("accounts/", include("accounts.urls")),
     path("search/", include("search.urls")),
     path("analytics/", include("analytics.urls")),

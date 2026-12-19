@@ -1,0 +1,35 @@
+{% extends "account/base_entrance.html" %}
+{% load allauth i18n socialaccount %}
+{% block head_title %}Register{% endblock head_title %}
+{% block content %}
+  <div class="mf-narrow">
+    <section class="mf-card mf-auth-card" aria-labelledby="signup-title">
+      <div class="mf-card__header">
+        <p class="mf-auth-card__eyebrow">START LEARNING</p>
+        <h1 class="mf-card__title" id="signup-title">Create your account</h1>
+        <p class="mf-auth-card__description">Your notes and learning history stay private to you.</p>
+      </div>
+      {% if form.errors %}<div class="mf-alert mf-alert--danger" role="alert" tabindex="-1" autofocus><p class="mf-alert__title">Please fix the errors below.</p>{{ form.non_field_errors }}</div>{% endif %}
+      {% if not SOCIALACCOUNT_ONLY %}
+        <form method="post" action="{% url 'accounts:register' %}" class="mf-form">
+          {% csrf_token %}
+          {% for field in form %}{% include "registration/_field.html" %}{% endfor %}
+          {{ redirect_field }}
+          <button class="mf-btn mf-btn--primary" type="submit">Create account</button>
+        </form>
+      {% endif %}
+      {% if oauth_providers %}
+        <div class="mf-auth-divider" role="separator"><span>or register with</span></div>
+        <div class="mf-auth-providers">
+          {% for provider in oauth_providers %}
+            <form method="post" action="{% provider_login_url provider.id process='login' %}">
+              {% csrf_token %}
+              <button class="mf-btn mf-btn--secondary" type="submit">Continue with {{ provider.name }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="mf-card__meta">Already registered? <a href="{% url 'account_login' %}">Log in</a>.</p>
+    </section>
+  </div>
+{% endblock content %}

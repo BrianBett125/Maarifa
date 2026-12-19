@@ -1,0 +1,25 @@
+{% extends "usersessions/base_manage.html" %}
+{% load allauth i18n humanize %}
+{% block head_title %}Active sessions{% endblock head_title %}
+{% block content %}
+  <div class="mf-narrow">
+    <section class="mf-card mf-security-card" aria-labelledby="sessions-title">
+      <h1 id="sessions-title">Active sessions</h1>
+      <p>Sign out a device immediately or end every other session.</p>
+      <ul class="mf-session-list">
+        {% for session in sessions %}
+          <li>
+            <strong>{% if session.is_current %}This device{% else %}Other device{% endif %}</strong>
+            <span>{{ session.user_agent|default:"Unknown browser" }}</span>
+            <span>{{ session.ip|default:"Unknown IP" }}</span>
+            <span>Started {{ session.created_at|naturaltime }}</span>
+            {% if show_last_seen_at %}<span>Last active {{ session.last_seen_at|naturaltime }}</span>{% endif %}
+            {% if not session.is_current %}<form action="{% url 'accounts:session_revoke' session.pk %}" method="post">{% csrf_token %}<button class="mf-btn mf-btn--danger" type="submit">Sign out this device</button></form>{% endif %}
+          </li>
+        {% empty %}<li>No active sessions.</li>{% endfor %}
+      </ul>
+      {% if session_count > 1 %}<form action="{% url 'usersessions_list' %}" method="post">{% csrf_token %}<button class="mf-btn mf-btn--danger" type="submit">Log out other devices</button></form>{% endif %}
+      <p><a href="{% url 'accounts:security' %}">Back to Security</a></p>
+    </section>
+  </div>
+{% endblock content %}

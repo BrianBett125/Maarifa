@@ -1,0 +1,8 @@
+{% load maarifa %}
+{% for field in attrs.form %}
+  {% if field.is_hidden %}
+    {{ field }}
+  {% else %}
+    {% include "registration/_field.html" with field=field %}
+  {% endif %}
+{% endfor %}

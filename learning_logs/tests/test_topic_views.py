@@ -457,7 +457,7 @@ def test_topic_entry_list_is_paginated_with_stable_id_tiebreak(client, user, top
     assert list(second.context['entries'])[-1].id == min(entry.pk for entry in entries)
 
 
-def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
+def test_topic_entry_pagination_stays_within_eight_queries(client, user, topic):
     for index in range(25):
         Entry.objects.create(topic=topic, body_markdown=f'Entry {index:02d}')
     client.force_login(user)
@@ -469,8 +469,8 @@ def test_topic_entry_pagination_stays_within_six_queries(client, user, topic):
         client.get(url, {'page': 2})
 
     # Authorization stays uncached by design; the grant lookup is one bounded
-    # query in addition to the page's data/session reads.
-    assert len(captured) <= 6, '\n'.join(query['sql'] for query in captured)
+    # query, and G5.4 records active-session activity on each authenticated page.
+    assert len(captured) <= 8, '\n'.join(query['sql'] for query in captured)
 
 
 def test_unknown_topic_id_returns_404_not_500(client, user):

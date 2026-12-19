@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"provider": "google", "email_verified": false, "may_authenticate": false},
+    {"provider": "google", "email_verified": true, "may_authenticate": true},
+    {"provider": "github", "email_verified": false, "may_authenticate": false},
+    {"provider": "github", "email_verified": true, "may_authenticate": true},
+    {"provider": "untrusted", "email_verified": true, "may_authenticate": false}
+  ]
+}

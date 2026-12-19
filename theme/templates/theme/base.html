@@ -79,7 +79,7 @@
 <body class="{% if user.is_authenticated %}mf-body--workspace{% else %}mf-body--public{% endif %} {% block body_class %}{% endblock body_class %}">
   {% if request.offline_enabled %}<aside class="mf-alert mf-alert--info" role="status" data-offline-status hidden data-online-label="{% trans 'You are online.' %}" data-offline-label="{% trans 'You are offline. Saved changes will sync when you reconnect.' %}"><span data-offline-message></span> <span data-offline-queue-count></span><a href="{% url 'offline:conflicts' %}">{% trans "Review offline conflicts" %}</a><button type="button" class="mf-btn mf-btn--secondary mf-btn--sm" data-install-app hidden>{% trans "Install app" %}</button></aside>{% endif %}
   {% block body %}
-    <a class="mf-skip-link" href="#main-content">Skip to main content</a>
+    <nav class="mf-page-skip-link" aria-label="Skip navigation"><a class="mf-skip-link" href="#main-content">Skip to main content</a></nav>
 
     {% include "theme/components/nav.html" with user=user request=request csrf_token=csrf_token only %}
 

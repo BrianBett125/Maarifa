@@ -1,0 +1,33 @@
+{% extends "socialaccount/base_manage.html" %}
+{% load allauth i18n socialaccount %}
+{% block head_title %}Connected accounts{% endblock head_title %}
+{% block content %}
+  <div class="mf-narrow">
+    <section class="mf-card mf-security-card" aria-labelledby="connections-title">
+      <h1 id="connections-title">Connected accounts</h1>
+      {% if form.accounts %}
+        <p>Choose an account to disconnect. You cannot remove your last available sign-in method.</p>
+        <form method="post" action="{% url 'socialaccount_connections' %}" class="mf-form">
+          {% csrf_token %}
+          {% for account_choice in form.fields.account.choices %}
+            {% with account=account_choice.0.instance.get_provider_account %}
+              <label class="mf-security-choice"><input type="radio" name="account" value="{{ account.account.pk }}" required> {{ account }} <span>{{ account.get_brand.name }}</span></label>
+            {% endwith %}
+          {% endfor %}
+          <button class="mf-btn mf-btn--danger" type="submit">Disconnect selected account</button>
+        </form>
+      {% else %}<p>No external accounts are connected.</p>{% endif %}
+      {% if oauth_providers %}
+        <h2>Add an account</h2>
+        <div class="mf-auth-providers">
+          {% for provider in oauth_providers %}
+            <form method="post" action="{% provider_login_url provider.id process='connect' %}">
+              {% csrf_token %}<button class="mf-btn mf-btn--secondary" type="submit">Connect {{ provider.name }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p><a href="{% url 'accounts:security' %}">Back to Security</a></p>
+    </section>
+  </div>
+{% endblock content %}

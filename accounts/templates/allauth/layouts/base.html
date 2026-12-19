@@ -1,0 +1,8 @@
+{% extends "learning_logs/base.html" %}
+{% load static %}
+
+{% block title %}{% block head_title %}Account{% endblock head_title %} | Maarifa{% endblock title %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'theme/css/auth.css' %}">
+{% endblock head %}

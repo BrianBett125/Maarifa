@@ -1,0 +1,27 @@
+{% extends "learning_logs/base.html" %}
+{% load static %}
+{% block title %}Security settings | Maarifa{% endblock title %}
+{% block head %}{{ block.super }}<link rel="stylesheet" href="{% static 'theme/css/auth.css' %}">{% endblock head %}
+{% block content %}
+  <div class="mf-narrow">
+    <header class="mf-page-header"><p class="mf-auth-card__eyebrow">ACCOUNT</p><h1>Security</h1><p>Manage sign-in methods, two-factor authentication, and devices.</p></header>
+    <section class="mf-card mf-security-card" aria-labelledby="mfa-heading">
+      <h2 id="mfa-heading">Two-factor authentication</h2>
+      {% if mfa_required %}<p class="mf-alert mf-alert--info" role="status">Your account role requires an authenticator app.</p>{% endif %}
+      {% if not mfa_enabled %}<p>Authenticator app setup is currently unavailable.</p>
+      {% elif totp_enabled %}<p>An authenticator app is active on this account.</p><a class="mf-btn mf-btn--secondary" href="{% url 'mfa_index' %}">Manage two-factor authentication</a>
+      {% else %}<p>Add an authenticator app and save your recovery codes in a private place.</p><a class="mf-btn mf-btn--primary" href="{% url 'mfa_activate_totp' %}">Set up authenticator app</a>{% endif %}
+    </section>
+    <section class="mf-card mf-security-card" aria-labelledby="providers-heading">
+      <h2 id="providers-heading">Connected accounts</h2>
+      {% if connected_accounts %}<ul>{% for account in connected_accounts %}<li>{{ account.get_provider.name }}</li>{% endfor %}</ul>{% else %}<p>No external accounts are connected.</p>{% endif %}
+      {% if oauth_enabled %}<a class="mf-btn mf-btn--secondary" href="{% url 'socialaccount_connections' %}">Manage connected accounts</a>{% endif %}
+    </section>
+    <section class="mf-card mf-security-card" aria-labelledby="sessions-heading">
+      <h2 id="sessions-heading">Active sessions</h2>
+      <p>Review signed-in devices and sign out sessions you no longer use.</p>
+      <a class="mf-btn mf-btn--secondary" href="{% url 'usersessions_list' %}">View active sessions</a>
+    </section>
+    <p><a href="{% url 'core:settings' %}">Back to Settings</a></p>
+  </div>
+{% endblock content %}

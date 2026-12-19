@@ -1,0 +1,2 @@
+{% load allauth %}
+{% if attrs.href %}<a class="mf-btn mf-btn--secondary" href="{{ attrs.href }}">{% slot %}{% endslot %}</a>{% else %}<button class="mf-btn mf-btn--primary"{% if attrs.form %} form="{{ attrs.form }}"{% endif %}{% if attrs.id %} id="{{ attrs.id }}"{% endif %}{% if attrs.name %} name="{{ attrs.name }}"{% endif %}{% if attrs.value %} value="{{ attrs.value }}"{% endif %}{% if attrs.type %} type="{{ attrs.type }}"{% endif %}>{% slot %}{% endslot %}</button>{% endif %}

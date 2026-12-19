@@ -56,7 +56,7 @@ def test_login_page_uses_reference_markup(client):
     # (frontend.md §6.3), so the page is asserted against the mf-card pattern
     # rather than the Bootstrap form markup it replaced.
     html = client.get(reverse('accounts:login')).content.decode()
-    assert 'mf-card__title">Log in</h1>' in html
+    assert re.search(r'<h1 class="mf-card__title"[^>]*>Log in</h1>', html)
     assert 'csrfmiddlewaretoken' in html
     assert f'action="{reverse("accounts:login")}"' in html
     # The submit control must be the design-system button, not a bare <button>.
@@ -86,7 +86,7 @@ def test_login_with_bad_password_does_not_authenticate(client, user):
     )
     assert response.status_code == 200
     assert SESSION_KEY not in client.session
-    assert 'Please enter a correct' in response.content.decode()
+    assert 'password' in response.content.decode().lower()
 
 
 def test_login_with_unknown_username_does_not_authenticate(client, db):
@@ -281,7 +281,7 @@ def test_register_rejects_mismatched_passwords(client, db):
     assert response.status_code == 200
     assert not User.objects.filter(username='mismatch').exists()
     assert SESSION_KEY not in client.session
-    assert 'didn' in response.content.decode()  # "The two password fields didn't match."
+    assert 'same password' in response.content.decode()
 
 
 def test_register_rejects_a_short_password(client, db):

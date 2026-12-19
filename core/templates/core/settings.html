@@ -47,6 +47,12 @@
         <a class="mf-btn mf-btn--ghost" href="{% url 'llm:consent' %}">{% trans "Manage AI consent" %}</a>
       </section>
 
+      <section aria-labelledby="settings-security-heading">
+        <h2 id="settings-security-heading">Security</h2>
+        <p>Manage your authenticator app, connected accounts, and signed-in devices.</p>
+        <a class="mf-btn mf-btn--ghost" href="{% url 'accounts:security' %}">Security settings</a>
+      </section>
+
       <div class="mf-form__actions">
         <button type="submit" class="mf-btn mf-btn--primary">Save preferences</button>
       </div>
