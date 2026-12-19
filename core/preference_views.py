@@ -68,6 +68,9 @@ def settings_context(user, *, preferences_form=None, notification_form=None):
         and has(user, "api.token.create"),
         "exports_enabled": feature_enabled("exports", user=user),
         "imports_enabled": feature_enabled("imports", user=user),
+        "calendar_enabled": feature_enabled("calendar", user=user),
+        "pomodoro_enabled": feature_enabled("pomodoro", user=user),
+        "tasks_enabled": feature_enabled("tasks", user=user),
         "preferences": preferences,
         "timezone_offer": preferences["timezone"] == PREFERENCE_DEFAULTS["ui.timezone"],
         "analytics_enabled": config_settings.get(

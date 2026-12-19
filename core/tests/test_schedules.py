@@ -271,6 +271,7 @@ def test_initial_schedules_have_expected_activation_state():
             'ai.quality_eval',
             'portability.cleanup',
             'privacy.backup', 'privacy.sweep',
+            'productivity.pomodoro_sweep',
         }:
             assert row.enabled is True
             continue
@@ -284,7 +285,7 @@ def test_initial_schedules_have_expected_activation_state():
         'analytics.retention_compute',
         'ai.quality_eval',
         'portability.cleanup',
-        'privacy.backup', 'privacy.sweep',
+        'privacy.backup', 'privacy.sweep', 'productivity.pomodoro_sweep',
     }
     assert seeded['notifications.reminder_sweep'].task == 'notifications.tasks.sweep_due_reviews'
     assert seeded['analytics.retention_compute'].task == 'analytics.tasks.compute_retention'

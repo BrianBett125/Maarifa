@@ -51,6 +51,26 @@ def test_dashboard_is_private_flagged_and_full_or_fragment(client, user):
     assert client.get(url).status_code == 404
 
 
+def test_dashboard_lists_only_owned_open_tasks_when_enabled(client, user):
+    from productivity.services import create_task
+
+    enable_dashboard()
+    FeatureFlag.objects.update_or_create(
+        key='tasks', defaults={'enabled': True, 'rollout': {}},
+    )
+    create_task(user=user, title='Finish chapter')
+    other = User.objects.create_user(username='task-dashboard-other', password='password')
+    create_task(user=other, title='Private task')
+    client.force_login(user)
+
+    response = client.get(reverse('dashboard:dashboard'))
+
+    assert response.status_code == 200
+    assert 'Finish chapter' in response.content.decode()
+    assert 'Private task' not in response.content.decode()
+    assert 'Todo' in response.content.decode()
+
+
 def test_dashboard_connects_quiz_misses_and_confidence_to_review_items(client, user):
     from uuid import uuid4
 

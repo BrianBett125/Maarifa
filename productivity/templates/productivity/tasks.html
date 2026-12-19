@@ -1,0 +1,32 @@
+{% extends "theme/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Tasks and focus" %} | Maarifa{% endblock %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Tasks and focus" %}</h1>
+        {% if pomodoro_enabled %}<section aria-labelledby="pomodoro-heading">
+            <h2 id="pomodoro-heading">{% trans "Pomodoro focus" %}</h2>
+            <div id="pomodoro" data-pomodoro-root data-duration="{{ pomodoro_minutes }}" data-notify-unavailable="{% trans 'Notifications are unavailable in this browser.' %}" data-notify-enabled="{% trans 'Focus notifications enabled.' %}" data-notify-disabled="{% trans 'Notifications were not enabled.' %}">
+                {% include "productivity/fragments/_pomodoro_state.html" with session=active_session ends_at=ends_at duration=pomodoro_minutes %}
+            </div>
+            <button type="button" data-notify>{% trans "Enable focus notifications" %}</button>
+            <p data-notify-status role="status"></p>
+            <p><a href="{% url 'productivity:focus' %}">{% trans "Open focus timer" %}</a></p>
+        </section>{% endif %}
+        <section aria-labelledby="tasks-heading">
+            <h2 id="tasks-heading">{% trans "Tasks" %}</h2>
+            <form method="post"
+                  action="{% url 'productivity:tasks' %}"
+                  hx-post="{% url 'productivity:tasks' %}"
+                  hx-target="#task-list"
+                  hx-swap="afterbegin">{% csrf_token %}{{ form.non_field_errors }}<div><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}{{ form.title.errors }}</div><div><label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>{{ form.notes }}{{ form.notes.errors }}</div><div><label for="{{ form.due_at.id_for_label }}">{{ form.due_at.label }}</label>{{ form.due_at }}{{ form.due_at.errors }}</div>{% if form_error %}<p role="alert">{{ form_error }}</p>{% endif %}<button type="submit">{% trans "Add task" %}</button></form>
+            <ul id="task-list">
+                {% for task_row in tasks %}
+                    {% include "productivity/fragments/_task.html" with task=task_row.task transitions=task_row.transitions %}
+                {% empty %}
+                    <li>{% trans "No tasks yet." %}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

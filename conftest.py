@@ -34,7 +34,9 @@ def restore_seeded_rbac_catalog(request):
     request.getfixturevalue(
         'transactional_db' if 'live_server' in fixture_names else 'db'
     )
-    from core.models import FeatureFlag, Permission, Role, ScheduleConfig, Setting
+    from core.models import (
+        FeatureFlag, Permission, Role, ScheduleConfig, Setting, WorkflowDefinition,
+    )
     from learning_logs.models import EntryTemplate
 
     template_migration = importlib.import_module('learning_logs.migrations.0017_entrytemplate')
@@ -60,6 +62,13 @@ def restore_seeded_rbac_catalog(request):
             'imports.max_mb', 'imports.max_entries',
         }, scope_type='global', scope_id=None).count() == 5
         and ScheduleConfig.objects.filter(name='portability.cleanup').exists()
+        and FeatureFlag.objects.filter(key__in={'tasks', 'pomodoro', 'calendar'}).count() == 3
+        and Setting.objects.filter(key__in={
+            'pomodoro.default_minutes', 'pomodoro.break_minutes',
+            'pomodoro.long_break_minutes', 'pomodoro.max_minutes',
+        }, scope_type='global', scope_id=None).count() == 4
+        and WorkflowDefinition.objects.filter(key='task', entity='task').exists()
+        and ScheduleConfig.objects.filter(name='productivity.pomodoro_sweep').exists()
     )
     if catalog_exists:
         return
@@ -79,6 +88,7 @@ def restore_seeded_rbac_catalog(request):
     importlib.import_module('core.migrations.0033_g36_quiz_defaults').seed(apps, None)
     importlib.import_module('core.migrations.0042_g51_api_defaults').seed(apps, None)
     importlib.import_module('core.migrations.0043_g52_portability_defaults').seed(apps, None)
+    importlib.import_module('productivity.migrations.0002_g57_seed').seed(apps, None)
 
     EntryTemplate = apps.get_model('learning_logs', 'EntryTemplate')
     existing = set(EntryTemplate.objects.filter(

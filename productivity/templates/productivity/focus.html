@@ -1,0 +1,13 @@
+{% extends "theme/base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Focus timer" %} | Maarifa{% endblock %}
+{% block content %}
+    <div class="container py-4">
+        <h1>{% trans "Focus timer" %}</h1>
+        <div id="pomodoro" data-pomodoro-root data-duration="{{ pomodoro_minutes }}" data-notify-unavailable="{% trans 'Notifications are unavailable in this browser.' %}" data-notify-enabled="{% trans 'Focus notifications enabled.' %}" data-notify-disabled="{% trans 'Notifications were not enabled.' %}">
+            {% include "productivity/fragments/_pomodoro_state.html" with session=active_session ends_at=ends_at duration=pomodoro_minutes %}
+        </div>
+        <button type="button" data-notify>{% trans "Enable focus notifications" %}</button>
+        <p data-notify-status role="status"></p>
+    </div>
+{% endblock %}

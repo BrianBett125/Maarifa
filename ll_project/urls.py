@@ -34,6 +34,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("search/", include("search.urls")),
     path("analytics/", include("analytics.urls")),
+    path("", include("productivity.urls")),
     path("roadmaps/", include("paths.urls")),
     path("flashcards/", include("assessment.urls")),
     path("reports/", analytics_views.reports, name="reports"),

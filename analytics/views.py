@@ -44,6 +44,16 @@ def dashboard(request):
     # itself reads only DailyAggregate rows for all displayed totals.
     aggregate_current_day(request.user)
     context = dashboard_data(request.user, period)
+    context['upcoming_tasks'] = None
+    if feature_enabled('tasks', user=request.user):
+        from django.db.models import F
+        from productivity.models import Task
+
+        context['upcoming_tasks'] = Task.objects.filter(
+            user=request.user, workflow_state__is_terminal=False,
+        ).select_related('workflow_state').order_by(
+            F('due_at').asc(nulls_last=True), '-created_at',
+        )[:5]
     context['progress_charts'] = feature_enabled('progress_charts', user=request.user)
     context['ai_recommendations_enabled'] = capability_enabled(
         request.user, 'recommend', feature_flag='ai_recommendations',
