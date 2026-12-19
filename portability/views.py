@@ -77,7 +77,9 @@ def export_status(request, job_id):
     if job.status == ExportJob.Status.READY and job.expires_at and job.expires_at > timezone.now():
         token = signing.dumps({'job': job.pk, 'user': request.user.pk}, salt='portability.export')
         download_url = reverse('portability:export_download', kwargs={'token': token})
-    return render(request, 'portability/fragments/export_status.html', {'job': job, 'download_url': download_url})
+    template = ('portability/fragments/_export_status.html' if request.headers.get('HX-Request') == 'true'
+                else 'portability/fragments/export_status.html')
+    return render(request, template, {'job': job, 'download_url': download_url})
 
 
 @require_GET

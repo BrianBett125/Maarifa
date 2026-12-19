@@ -328,6 +328,15 @@ expired exports and abandoned import previews. Runtime limits are controlled by
 needs Pango 1.44 or newer on both web and Celery worker hosts; see the
 [WeasyPrint installation guide](https://doc.courtbouillon.org/weasyprint/latest/first_steps.html#installation).
 
+Before enabling either feature flag in a deployment, apply the database
+migrations and install Pango 1.44 or newer on every web and Celery worker host.
+On Scalingo, the repository's [Aptfile](Aptfile) installs the Pango runtime
+libraries into the slug used by each process. Deploy that change, then restart
+the web process, Celery worker, and Celery beat so they load the migrated schema
+and the new export and cleanup tasks. For Scalingo, `scalingo --app maarifa
+restart` restarts all configured processes. Verify PDF export and background
+cleanup before enabling the `exports` or `imports` flags.
+
 ### Change behavior without a deploy
 
 Configuration and workflows live in the database. In the admin
@@ -833,6 +842,8 @@ The repository already contains the files Scalingo needs:
 
 - [Procfile](Procfile) starts gunicorn and runs the post-deploy hook.
 - [bin/post_deploy.sh](bin/post_deploy.sh) applies migrations after each deploy.
+- [Aptfile](Aptfile) installs the Pango runtime required by WeasyPrint in the
+  shared slug used by web, worker, and beat processes.
 - [.python-version](.python-version) pins the Python build.
 - [ll_project/settings.py](ll_project/settings.py) reads PostgreSQL and Redis from
   `DATABASE_URL` and `REDIS_URL` in every environment and switches to WhiteNoise
@@ -888,6 +899,19 @@ Steps:
    ```bash
    scalingo --app maarifa run python manage.py createsuperuser
    ```
+
+   Before enabling `exports` or `imports`, confirm migrations are applied and
+   deploy the Pango packages from [Aptfile](Aptfile). Then restart all processes
+   so web, worker, and beat load the current schema and task code:
+
+   ```bash
+   scalingo --app maarifa run python manage.py migrate --noinput
+   scalingo --app maarifa run python manage.py migrate --check
+   scalingo --app maarifa restart
+   ```
+
+   The restart applies to the web process, Celery worker, and Celery beat. Pango
+   must be available on both web and worker hosts for PDF generation.
 
 6. Confirm the deployed app can register a user, log in, create a topic, add an
    entry, and edit it, and that a second account cannot see the first account's
