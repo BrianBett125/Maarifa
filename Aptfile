@@ -1,0 +1,4 @@
+# WeasyPrint's PDF renderer needs Pango at runtime. Scalingo installs Aptfile
+# packages into the slug used by web, worker, and beat processes.
+libpango-1.0-0
+libpangoft2-1.0-0
