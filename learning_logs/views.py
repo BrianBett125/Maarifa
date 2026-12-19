@@ -6,7 +6,7 @@ from uuid import uuid4
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.core.files.storage import default_storage
-from django.db.models import Count, F, Max, Q
+from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -314,9 +314,9 @@ def topics(request):
     the plain list did not have -- how many entries the topic holds and when it
     was last touched -- computed here rather than in the template, because a
     per-row ``topic.entry_set.count()`` in a template is one query per row.
-    ``entry_count`` is an aggregate join; ``last_activity`` is the newest entry's
-    ``updated_at``, coalesced to the topic's own ``date_added`` so a topic with
-    no entries still has a date to show and never returns NULL.
+    Entry counts and timestamps are aggregated only for the current page,
+    avoiding an aggregate across every owner's entries. The ``updated`` sort
+    uses a correlated newest-entry lookup for ordering.
 
     Query parameters are normalized by ``ListQuery`` and sort values are mapped
     through a fixed whitelist before they can reach ``order_by``. Pagination
@@ -326,13 +326,6 @@ def topics(request):
     topics = (
         Topic.objects.filter(owner=request.user)
         .select_related('workflow_state')
-        .annotate(
-            entry_count=Count('entry', filter=Q(entry__deleted_at__isnull=True)),
-            last_activity=Coalesce(
-                Max('entry__updated_at', filter=Q(entry__deleted_at__isnull=True)),
-                F('date_added'),
-            ),
-        )
     )
 
     page_size, page_size_max = _list_page_size()
@@ -350,11 +343,31 @@ def topics(request):
     )
     if query.q:
         topics = topics.filter(text__icontains=query.q)
+    if query.sort == 'updated':
+        latest_entry_update = (
+            Entry.objects.filter(topic_id=OuterRef('pk'))
+            .order_by('-updated_at')
+            .values('updated_at')[:1]
+        )
+        topics = topics.annotate(
+            last_activity=Coalesce(Subquery(latest_entry_update), F('date_added')),
+        )
     tags_enabled = feature_enabled(TAGS_FLAG, user=request.user)
     if tags_enabled and query.tags:
         topics = tagging_service.filter_topics(topics, request.user, query.tags)
     topics = topics.order_by(*_topic_ordering(query.sort, query.direction))
     page_obj, paginator = page_queryset(topics, query.page, query.per_page)
+    page_topic_ids = [row.pk for row in page_obj.object_list]
+    entry_stats = {
+        row['topic_id']: row
+        for row in Entry.objects.filter(topic_id__in=page_topic_ids)
+        .values('topic_id')
+        .annotate(entry_count=Count('pk'), last_activity=Max('updated_at'))
+    }
+    for row in page_obj.object_list:
+        stats = entry_stats.get(row.pk)
+        row.entry_count = stats['entry_count'] if stats else 0
+        row.last_activity = stats['last_activity'] if stats else row.date_added
     if tags_enabled:
         tag_map = tagging_service.tags_for_objects(request.user, page_obj.object_list)
         for row in page_obj.object_list:
