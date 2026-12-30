@@ -38,6 +38,7 @@
 
 - [Why Maarifa](#why-maarifa)
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Quick Start](#quick-start)
 - [Usage](#usage)
 - [Configuration](#configuration)
@@ -162,6 +163,21 @@ another user's data.
   Redis, cache).
 - **Background processing.** Celery worker and beat, with the beat schedule
   loaded from database rows, ready for scheduled work.
+
+---
+
+## Screenshots
+
+The learner dashboard in dark mode, shown at desktop and mobile sizes. The
+forest-green palette is used throughout both views.
+
+**Desktop · 1440 px · dark mode**
+
+![Maarifa learner dashboard in dark mode on desktop](reference/screenshots/f10/dashboard-desktop-dark.png)
+
+**Mobile · 320 px · dark mode**
+
+![Maarifa learner dashboard in dark mode on mobile](reference/screenshots/f10/dashboard-mobile-dark.png)
 
 ---
 
