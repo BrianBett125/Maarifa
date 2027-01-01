@@ -38,8 +38,9 @@
         roots.forEach(startClock);
     };
     document.body.addEventListener('htmx:afterSwap', startAll);
-    document.body.addEventListener('pomodoro-state-changed', () => {
+    document.body.addEventListener('pomodoro-state-changed', (event) => {
         roots.forEach((root) => {
+            if (event.target && (root === event.target || root.contains(event.target))) return;
             const url = `/pomodoro/?target_id=${encodeURIComponent(root.id)}`;
             window.htmx?.ajax('GET', url, {target: root, swap: 'innerHTML'});
         });
