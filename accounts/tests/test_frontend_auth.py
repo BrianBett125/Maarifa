@@ -9,6 +9,8 @@ from django.urls import reverse
 def test_password_reset_and_change_screens_use_the_shared_design_system(client):
     login = client.get(reverse('accounts:login'))
     assert b"accounts/password_reset/" in login.content
+    assert b"accounts/password/reset/" not in login.content
+    assert b"id_password-help" not in login.content
 
     reset = client.get(reverse('accounts:password_reset'))
     assert reset.status_code == 200

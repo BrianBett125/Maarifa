@@ -902,10 +902,10 @@ Perf:     per-item assignments are prefetched for lists; suggestions bounded
 - **Config:** `reports.weekly_send_day` (Sunday), flag `weekly_reports`; report `ScheduleConfig` row.
 - **Edge cases:** EC-12, EC-31.
 - **Acceptance:**
-  - [ ] A report matches the aggregates it summarizes; the send day follows the `Setting`.
-  - [ ] Re-running generation creates no duplicate report or email.
-  - [ ] A request id threads from the response header through logs and audit.
-  - [ ] Health endpoints report each dependency; `/metrics` rejects a missing token.
+  - [x] A report matches the aggregates it summarizes; the send day follows the `Setting`.
+  - [x] Re-running generation creates no duplicate report or email.
+  - [x] A request id threads from the response header through logs and audit.
+  - [x] Health endpoints report each dependency; `/metrics` rejects a missing token.
 - **Tests / evals:** gate (generation, idempotency, schedule resolution, health, metrics auth). **Corpus eval: report golden file.**
 - **Old ref:** 34, 35.
 

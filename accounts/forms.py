@@ -13,3 +13,8 @@ class MaarifaLoginForm(LoginForm):
             data["login"] = data["username"]
             kwargs["data"] = data
         super().__init__(*args, **kwargs)
+        # The login card renders the canonical accounts:password_reset link; clear
+        # allauth's inline reset link so the page has one reset path and no dangling
+        # aria-describedby target.
+        if "password" in self.fields:
+            self.fields["password"].help_text = ""
