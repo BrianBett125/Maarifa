@@ -274,15 +274,15 @@ def test_collections_tree_and_bookmark_toggle_work_in_browser(page):
         button.click()
     bookmarked = page.get_by_role('button', name='Remove bookmark')
     bookmarked.wait_for()
-    page.wait_for_function('window.bookmarkSettles >= 1')
+    page.wait_for_function('() => window.bookmarkSettles >= 1')
     assert bookmarked.get_attribute('aria-pressed') == 'true'
     with page.expect_response('**/bookmarks/topic/42/toggle/'):
         bookmarked.click()
     unbookmarked = page.get_by_role('button', name='Bookmark')
     unbookmarked.wait_for()
-    page.wait_for_function('window.bookmarkSettles >= 2')
+    page.wait_for_function('() => window.bookmarkSettles >= 2')
     page.wait_for_function(
-        "document.querySelector('#bookmark-control button')?.getAttribute('aria-pressed') === 'false'"
+        "() => document.querySelector('#bookmark-control button')?.getAttribute('aria-pressed') === 'false'"
     )
     assert unbookmarked.get_attribute('aria-pressed') == 'false'
 
@@ -456,7 +456,7 @@ def test_workspace_drawer_opens_closes_and_returns_focus(table_page, width):
     sidebar = table_page.locator('#workspace-navigation')
     backdrop = table_page.locator('[data-nav-backdrop]')
     table_page.wait_for_function(
-        "document.querySelector('#workspace-navigation')?.getAttribute('aria-hidden') === 'true'"
+        "() => document.querySelector('#workspace-navigation')?.getAttribute('aria-hidden') === 'true'"
     )
 
     assert toggle.get_attribute('aria-expanded') == 'false'
@@ -546,12 +546,12 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
     table_page.locator('#topics-direction').select_option('desc')
     table_page.get_by_role('button', name='Apply').click()
     table_page.wait_for_function(
-        'new URL(location.href).searchParams.get("dir") === "desc"'
+        '() => new URL(location.href).searchParams.get("dir") === "desc"'
     )
     table_page.locator('#topics-search').fill('astro')
     table_page.get_by_role('button', name='Apply').click()
     table_page.wait_for_function(
-        'new URL(location.href).searchParams.get("q") === "astro"'
+        '() => new URL(location.href).searchParams.get("q") === "astro"'
     )
     assert 'Astronomy' in table_page.locator('#topics-list').inner_text()
     assert table_page.evaluate(
@@ -563,7 +563,7 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
 
     table_page.go_back()
     table_page.wait_for_function(
-        'new URL(location.href).searchParams.get("q") === ""'
+        '() => new URL(location.href).searchParams.get("q") === ""'
     )
     assert table_page.evaluate(
         'new URL(location.href).searchParams.get("dir") === "desc"'
@@ -571,7 +571,7 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
     assert 'All topics' in table_page.locator('#topics-list').inner_text()
     table_page.go_forward()
     table_page.wait_for_function(
-        'new URL(location.href).searchParams.get("q") === "astro"'
+        '() => new URL(location.href).searchParams.get("q") === "astro"'
     )
     assert 'Astronomy' in table_page.locator('#topics-list').inner_text()
 
@@ -608,7 +608,7 @@ def test_topics_htmx_history_and_no_js_fallback(table_page, _browser, axe):
     no_js_page.locator('#topics-search').fill('astro')
     no_js_page.get_by_role('button', name='Apply').click()
     no_js_page.wait_for_function(
-        'new URL(location.href).searchParams.get("q") === "astro"'
+        '() => new URL(location.href).searchParams.get("q") === "astro"'
     )
     assert full_requests and 'Astronomy' in no_js_page.locator('#topics-list').inner_text()
     no_js_context.close()

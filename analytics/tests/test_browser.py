@@ -84,7 +84,7 @@ def test_tracker_caps_a_suspended_timer_to_the_idle_grace(live_server):
         page.on('request', lambda request: observed.append(request.post_data or '')
                 if request.url.endswith('/analytics/beacon/') else None)
         page.goto(live_server.url + reverse('learning_logs:topic', args=[topic.pk]))
-        page.wait_for_function("document.querySelector('[data-analytics-entry]')")
+        page.wait_for_function("() => document.querySelector('[data-analytics-entry]')")
         page.wait_for_timeout(250)
         page.evaluate("document.body.dispatchEvent(new Event('htmx:afterSwap'))")
         page.wait_for_timeout(100)
@@ -136,7 +136,7 @@ def test_tracker_keeps_a_long_session_with_recent_activity(live_server):
         page.on('request', lambda request: observed.append(request.post_data or '')
                 if request.url.endswith('/analytics/beacon/') else None)
         page.goto(live_server.url + reverse('learning_logs:topic', args=[topic.pk]))
-        page.wait_for_function("document.querySelector('[data-analytics-entry]')")
+        page.wait_for_function("() => document.querySelector('[data-analytics-entry]')")
         page.wait_for_timeout(250)
         page.evaluate("""
           (() => {

@@ -103,7 +103,7 @@ def test_dashboard_period_switch_is_accessible_and_responsive(live_server):
         active_nav = page.locator('.mf-sidebar__link[aria-current="page"]')
         assert active_nav.is_visible()
         page.wait_for_function(
-            "document.getAnimations({subtree: true}).every(animation => animation.playState !== 'running')"
+            "() => document.getAnimations({subtree: true}).every(animation => animation.playState !== 'running')"
         )
         result = axe.run(page)
         assert result.violations_count == 0, result.generate_report()

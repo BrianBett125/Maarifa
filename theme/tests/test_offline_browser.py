@@ -82,7 +82,7 @@ def test_offline_editor_queues_and_retains_private_entry(page):
     source = (Path(__file__).resolve().parents[1] / 'static' / 'theme' / 'js' / 'offline.js').read_text()
     page.add_script_tag(content=source, type='module')
     page.get_by_role('button', name='Save').click()
-    page.wait_for_function("document.querySelector('[data-offline-form-status]').textContent.trim() !== ''", timeout=5000)
+    page.wait_for_function("() => document.querySelector('[data-offline-form-status]').textContent.trim() !== ''", timeout=5000)
     assert page.locator('[data-offline-form-status]').text_content() == 'Saved on this device. Waiting to sync.'
     queued = page.evaluate("""async () => {
       const db = await new Promise((resolve, reject) => {
@@ -117,6 +117,6 @@ def test_offline_editor_queues_and_retains_private_entry(page):
       window.offlineDatabase.onversionchange = () => { window.offlineDatabase.close(); window.databaseClosedForLogout = true; };
     }""")
     page.locator('[data-clear-drafts] button').click()
-    page.wait_for_function("indexedDB.databases().then(dbs => !dbs.some(db => db.name === 'maarifa-offline-v1-learner-1'))")
+    page.wait_for_function("() => indexedDB.databases().then(dbs => !dbs.some(db => db.name === 'maarifa-offline-v1-learner-1'))")
     assert other_tab.evaluate('window.databaseClosedForLogout') is True
     other_tab.close()
