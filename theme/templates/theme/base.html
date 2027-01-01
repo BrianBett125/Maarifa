@@ -6,21 +6,7 @@
   <meta name="theme-color" content="#1B4332">
   {% if request.offline_enabled %}<link rel="manifest" href="{% url 'offline:manifest' %}">{% endif %}
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <script>
-    (() => {
-      const root = document.documentElement;
-      let preference = root.dataset.themePreference || 'system';
-      if (root.dataset.authenticated !== 'true') {
-        try {
-          const saved = localStorage.getItem('mf:theme');
-          if (['system', 'light', 'dark'].includes(saved)) preference = saved;
-        } catch (_) {}
-      }
-      const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-      root.dataset.themePreference = preference;
-      root.dataset.theme = preference === 'system' ? (dark ? 'dark' : 'light') : preference;
-    })();
-  </script>
+  <script src="{% static 'theme/js/theme-init.js' %}"></script>
   <title>{% block title %}Maarifa{% endblock title %}</title>
   <meta name="description" content="{% block meta_description %}Keep your learning organized in private topics and notes with Maarifa.{% endblock meta_description %}">
   <meta name="robots" content="{% block robots %}noindex, nofollow{% endblock robots %}">

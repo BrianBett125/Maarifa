@@ -69,6 +69,7 @@ CSRF_TRUSTED_ORIGINS = [
 # than falling back to plaintext. Generate one with:
 #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 SETTINGS_ENCRYPTION_KEY = os.environ.get("SETTINGS_ENCRYPTION_KEY")
+SETTINGS_ENCRYPTION_KEYS = os.environ.get("SETTINGS_ENCRYPTION_KEYS", "")
 BACKUP_ENCRYPTION_KEY = os.environ.get("BACKUP_ENCRYPTION_KEY")
 BACKUP_ENCRYPTION_KEYS = os.environ.get("BACKUP_ENCRYPTION_KEYS", "")
 
@@ -133,6 +134,7 @@ MIDDLEWARE = [
     "core.observability_middleware.RequestMetricsMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.security_middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "ll_project.urls"

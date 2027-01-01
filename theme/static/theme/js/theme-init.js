@@ -1,0 +1,1 @@
+(()=>{const r=document.documentElement;let p=r.dataset.themePreference||'system';if(r.dataset.authenticated!=='true'){try{const s=localStorage.getItem('mf:theme');if(['system','light','dark'].includes(s))p=s;}catch(_){}}const d=window.matchMedia?.('(prefers-color-scheme: dark)').matches;r.dataset.themePreference=p;r.dataset.theme=p==='system'?(d?'dark':'light'):p;})();

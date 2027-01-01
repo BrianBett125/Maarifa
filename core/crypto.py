@@ -14,7 +14,7 @@ write.
 
 import json
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
 
@@ -23,7 +23,12 @@ class SecretDecryptionError(Exception):
     """A stored secret could not be read (wrong key or corrupt token)."""
 
 
-def _encryption_key():
+def _encryption_keys():
+    raw_list = getattr(django_settings, 'SETTINGS_ENCRYPTION_KEYS', None)
+    if raw_list:
+        keys = [k.strip() for k in str(raw_list).split(',') if k.strip()]
+        if keys:
+            return [k.encode('ascii') for k in keys]
     key = getattr(django_settings, 'SETTINGS_ENCRYPTION_KEY', None)
     if not key:
         raise ImproperlyConfigured(
@@ -32,16 +37,33 @@ def _encryption_key():
             'cryptography.fernet import Fernet; print(Fernet.generate_key()'
             '.decode())" and add it to the environment.'
         )
-    return key.encode('ascii') if isinstance(key, str) else key
+    return [key.encode('ascii') if isinstance(key, str) else key]
 
 
 def _fernet():
+    keys = _encryption_keys()
     try:
-        return Fernet(_encryption_key())
+        instances = [Fernet(k) for k in keys]
     except (ValueError, TypeError) as exc:
         raise ImproperlyConfigured(
             'SETTINGS_ENCRYPTION_KEY is not a valid Fernet key.'
         ) from exc
+    return instances[0] if len(instances) == 1 else MultiFernet(instances)
+
+
+def rotate(token):
+    """Re-encrypt a token under the primary (first) key in SETTINGS_ENCRYPTION_KEYS."""
+    if not isinstance(token, str):
+        raise SecretDecryptionError('secret value is not a string token')
+    fernet = _fernet()
+    try:
+        if isinstance(fernet, MultiFernet):
+            return fernet.rotate(token.encode('ascii', 'ignore')).decode('ascii')
+        # Single key: validate it decrypts cleanly and re-encrypt.
+        raw = fernet.decrypt(token.encode('ascii', 'ignore'))
+        return fernet.encrypt(raw).decode('ascii')
+    except (InvalidToken, ValueError, TypeError) as exc:
+        raise SecretDecryptionError('secret value could not be rotated') from exc
 
 
 def encrypt(plaintext):
