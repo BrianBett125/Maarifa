@@ -522,6 +522,11 @@ if os.environ.get("VERCEL"):
     # Neon Postgres, provisioned through Vercel, terminates TLS and requires it.
     DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
 
+    # Serverless functions do not run a persistent Celery worker process, so
+    # default to eager inline task execution unless explicitly overridden.
+    if "CELERY_TASK_ALWAYS_EAGER" not in os.environ:
+        CELERY_TASK_ALWAYS_EAGER = True
+
 
 # Production hardening.
 #

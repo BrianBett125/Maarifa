@@ -20,6 +20,7 @@ from django.urls import path, include
 from analytics import views as analytics_views
 from assessment.quiz_views import assess
 from accounts.views import logout as accounts_logout
+from core import cron_views as core_cron_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -41,6 +42,7 @@ urlpatterns = [
     path("reports/<int:report_id>/", analytics_views.report_detail, name="report"),
     path("assess/<str:kind>/<int:object_id>/", assess, name="assess"),
     path("health/ready/", analytics_views.health_ready, name="health_ready"),
+    path("cron/run/", core_cron_views.run_cron, name="cron_run"),
     path("metrics/", analytics_views.metrics, name="metrics"),
     path("notifications/", include("notifications.urls")),
     path("", include("services.llm.urls")),

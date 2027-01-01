@@ -29,10 +29,14 @@ def health_checks():
     except Exception:
         checks['database'] = False
     checks['redis'] = check_cache().ok
-    try:
-        from ll_project.celery import app as celery_app
-        replies = celery_app.control.inspect(timeout=1).ping() or {}
-        checks['worker'] = bool(replies)
-    except Exception:
-        checks['worker'] = False
+    from django.conf import settings as django_settings
+    if getattr(django_settings, 'CELERY_TASK_ALWAYS_EAGER', False):
+        checks['worker'] = True
+    else:
+        try:
+            from ll_project.celery import app as celery_app
+            replies = celery_app.control.inspect(timeout=1).ping() or {}
+            checks['worker'] = bool(replies)
+        except Exception:
+            checks['worker'] = False
     return checks

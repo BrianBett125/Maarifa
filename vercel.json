@@ -5,5 +5,11 @@
     "ll_project/wsgi.py": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/cron/run/",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }
